@@ -132,6 +132,14 @@
             justify-content: center !important;
         }
 
+        .report-content-root .grid > div.flex > div.flex-1 > div.truncate,
+        .client-integration-theme .grid > div.flex > div.flex-1 > div.truncate {
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            line-height: 1.25 !important;
+        }
+
         .report-content-root .grid > div.flex span.font-momo,
         .client-integration-theme .grid > div.flex span.font-momo,
         .report-content-root .grid > div.flex div.font-momo,
@@ -173,6 +181,320 @@
             flex-direction: column !important;
             gap: 4px !important;
             overflow: visible !important;
+        }
+
+        /* GA4 Charts Row & Traffic by Channel responsive layout */
+        .report-content-root .ga4-charts-row.ga4-charts-row-split,
+        .client-integration-theme .report-content-root .ga4-charts-row.ga4-charts-row-split {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 20px !important;
+        }
+
+        @media (min-width: 1024px) {
+            .report-content-root .ga4-charts-row.ga4-charts-row-split,
+            .client-integration-theme .report-content-root .ga4-charts-row.ga4-charts-row-split {
+                flex-direction: row !important;
+            }
+
+            .report-content-root .ga4-charts-row-split .ga4-line-chart-card,
+            .client-integration-theme .report-content-root .ga4-charts-row-split .ga4-line-chart-card {
+                flex: 1 1 0% !important;
+                width: auto !important;
+                min-width: 0 !important;
+            }
+
+            .report-content-root .ga4-charts-row-split .ga4-traffic-card,
+            .client-integration-theme .report-content-root .ga4-charts-row-split .ga4-traffic-card {
+                flex: 0 0 46% !important;
+                width: 46% !important;
+                min-width: 0 !important;
+            }
+        }
+
+        @media (min-width: 1280px) {
+            .report-content-root .ga4-charts-row-split .ga4-traffic-card,
+            .client-integration-theme .report-content-root .ga4-charts-row-split .ga4-traffic-card {
+                flex: 0 0 44% !important;
+                width: 44% !important;
+            }
+        }
+
+        .report-content-root .ga4-traffic-card,
+        .client-integration-theme .report-content-root .ga4-traffic-card {
+            container-name: traffic-card;
+            container-type: inline-size;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: center !important;
+            padding: 20px !important;
+            min-width: 0 !important;
+        }
+
+        .report-content-root .ga4-traffic-body,
+        .client-integration-theme .report-content-root .ga4-traffic-body {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            gap: 18px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            padding-bottom: 4px !important;
+        }
+
+        .report-content-root .ga4-traffic-donut,
+        .client-integration-theme .report-content-root .ga4-traffic-donut {
+            width: 140px !important;
+            height: 140px !important;
+            min-width: 140px !important;
+            min-height: 140px !important;
+            position: relative !important;
+            flex-shrink: 0 !important;
+        }
+
+        .report-content-root .ga4-traffic-donut canvas,
+        .client-integration-theme .report-content-root .ga4-traffic-donut canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block !important;
+        }
+
+        .report-content-root .ga4-traffic-donut-total,
+        .client-integration-theme .report-content-root .ga4-traffic-donut-total {
+            font-size: 18px !important;
+            font-weight: 900 !important;
+            line-height: 1.1 !important;
+        }
+
+        .report-content-root .ga4-traffic-donut-label,
+        .client-integration-theme .report-content-root .ga4-traffic-donut-label {
+            font-size: 9px !important;
+            font-weight: 500 !important;
+            line-height: 1.15 !important;
+            letter-spacing: 0 !important;
+            white-space: nowrap !important;
+        }
+
+        .report-content-root .ga4-traffic-legend,
+        .client-integration-theme .report-content-root .ga4-traffic-legend {
+            flex: 1 0 auto !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 10px !important;
+            min-width: max-content !important;
+        }
+
+        .report-content-root .ga4-traffic-legend-row,
+        .client-integration-theme .report-content-root .ga4-traffic-legend-row {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 12px !important;
+            width: 100% !important;
+            font-size: 14px !important;
+            line-height: 1.35 !important;
+        }
+
+        .report-content-root .ga4-traffic-legend-label-wrap,
+        .client-integration-theme .report-content-root .ga4-traffic-legend-label-wrap {
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            flex: 1 0 auto !important;
+        }
+
+        .report-content-root .ga4-traffic-legend-label,
+        .client-integration-theme .report-content-root .ga4-traffic-legend-label {
+            font-size: 14px !important;
+            font-weight: 400 !important;
+            white-space: nowrap !important;
+        }
+
+        .report-content-root .ga4-traffic-legend-metrics,
+        .client-integration-theme .report-content-root .ga4-traffic-legend-metrics {
+            display: flex !important;
+            align-items: center !important;
+            gap: 10px !important;
+            flex-shrink: 0 !important;
+            font-variant-numeric: tabular-nums !important;
+        }
+
+        .report-content-root .ga4-traffic-legend-count,
+        .client-integration-theme .report-content-root .ga4-traffic-legend-count {
+            text-align: right !important;
+            font-size: 14px !important;
+            font-weight: 600 !important;
+            white-space: nowrap !important;
+        }
+
+        .report-content-root .ga4-traffic-legend-pct,
+        .client-integration-theme .report-content-root .ga4-traffic-legend-pct {
+            min-width: 42px !important;
+            text-align: right !important;
+            font-size: 14px !important;
+            font-weight: 400 !important;
+            white-space: nowrap !important;
+        }
+
+        @container traffic-card (min-width: 440px) {
+            .report-content-root .ga4-traffic-body,
+            .client-integration-theme .report-content-root .ga4-traffic-body {
+                gap: 24px !important;
+            }
+
+            .report-content-root .ga4-traffic-donut,
+            .client-integration-theme .report-content-root .ga4-traffic-donut {
+                width: 156px !important;
+                height: 156px !important;
+                min-width: 156px !important;
+                min-height: 156px !important;
+            }
+
+            .report-content-root .ga4-traffic-donut-total,
+            .client-integration-theme .report-content-root .ga4-traffic-donut-total {
+                font-size: 21px !important;
+            }
+
+            .report-content-root .ga4-traffic-donut-label,
+            .client-integration-theme .report-content-root .ga4-traffic-donut-label {
+                font-size: 10px !important;
+            }
+        }
+
+        @container traffic-card (max-width: 395px) {
+            .report-content-root .ga4-traffic-body,
+            .client-integration-theme .report-content-root .ga4-traffic-body {
+                gap: 14px !important;
+            }
+
+            .report-content-root .ga4-traffic-donut,
+            .client-integration-theme .report-content-root .ga4-traffic-donut {
+                width: 130px !important;
+                height: 130px !important;
+                min-width: 130px !important;
+                min-height: 130px !important;
+            }
+
+            .report-content-root .ga4-traffic-donut-total,
+            .client-integration-theme .report-content-root .ga4-traffic-donut-total {
+                font-size: 16px !important;
+            }
+
+            .report-content-root .ga4-traffic-donut-label,
+            .client-integration-theme .report-content-root .ga4-traffic-donut-label {
+                font-size: 8.5px !important;
+            }
+
+            .report-content-root .ga4-traffic-legend-label,
+            .report-content-root .ga4-traffic-legend-count,
+            .report-content-root .ga4-traffic-legend-pct,
+            .client-integration-theme .report-content-root .ga4-traffic-legend-label,
+            .client-integration-theme .report-content-root .ga4-traffic-legend-count,
+            .client-integration-theme .report-content-root .ga4-traffic-legend-pct {
+                font-size: 13px !important;
+            }
+
+            .report-content-root .ga4-traffic-legend-pct,
+            .client-integration-theme .report-content-root .ga4-traffic-legend-pct {
+                min-width: 38px !important;
+            }
+        }
+
+        /* Keyword Ranking Tracker cards responsive grid & compare mode layout */
+        .report-content-root .kw-stats-grid,
+        .client-integration-theme .report-content-root .kw-stats-grid {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 16px !important;
+        }
+
+        @media (min-width: 640px) {
+            .report-content-root .kw-stats-grid:not(.kw-stats-grid-compare),
+            .client-integration-theme .report-content-root .kw-stats-grid:not(.kw-stats-grid-compare) {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+        }
+
+        @media (min-width: 1400px) {
+            .report-content-root .kw-stats-grid:not(.kw-stats-grid-compare),
+            .client-integration-theme .report-content-root .kw-stats-grid:not(.kw-stats-grid-compare) {
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            }
+        }
+
+        @media (min-width: 1280px) {
+            .report-content-root .kw-stats-grid.kw-stats-grid-compare,
+            .client-integration-theme .report-content-root .kw-stats-grid.kw-stats-grid-compare {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+        }
+
+        .report-content-root .keyword-stat-card {
+            container-name: kw-card;
+            container-type: inline-size;
+            flex-wrap: wrap !important;
+            gap: 12px 16px !important;
+            min-width: 0 !important;
+        }
+
+        .report-content-root .keyword-stat-card > div:first-child {
+            flex: 1 1 190px !important;
+            min-width: 0 !important;
+        }
+
+        .report-content-root .keyword-stat-card > div:last-child {
+            flex: 0 1 auto !important;
+            margin-left: auto !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+        }
+
+        .report-content-root .keyword-stat-card .kw-stat-label {
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            word-break: normal !important;
+            overflow-wrap: normal !important;
+            line-height: 1.25 !important;
+        }
+
+        .report-content-root .keyword-stat-card .kw-compare-period {
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            line-height: 1.25 !important;
+            text-align: right !important;
+        }
+
+        /* LinkedIn KPI grids: prevent 5/6-column cramping on zoomed or <1400px screens */
+        @media (min-width: 640px) and (max-width: 1399px) {
+            .report-content-root .li-kpi-grid-6:not(.li-kpi-grid-compare),
+            .client-integration-theme .report-content-root .li-kpi-grid-6:not(.li-kpi-grid-compare) {
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            }
+        }
+
+        @media (min-width: 1400px) {
+            .report-content-root .li-kpi-grid-6:not(.li-kpi-grid-compare),
+            .client-integration-theme .report-content-root .li-kpi-grid-6:not(.li-kpi-grid-compare) {
+                grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+            }
+        }
+
+        @media (min-width: 640px) and (max-width: 1320px) {
+            .report-content-root .li-kpi-grid-5:not(.li-kpi-grid-compare),
+            .client-integration-theme .report-content-root .li-kpi-grid-5:not(.li-kpi-grid-compare) {
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            }
         }
     </style>
     <div class="report-content-root">
@@ -786,7 +1108,7 @@
 
                 {{-- Global GSC Filters Bar --}}
                 <div class="bg-[#f8fafb] dark:bg-slate-900/70 border border-[#dce6eb] dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 mb-6 shadow-xs transition-all">
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+                    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-4">
                         {{-- Left Title & Icon --}}
                         <div class="flex items-center gap-3">
                             <span class="w-9 h-9 rounded-xl bg-[#e2f1f5] dark:bg-slate-800 text-[#135266] dark:text-[#5eead4] border border-[#cce5ec] dark:border-teal-500/30 flex items-center justify-center shrink-0 shadow-2xs">
@@ -810,7 +1132,7 @@
                         {{-- Right Filter Inputs (Query on Left, URL on Right) --}}
                         <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
                             {{-- Query Filter --}}
-                            <div class="relative flex-1 sm:w-56 md:w-60">
+                            <div class="relative flex-1 sm:w-56 md:w-60" style="min-width: 210px;">
                                 <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                                     <svg class="w-3.5 h-3.5 text-[#135266]/70 dark:text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
                                 </span>
@@ -824,7 +1146,7 @@
                             </div>
 
                             {{-- URL / Path Filter --}}
-                            <div class="relative flex-1 sm:w-60 md:w-64">
+                            <div class="relative flex-1 sm:w-60 md:w-64" style="min-width: 210px;">
                                 <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                                     <svg class="w-3.5 h-3.5 text-[#135266]/70 dark:text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
                                 </span>
@@ -1259,7 +1581,7 @@
                     </div>
 
                     {{-- Facebook KPI Cards: 5 Meta Standard Metrics --}}
-                    <div class="grid grid-cols-2 sm:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-5' }} gap-3.5 mb-6">
+                    <div class="li-kpi-grid-5 {{ count($reportSets) > 1 && !$isStacked ? 'li-kpi-grid-compare' : '' }} grid grid-cols-2 sm:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-5' }} gap-3.5 mb-6">
                         {{-- 1. Views --}}
                         <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center gap-2.5 sm:gap-3 shadow-xs">
                             <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0 text-emerald-600">
@@ -1553,7 +1875,7 @@
                     </div>
 
                     {{-- Instagram KPI Cards: 5 Meta Standard Metrics --}}
-                    <div class="grid grid-cols-2 sm:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-5' }} gap-3.5 mb-6">
+                    <div class="li-kpi-grid-5 {{ count($reportSets) > 1 && !$isStacked ? 'li-kpi-grid-compare' : '' }} grid grid-cols-2 sm:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-5' }} gap-3.5 mb-6">
                         {{-- 1. Views --}}
                         <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center gap-2.5 sm:gap-3 shadow-xs">
                             <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0 text-emerald-600">
@@ -1926,7 +2248,7 @@
 
                 {{-- LinkedIn 11 Standard Metrics (Audience & Interaction Grids) --}}
                 {{-- Row 1: Audience & Reach (6 Cards) --}}
-                <div class="grid grid-cols-2 sm:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-6' }} gap-3.5 mb-3.5">
+                <div class="li-kpi-grid-6 {{ count($reportSets) > 1 && !$isStacked ? 'li-kpi-grid-compare' : '' }} grid grid-cols-2 sm:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-6' }} gap-3.5 mb-3.5">
                     {{-- 1. Total Followers --}}
                     <div class="p-3.5 bg-white border border-slate-200 rounded-2xl flex items-center gap-3">
                         <span class="w-10 h-10 rounded-full bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center shrink-0 text-sky-600">
@@ -2043,7 +2365,7 @@
                 </div>
 
                 {{-- Row 2: Engagement & Content Interactions (5 Cards) --}}
-                <div class="grid grid-cols-2 sm:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-5' }} gap-3.5 mb-6">
+                <div class="li-kpi-grid-5 {{ count($reportSets) > 1 && !$isStacked ? 'li-kpi-grid-compare' : '' }} grid grid-cols-2 sm:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-5' }} gap-3.5 mb-6">
                     {{-- 7. CTR --}}
                     <div class="p-3.5 bg-white border border-slate-200 rounded-2xl flex items-center gap-3">
                         <span class="w-10 h-10 rounded-full bg-teal-50 dark:bg-teal-950/40 flex items-center justify-center shrink-0 text-teal-600 font-bold text-sm">
@@ -2253,7 +2575,7 @@
                             <span class="w-2 h-2 rounded-full bg-sky-500"></span> Post Engagement Overview
                         </h3>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-6' }} gap-3.5">
+                    <div class="li-kpi-grid-6 {{ count($reportSets) > 1 && !$isStacked ? 'li-kpi-grid-compare' : '' }} grid grid-cols-2 sm:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-6' }} gap-3.5">
                         <!-- Posts -->
                         <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center gap-3">
                             <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-300">
@@ -2503,7 +2825,7 @@
                 @endif
 
                 {{-- 6 Modern KPI Cards --}}
-                <div class="grid grid-cols-2 md:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-6' }} gap-3.5 mb-6">
+                <div class="li-kpi-grid-6 {{ count($reportSets) > 1 && !$isStacked ? 'li-kpi-grid-compare' : '' }} grid grid-cols-2 md:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-6' }} gap-3.5 mb-6">
                     {{-- 1. Total Views --}}
                     <div class="p-4 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-xs hover:border-blue-300 transition-all flex flex-col justify-between">
                         <div class="flex items-center justify-between mb-2">
@@ -2928,9 +3250,9 @@
         </div>
 
         <!-- 2. Charts Row (Line Chart & Donut) -->
-        <div class="flex flex-col {{ count($reportSets) > 1 && !$isStacked ? 'gap-6' : 'lg:flex-row gap-5' }} items-stretch mb-6 w-full">
+        <div class="ga4-charts-row flex flex-col {{ count($reportSets) > 1 && !$isStacked ? 'gap-6' : 'lg:flex-row gap-5 ga4-charts-row-split' }} items-stretch mb-6 w-full">
             <!-- Users & New Users Chart -->
-            <div wire:key="line-chart-outer-{{ $idx }}-{{ md5(json_encode($activeReportData)) }}" class="w-full {{ count($reportSets) > 1 && !$isStacked ? '' : 'lg:w-[60%]' }} bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-0 rounded-2xl shadow-xs hover:border-[#b0cbd6] transition-all relative overflow-hidden" style="display: flex !important; flex-direction: column !important; justify-content: space-between !important;" x-data="{
+            <div wire:key="line-chart-outer-{{ $idx }}-{{ md5(json_encode($activeReportData)) }}" class="ga4-line-chart-card w-full {{ count($reportSets) > 1 && !$isStacked ? '' : 'lg:w-[60%]' }} bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-0 rounded-2xl shadow-xs hover:border-[#b0cbd6] transition-all relative overflow-hidden" style="display: flex !important; flex-direction: column !important; justify-content: space-between !important;" x-data="{
                 chartInstance: null,
                 metric: 'users',
                 traffic: [],
@@ -3139,7 +3461,7 @@
             </div>
 
             <!-- Traffic by Channel Donut -->
-            <div class="w-full {{ count($reportSets) > 1 && !$isStacked ? '' : 'lg:w-[40%]' }} bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-6 rounded-2xl shadow-xs hover:border-[#b0cbd6] transition-all relative overflow-hidden" style="display: flex !important; flex-direction: column !important; justify-content: center !important;">
+            <div class="ga4-traffic-card w-full {{ count($reportSets) > 1 && !$isStacked ? '' : 'lg:w-[40%]' }} bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 rounded-2xl shadow-xs hover:border-[#b0cbd6] transition-all relative overflow-hidden">
                 <div class="flex items-center gap-2 mb-4" style="margin: 0 0 16px 0 !important;">
                     <span class="inline-flex items-center justify-center text-[#135266] dark:text-[#5eead4]">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -3181,9 +3503,9 @@
                     $colors = ['#3b82f6', '#34d399', '#fcd34d', '#f43f5e', '#a855f7', '#60a5fa', '#94a3b8'];
                 @endphp
                 
-                <div style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 28px !important; width: 100% !important; flex: 1 !important;">
+                <div class="ga4-traffic-body">
                     <!-- Donut Chart Left -->
-                    <div style="width: 170px !important; height: 170px !important; min-width: 170px !important; min-height: 170px !important; position: relative !important; flex-shrink: 0 !important;" wire:ignore wire:key="donut-traffic-{{ $idx }}-{{ md5(json_encode($activeReportData)) }}" x-data="{
+                    <div class="ga4-traffic-donut" wire:ignore wire:key="donut-traffic-{{ $idx }}-{{ md5(json_encode($activeReportData)) }}" x-data="{
                         init() {
                             const ctx = this.$refs.donutCanvas.getContext('2d');
                             let items = {{ json_encode($donutItems) }};
@@ -3199,33 +3521,33 @@
                                     labels: labels,
                                     datasets: [{ data: data, backgroundColor: colors.slice(0, data.length), borderWidth: 0, hoverOffset: 4 }]
                                 },
-                                options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { display: false }, tooltip: { backgroundColor: '#fff', titleColor: '#1e293b', bodyColor: '#475569', borderColor: '#e2e8f0', borderWidth: 1 } } }
+                                options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false }, tooltip: { backgroundColor: '#fff', titleColor: '#1e293b', bodyColor: '#475569', borderColor: '#e2e8f0', borderWidth: 1 } } }
                             });
                         }
                     }">
-                        <canvas x-ref="donutCanvas" style="width: 170px !important; height: 170px !important; display: block !important;"></canvas>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-0">
-                            <span class="text-2xl font-black text-slate-800 dark:text-white leading-tight">{{ number_format($donutTotal) }}</span>
-                            <span class="text-[10px] font-medium text-slate-500 tracking-wide">Total Sessions</span>
+                        <canvas x-ref="donutCanvas"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-0 px-3 text-center">
+                            <span class="ga4-traffic-donut-total text-slate-800 dark:text-white">{{ number_format($donutTotal) }}</span>
+                            <span class="ga4-traffic-donut-label text-slate-500">Total Sessions</span>
                         </div>
                     </div>
                     
                     <!-- Legend Right -->
-                    <div style="flex: 1 !important; display: flex !important; flex-direction: column !important; gap: 10px !important; min-width: 0 !important;">
+                    <div class="ga4-traffic-legend">
                         @foreach($donutItems as $index => $item)
                             @php 
                                 $percent = $donutTotal > 0 ? round(($item['value'] / $donutTotal) * 100, 1) : 0; 
                                 $colorNames = ['#3b82f6', '#34d399', '#fcd34d', '#f43f5e', '#a855f7', '#60a5fa', '#94a3b8'];
                                 $dotColor = $colorNames[$index % count($colorNames)];
                             @endphp
-                            <div style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-between !important; font-size: 16px !important; font-weight: 400 !important; width: 100% !important;">
-                                <div style="display: flex !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; flex: 1 !important; padding-right: 12px !important;">
+                            <div class="ga4-traffic-legend-row">
+                                <div class="ga4-traffic-legend-label-wrap">
                                     <span style="width: 8px !important; height: 8px !important; border-radius: 50% !important; background-color: {{ $dotColor }} !important; display: inline-block !important; flex-shrink: 0 !important;"></span>
-                                    <span class="text-slate-700 dark:text-slate-300 truncate" style="font-size: 16px !important; font-weight: 400 !important;" title="{{ $item['label'] }}">{{ $item['label'] }}</span>
+                                    <span class="ga4-traffic-legend-label text-slate-700 dark:text-slate-300" title="{{ $item['label'] }}">{{ $item['label'] }}</span>
                                 </div>
-                                <div style="display: flex !important; align-items: center !important; gap: 14px !important; flex-shrink: 0 !important;">
-                                    <span class="text-slate-800 dark:text-slate-100" style="min-width: 32px !important; text-align: right !important; font-size: 16px !important; font-weight: 600 !important;">{{ number_format($item['value']) }}</span>
-                                    <span class="text-slate-400 dark:text-slate-500" style="min-width: 44px !important; text-align: right !important; font-size: 16px !important; font-weight: 400 !important;">{{ $percent }}%</span>
+                                <div class="ga4-traffic-legend-metrics">
+                                    <span class="ga4-traffic-legend-count text-slate-800 dark:text-slate-100">{{ number_format($item['value']) }}</span>
+                                    <span class="ga4-traffic-legend-pct text-slate-400 dark:text-slate-500">{{ $percent }}%</span>
                                 </div>
                             </div>
                         @endforeach
@@ -4766,7 +5088,7 @@
                 @endphp
 
                 <!-- 5 Metric Cards matching Facebook & Google Ads design -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-5' }} gap-3.5 mb-6">
+                <div class="li-kpi-grid-5 {{ count($reportSets) > 1 && !$isStacked ? 'li-kpi-grid-compare' : '' }} grid grid-cols-2 sm:grid-cols-3 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-5' }} gap-3.5 mb-6">
                     {{-- 1. Link Clicks --}}
                     <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center gap-2.5 sm:gap-3 shadow-xs">
                         <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center shrink-0 text-blue-600">
@@ -5467,7 +5789,7 @@
                 @endphp
 
                 <div class="mb-6">
-                    <div class="grid grid-cols-1 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-1 xl:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3' }} gap-4">
+                    <div class="kw-stats-grid {{ count($reportSets) > 1 && !$isStacked ? 'kw-stats-grid-compare' : '' }} grid grid-cols-1 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-1 xl:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3' }} gap-4">
                         {{-- 1. Keywords Up --}}
                         <div class="keyword-stat-card p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between gap-4 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all">
                             <div class="flex items-center gap-4 min-w-0">
@@ -5478,18 +5800,18 @@
                                     </svg>
                                 </span>
                                 <div class="min-w-0">
-                                    <span class="kw-stat-label text-[15px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider block truncate">
+                                    <span class="kw-stat-label text-[15px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider block">
                                         Keywords Up
                                     </span>
                                 </div>
                             </div>
-                            <div class="text-right shrink-0">
+                            <div class="text-right min-w-0">
                                 <div class="flex items-baseline justify-end gap-1">
                                     <span class="kw-stat-val text-4xl font-momo font-black text-[#135266] dark:text-slate-100">
                                         {{ number_format($curKwUp) }}
                                     </span>
                                 </div>
-                                <span class="kw-stat-delta kw-stat-days text-[13px] text-slate-400 font-medium block mt-1 truncate text-right">
+                                <span class="kw-stat-delta kw-stat-days text-[13px] text-slate-400 font-medium block mt-1 text-right">
                                     for {{ $kwDaysDiff }} days
                                 </span>
                             </div>
@@ -5508,25 +5830,25 @@
                                     </svg>
                                 </span>
                                 <div class="min-w-0">
-                                    <span class="kw-stat-label text-[15px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider block truncate">
+                                    <span class="kw-stat-label text-[15px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider block">
                                         In Top 3
                                     </span>
                                 </div>
                             </div>
-                            <div class="text-right shrink-0">
+                            <div class="text-right min-w-0">
                                 <div class="flex items-baseline justify-end gap-1">
                                     <span class="kw-stat-val text-4xl font-momo font-black text-[#135266] dark:text-slate-100">
                                         {{ number_format($curTop3) }}
                                     </span>
                                     <span class="kw-stat-total text-lg font-bold text-slate-400 dark:text-slate-500">/{{ $curKwTotal }}</span>
                                 </div>
-                                <div class="kw-stat-delta text-[14px] font-bold flex items-center justify-end gap-1.5 mt-1 truncate">
+                                <div class="kw-stat-delta text-[14px] font-bold flex flex-wrap items-center justify-end gap-1.5 mt-1">
                                     <span class="{{ $dTop3 < 0 ? 'text-rose-500' : 'text-emerald-500' }}">
                                         {{ $dTop3 > 0 ? '+'.$dTop3 : $dTop3 }} &nbsp;{{ $pctTop3 }}%
                                     </span>
                                     <span class="kw-stat-days text-slate-400 font-medium text-xs">({{ $kwDaysDiff }}d)</span>
                                 </div>
-                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 text-right mt-0.5 tracking-tight truncate">
+                                <div class="kw-compare-period text-[11px] font-medium text-slate-400 dark:text-slate-500 text-right mt-0.5 tracking-tight">
                                     {{ $comparePeriodLabel }}
                                 </div>
                             </div>
@@ -5541,25 +5863,25 @@
                                     </svg>
                                 </span>
                                 <div class="min-w-0">
-                                    <span class="kw-stat-label text-[15px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider block truncate">
+                                    <span class="kw-stat-label text-[15px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider block">
                                         In Top 1 Page
                                     </span>
                                 </div>
                             </div>
-                            <div class="text-right shrink-0">
+                            <div class="text-right min-w-0">
                                 <div class="flex items-baseline justify-end gap-1">
                                     <span class="kw-stat-val text-4xl font-momo font-black text-[#135266] dark:text-slate-100">
                                         {{ number_format($curTop10) }}
                                     </span>
                                     <span class="kw-stat-total text-lg font-bold text-slate-400 dark:text-slate-500">/{{ $curKwTotal }}</span>
                                 </div>
-                                <div class="kw-stat-delta text-[14px] font-bold flex items-center justify-end gap-1.5 mt-1 truncate">
+                                <div class="kw-stat-delta text-[14px] font-bold flex flex-wrap items-center justify-end gap-1.5 mt-1">
                                     <span class="{{ $dTop10 < 0 ? 'text-rose-500' : 'text-emerald-500' }}">
                                         {{ $dTop10 > 0 ? '+'.$dTop10 : $dTop10 }} &nbsp;{{ $pctTop10 }}%
                                     </span>
                                     <span class="kw-stat-days text-slate-400 font-medium text-xs">({{ $kwDaysDiff }}d)</span>
                                 </div>
-                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 text-right mt-0.5 tracking-tight truncate">
+                                <div class="kw-compare-period text-[11px] font-medium text-slate-400 dark:text-slate-500 text-right mt-0.5 tracking-tight">
                                     {{ $comparePeriodLabel }}
                                 </div>
                             </div>
@@ -5575,25 +5897,25 @@
                                     </svg>
                                 </span>
                                 <div class="min-w-0">
-                                    <span class="kw-stat-label text-[15px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider block truncate">
+                                    <span class="kw-stat-label text-[15px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider block">
                                         In Top 2 Pages
                                     </span>
                                 </div>
                             </div>
-                            <div class="text-right shrink-0">
+                            <div class="text-right min-w-0">
                                 <div class="flex items-baseline justify-end gap-1">
                                     <span class="kw-stat-val text-4xl font-momo font-black text-[#135266] dark:text-slate-100">
                                         {{ number_format($curTop20) }}
                                     </span>
                                     <span class="kw-stat-total text-lg font-bold text-slate-400 dark:text-slate-500">/{{ $curKwTotal }}</span>
                                 </div>
-                                <div class="kw-stat-delta text-[14px] font-bold flex items-center justify-end gap-1.5 mt-1 truncate">
+                                <div class="kw-stat-delta text-[14px] font-bold flex flex-wrap items-center justify-end gap-1.5 mt-1">
                                     <span class="{{ $dTop20 < 0 ? 'text-rose-500' : 'text-emerald-500' }}">
                                         {{ $dTop20 > 0 ? '+'.$dTop20 : $dTop20 }} &nbsp;{{ $pctTop20 }}%
                                     </span>
                                     <span class="kw-stat-days text-slate-400 font-medium text-xs">({{ $kwDaysDiff }}d)</span>
                                 </div>
-                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 text-right mt-0.5 tracking-tight truncate">
+                                <div class="kw-compare-period text-[11px] font-medium text-slate-400 dark:text-slate-500 text-right mt-0.5 tracking-tight">
                                     {{ $comparePeriodLabel }}
                                 </div>
                             </div>
@@ -5609,25 +5931,25 @@
                                     </svg>
                                 </span>
                                 <div class="min-w-0">
-                                    <span class="kw-stat-label text-[15px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider block truncate">
+                                    <span class="kw-stat-label text-[15px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider block">
                                         In Top 3 Pages
                                     </span>
                                 </div>
                             </div>
-                            <div class="text-right shrink-0">
+                            <div class="text-right min-w-0">
                                 <div class="flex items-baseline justify-end gap-1">
                                     <span class="kw-stat-val text-4xl font-momo font-black text-[#135266] dark:text-slate-100">
                                         {{ number_format($curTop30) }}
                                     </span>
                                     <span class="kw-stat-total text-lg font-bold text-slate-400 dark:text-slate-500">/{{ $curKwTotal }}</span>
                                 </div>
-                                <div class="kw-stat-delta text-[14px] font-bold flex items-center justify-end gap-1.5 mt-1 truncate">
+                                <div class="kw-stat-delta text-[14px] font-bold flex flex-wrap items-center justify-end gap-1.5 mt-1">
                                     <span class="{{ $dTop30 < 0 ? 'text-rose-500' : 'text-emerald-500' }}">
                                         {{ $dTop30 > 0 ? '+'.$dTop30 : $dTop30 }} &nbsp;{{ $pctTop30 }}%
                                     </span>
                                     <span class="kw-stat-days text-slate-400 font-medium text-xs">({{ $kwDaysDiff }}d)</span>
                                 </div>
-                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 text-right mt-0.5 tracking-tight truncate">
+                                <div class="kw-compare-period text-[11px] font-medium text-slate-400 dark:text-slate-500 text-right mt-0.5 tracking-tight">
                                     {{ $comparePeriodLabel }}
                                 </div>
                             </div>
@@ -5646,25 +5968,25 @@
                                     </svg>
                                 </span>
                                 <div class="min-w-0">
-                                    <span class="kw-stat-label text-[15px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider block truncate">
+                                    <span class="kw-stat-label text-[15px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider block">
                                         In Top 10 Pages
                                     </span>
                                 </div>
                             </div>
-                            <div class="text-right shrink-0">
+                            <div class="text-right min-w-0">
                                 <div class="flex items-baseline justify-end gap-1">
                                     <span class="kw-stat-val text-4xl font-momo font-black text-[#135266] dark:text-slate-100">
                                         {{ number_format($curTop100) }}
                                     </span>
                                     <span class="kw-stat-total text-lg font-bold text-slate-400 dark:text-slate-500">/{{ $curKwTotal }}</span>
                                 </div>
-                                <div class="kw-stat-delta text-[14px] font-bold flex items-center justify-end gap-1.5 mt-1 truncate">
+                                <div class="kw-stat-delta text-[14px] font-bold flex flex-wrap items-center justify-end gap-1.5 mt-1">
                                     <span class="{{ $dTop100 < 0 ? 'text-rose-500' : 'text-emerald-500' }}">
                                         {{ $dTop100 > 0 ? '+'.$dTop100 : $dTop100 }} &nbsp;{{ $pctTop100 }}%
                                     </span>
                                     <span class="kw-stat-days text-slate-400 font-medium text-xs">({{ $kwDaysDiff }}d)</span>
                                 </div>
-                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 text-right mt-0.5 tracking-tight truncate">
+                                <div class="kw-compare-period text-[11px] font-medium text-slate-400 dark:text-slate-500 text-right mt-0.5 tracking-tight">
                                     {{ $comparePeriodLabel }}
                                 </div>
                             </div>
