@@ -13,18 +13,62 @@ new #[Layout('layouts.auth')] class extends Component
      */
     public function sendPasswordResetLink(): void
     {
+        $this->email = trim($this->email);
+
         $this->validate([
             'email' => ['required', 'string', 'email'],
         ]);
 
-        $status = Password::sendResetLink(
-            $this->only('email')
-        );
+        try {
+            $status = Password::sendResetLink(
+                $this->only('email')
+            );
+        } catch (\Throwable $e) {
+            \App\Modules\Core\Activity\Models\EmailLog::create([
+                'sender_id' => null,
+                'recipient_email' => $this->email,
+                'subject' => 'Reset Your Aspire Digital Solutions Password',
+                'status' => 'failed',
+                'error_message' => $e->getMessage(),
+            ]);
+
+            $this->addError('email', 'Unable to send reset email right now. Please try again.');
+
+            return;
+        }
 
         if ($status != Password::RESET_LINK_SENT) {
+            \App\Modules\Core\Activity\Models\EmailLog::create([
+                'sender_id' => null,
+                'recipient_email' => $this->email,
+                'subject' => 'Reset Your Aspire Digital Solutions Password',
+                'status' => 'failed',
+                'error_message' => __($status),
+            ]);
+
             $this->addError('email', __($status));
 
             return;
+        }
+
+        \App\Modules\Core\Activity\Models\EmailLog::create([
+            'sender_id' => null,
+            'recipient_email' => $this->email,
+            'subject' => 'Reset Your Aspire Digital Solutions Password',
+            'status' => 'sent',
+        ]);
+
+        $user = \App\Models\User::where('email', $this->email)->first();
+        if ($user) {
+            \App\Modules\Core\Activity\Models\ActivityLog::create([
+                'user_id' => $user->id,
+                'action' => 'password_reset_requested',
+                'description' => "Requested admin password reset link for: {$this->email}",
+                'meta' => [
+                    'ip' => request()->ip(),
+                    'agent' => request()->userAgent(),
+                ],
+            ]);
         }
 
         $this->reset('email');
@@ -57,9 +101,25 @@ new #[Layout('layouts.auth')] class extends Component
                 Back to Sign In
             </a>
             
-            <button type="submit" class="py-3 px-5 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-lg shadow-indigo-500/15 hover:shadow-indigo-500/25 transition duration-150 cursor-pointer flex items-center justify-center space-x-2">
-                <span>Send Reset Link</span>
+            <button type="submit"
+                    wire:loading.attr="disabled"
+                    wire:target="sendPasswordResetLink"
+                    class="disabled:opacity-75 disabled:cursor-not-allowed py-3 px-5 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-lg shadow-indigo-500/15 hover:shadow-indigo-500/25 transition duration-150 cursor-pointer flex items-center justify-center space-x-2">
+                <svg wire:loading wire:target="sendPasswordResetLink" class="animate-spin h-4 w-4 text-white shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span wire:loading.remove wire:target="sendPasswordResetLink">Send Reset Link</span>
+                <span wire:loading wire:target="sendPasswordResetLink">Sending Reset Link...</span>
             </button>
+        </div>
+
+        <div wire:loading.flex wire:target="sendPasswordResetLink" class="items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-800/40 text-xs font-medium text-indigo-700 dark:text-indigo-300">
+            <svg class="animate-spin h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span>Sending password reset link to your email, please wait...</span>
         </div>
     </form>
 </div>
