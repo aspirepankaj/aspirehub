@@ -1,288 +1,227 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="x-apple-disable-message-reformatting">
     <title>Reset Your Password — Aspire Digital Solutions</title>
+    <!--[if mso]>
+    <noscript>
+        <xml>
+            <o:OfficeDocumentSettings>
+                <o:PixelsPerInch>96</o:PixelsPerInch>
+            </o:OfficeDocumentSettings>
+        </xml>
+    </noscript>
+    <![endif]-->
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        * {
+            box-sizing: border-box;
+        }
+        body, table, td, a {
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }
+        table, td {
+            mso-table-lspace: 0pt;
+            mso-table-rspace: 0pt;
+        }
+        img {
+            border: 0;
+            height: auto;
+            line-height: 100%;
+            outline: none;
+            text-decoration: none;
+            -ms-interpolation-mode: bicubic;
+        }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background-color: #f0f4ff;
-            color: #334155;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            background-color: #f4f7f9;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            color: #0f172a;
             -webkit-font-smoothing: antialiased;
-            padding: 40px 16px;
         }
-        .wrapper {
-            max-width: 580px;
-            margin: 0 auto;
+        .cta-btn:hover {
+            background-color: #0e3f4e !important;
         }
-        /* Brand header above card */
-        .brand-top {
-            text-align: center;
-            padding-bottom: 24px;
-        }
-        .brand-logo {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #6366f1, #ec4899);
-            color: #fff;
-            font-size: 20px;
-            font-weight: 900;
-            letter-spacing: -1px;
-            margin-bottom: 8px;
-        }
-        .brand-name {
-            display: block;
-            font-size: 16px;
-            font-weight: 800;
-            color: #1e293b;
-            letter-spacing: -0.3px;
-        }
-        /* Main card */
-        .card {
-            background: #ffffff;
-            border-radius: 20px;
-            overflow: hidden;
-            box-shadow: 0 10px 40px rgba(99, 102, 241, 0.10), 0 2px 8px rgba(0,0,0,0.06);
-            border: 1px solid rgba(226, 232, 240, 0.8);
-        }
-        /* Gradient banner at top of card */
-        .card-header {
-            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
-            padding: 40px 40px 32px;
-            text-align: center;
-            position: relative;
-            overflow: hidden;
-        }
-        .card-header::before {
-            content: '';
-            position: absolute;
-            top: -30px;
-            right: -30px;
-            width: 120px;
-            height: 120px;
-            background: rgba(255,255,255,0.08);
-            border-radius: 50%;
-        }
-        .card-header::after {
-            content: '';
-            position: absolute;
-            bottom: -40px;
-            left: -20px;
-            width: 90px;
-            height: 90px;
-            background: rgba(255,255,255,0.06);
-            border-radius: 50%;
-        }
-        .lock-icon {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 64px;
-            height: 64px;
-            background: rgba(255, 255, 255, 0.15);
-            border: 2px solid rgba(255,255,255,0.3);
-            border-radius: 16px;
-            margin-bottom: 16px;
-        }
-        .lock-icon svg {
-            width: 32px;
-            height: 32px;
-            color: #fff;
-        }
-        .card-header h1 {
-            color: #ffffff;
-            font-size: 22px;
-            font-weight: 800;
-            letter-spacing: -0.5px;
-            margin-bottom: 6px;
-        }
-        .card-header p {
-            color: rgba(255,255,255,0.8);
-            font-size: 13.5px;
-            font-weight: 500;
-        }
-        /* Card body */
-        .card-body {
-            padding: 36px 40px;
-        }
-        .greeting {
-            font-size: 15.5px;
-            font-weight: 700;
-            color: #1e293b;
-            margin-bottom: 12px;
-        }
-        .body-text {
-            font-size: 14.5px;
-            line-height: 1.65;
-            color: #475569;
-            margin-bottom: 28px;
-        }
-        /* CTA Button */
-        .btn-wrapper {
-            text-align: center;
-            margin-bottom: 28px;
-        }
-        .btn {
-            display: inline-block;
-            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-            color: #ffffff !important;
-            text-decoration: none;
-            font-size: 15px;
-            font-weight: 800;
-            padding: 14px 36px;
-            border-radius: 12px;
-            letter-spacing: -0.2px;
-            box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
-        }
-        /* Expiry notice */
-        .notice-box {
-            background: #fef9ec;
-            border: 1px solid #fde68a;
-            border-radius: 12px;
-            padding: 14px 18px;
-            margin-bottom: 28px;
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-        }
-        .notice-box .notice-icon {
-            flex-shrink: 0;
-            margin-top: 1px;
-        }
-        .notice-box p {
-            font-size: 13px;
-            color: #92400e;
-            line-height: 1.5;
-        }
-        .notice-box strong {
-            color: #78350f;
-        }
-        /* Fallback URL */
-        .url-box {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 14px 16px;
-            margin-bottom: 8px;
-        }
-        .url-box p {
-            font-size: 12px;
-            color: #64748b;
-            margin-bottom: 6px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-        }
-        .url-box code {
-            font-size: 11px;
-            color: #6366f1;
-            word-break: break-all;
-            font-family: 'Courier New', Courier, monospace;
-        }
-        /* Divider */
-        .divider {
-            height: 1px;
-            background: #f1f5f9;
-            margin: 24px 0;
-        }
-        /* Security note */
-        .security-note {
-            font-size: 12.5px;
-            color: #94a3b8;
-            text-align: center;
-            line-height: 1.5;
-        }
-        /* Footer */
-        .card-footer {
-            background: #f8fafc;
-            border-top: 1px solid #e2e8f0;
-            padding: 24px 40px;
-            text-align: center;
-        }
-        .card-footer p {
-            font-size: 12px;
-            color: #94a3b8;
-            margin-bottom: 4px;
-            line-height: 1.5;
-        }
-        .card-footer a {
-            color: #6366f1;
-            text-decoration: none;
-        }
-        /* Bottom spacer */
-        .bottom-note {
-            text-align: center;
-            padding-top: 20px;
-            font-size: 11.5px;
-            color: #94a3b8;
+        @media only screen and (max-width: 620px) {
+            .email-container {
+                width: 100% !important;
+            }
+            .mobile-pad {
+                padding-left: 22px !important;
+                padding-right: 22px !important;
+            }
+            .header-pad {
+                padding: 32px 22px 28px !important;
+            }
+            .header-title {
+                font-size: 21px !important;
+            }
         }
     </style>
 </head>
-<body>
-    <div class="wrapper">
-        <!-- Brand above card -->
-        <div class="brand-top">
-            <div class="brand-logo">AH</div>
-            <span class="brand-name">Aspire Digital Solutions</span>
-        </div>
+<body style="margin: 0; padding: 0; background-color: #f4f7f9;">
+    @php
+        $logoSrc = asset('Aspire_Logo-01-White-2.png');
+        $logoPath = public_path('Aspire_Logo-01-White-2.png');
+        if (isset($message) && file_exists($logoPath)) {
+            $logoSrc = $message->embed($logoPath);
+        }
+        $portalLabel = (isset($notifiable) && isset($notifiable->client)) ? 'CLIENT PORTAL' : 'ASPIRE PORTAL';
+    @endphp
 
-        <div class="card">
-            <!-- Gradient Header -->
-            <div class="card-header">
-                <div class="lock-icon">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                    </svg>
-                </div>
-                <h1>Reset Your Password</h1>
-                <p>We received a request to reset your account password.</p>
-            </div>
-
-            <!-- Card Body -->
-            <div class="card-body">
-                <p class="greeting">Hello {{ $notifiable->name ?? 'there' }},</p>
-                <p class="body-text">
-                    We received a request to reset the password associated with your Aspire Digital Solutions account. Click the button below to choose a new password. This link is valid for {{ $count }} minutes.
-                </p>
-
-                <div class="btn-wrapper">
-                    <a href="{{ $url }}" class="btn">Reset My Password &rarr;</a>
-                </div>
-
-                <!-- Expiry Warning -->
-                <div class="notice-box">
-                    <div class="notice-icon">
-                        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#d97706" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M12 3a9 9 0 100 18A9 9 0 0012 3z" />
-                        </svg>
-                    </div>
-                    <p>This link will <strong>expire in {{ $count }} minutes</strong>. If you did not request a password reset, no action is required — your password will remain unchanged.</p>
-                </div>
-
-                <!-- Fallback URL -->
-                <div class="url-box">
-                    <p>Or copy this link into your browser:</p>
-                    <code>{{ $url }}</code>
-                </div>
-
-                <div class="divider"></div>
-                <p class="security-note">If you're having trouble clicking the button, copy and paste the URL above into your browser. For security, this request was made from the Aspire Digital Solutions platform.</p>
-            </div>
-
-            <!-- Footer -->
-            <div class="card-footer">
-                <p><strong>Aspire Digital Solutions</strong> — Enterprise SaaS Platform</p>
-                <p>&copy; {{ date('Y') }} Aspire Digital Solutions. All rights reserved.</p>
-            </div>
-        </div>
-
-        <p class="bottom-note">You are receiving this email because a password reset was requested for your account.</p>
+    <!-- Preheader text (hidden preview in inbox) -->
+    <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">
+        Reset your Aspire Digital Solutions password. This secure link expires in {{ $count ?? 60 }} minutes.
     </div>
+
+    <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f4f7f9;">
+        <tr>
+            <td align="center" style="padding: 36px 14px 44px;">
+                <!-- Main Container -->
+                <table role="presentation" class="email-container" width="600" border="0" cellpadding="0" cellspacing="0" style="max-width: 600px; width: 100%; background-color: #ffffff; border-radius: 18px; overflow: hidden; border: 1px solid #dce6ec; box-shadow: 0 10px 30px rgba(19, 82, 102, 0.08);">
+
+                    <!-- Portal Teal Header with Logo -->
+                    <tr>
+                        <td class="header-pad" align="center" style="background-color: #135266; background-image: linear-gradient(135deg, #135266 0%, #17475a 55%, #196880 100%); padding: 38px 36px 32px; text-align: center;">
+                            <!-- Aspire Logo -->
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto 20px;">
+                                <tr>
+                                    <td align="center">
+                                        <img src="{{ $logoSrc }}" alt="Aspire Digital Solutions" width="210" style="width: 210px; max-width: 100%; height: auto; display: block; margin: 0 auto;" />
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Portal Pill Badge -->
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto 16px;">
+                                <tr>
+                                    <td align="center" style="padding: 0; border: 0;">
+                                        <span style="display: inline-block; background-color: #216378; border: 1px solid #4d889a; border-radius: 999px; padding: 6px 16px; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #e2f1f5; line-height: 1.2;">
+                                            {{ $portalLabel }} &bull; PASSWORD RESET
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Title -->
+                            <h1 class="header-title" style="margin: 0 0 8px; font-size: 24px; font-weight: 800; line-height: 1.25; letter-spacing: -0.4px; color: #ffffff;">
+                                Reset Your Password
+                            </h1>
+                            <p style="margin: 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: #cce5ec;">
+                                Use the secure link below to set a new password for your account.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Subtle Accent Strip -->
+                    <tr>
+                        <td style="height: 4px; background-color: #5a9ca7; background-image: linear-gradient(90deg, #196880 0%, #5a9ca7 50%, #135266 100%); font-size: 0; line-height: 0;">&nbsp;</td>
+                    </tr>
+
+                    <!-- Card Body -->
+                    <tr>
+                        <td class="mobile-pad" style="padding: 36px 40px 32px; background-color: #ffffff;">
+                            <p style="margin: 0 0 14px; font-size: 16px; font-weight: 700; color: #135266;">
+                                Hello {{ $notifiable->name ?? 'there' }},
+                            </p>
+
+                            <p style="margin: 0 0 22px; font-size: 14.5px; line-height: 1.7; color: #475569;">
+                                We received a request to reset the password for your <strong style="color: #0f172a;">Aspire Digital Solutions</strong> portal account
+                                @if(!empty($notifiable->email))
+                                    (<span style="color: #135266; font-weight: 600;">{{ $notifiable->email }}</span>)
+                                @endif.
+                                Click the button below to choose a new password and regain access to your dashboard.
+                            </p>
+
+                            <!-- Primary CTA Button -->
+                            <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="margin: 8px 0 28px;">
+                                <tr>
+                                    <td align="center">
+                                        <!--[if mso]>
+                                        <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ $url }}" style="height:48px;v-text-anchor:middle;width:240px;" arcsize="21%" stroke="f" fillcolor="#135266">
+                                            <w:anchorlock/>
+                                            <center style="color:#ffffff;font-family:sans-serif;font-size:15px;font-weight:bold;">Reset My Password &rarr;</center>
+                                        </v:roundrect>
+                                        <![endif]-->
+                                        <!--[if !mso]><!-- -->
+                                        <a href="{{ $url }}" target="_blank" class="cta-btn" style="display: inline-block; background-color: #135266; background-image: linear-gradient(135deg, #135266 0%, #196880 100%); color: #ffffff !important; text-decoration: none; font-size: 15px; font-weight: 700; line-height: 1; padding: 16px 38px; border-radius: 10px; letter-spacing: 0.1px; box-shadow: 0 6px 16px rgba(19, 82, 102, 0.25);">
+                                            Reset My Password &rarr;
+                                        </a>
+                                        <!--<![endif]-->
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Expiry & Security Notice Box -->
+                            <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f0f7f9; border: 1px solid #cce5ec; border-left: 4px solid #135266; border-radius: 10px; margin-bottom: 24px;">
+                                <tr>
+                                    <td width="38" valign="top" style="padding: 16px 0 16px 16px;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                                            <tr>
+                                                <td width="24" height="24" align="center" valign="middle" style="width: 24px; height: 24px; border-radius: 999px; background-color: #135266; color: #ffffff; font-size: 13px; font-weight: 800; line-height: 24px; text-align: center;">
+                                                    !
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                    <td valign="top" style="padding: 15px 18px 15px 10px;">
+                                        <p style="margin: 0 0 3px; font-size: 12.5px; font-weight: 700; color: #135266; text-transform: uppercase; letter-spacing: 0.5px;">
+                                            Security &amp; Expiry Notice
+                                        </p>
+                                        <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #334155;">
+                                            This password reset link will expire in <strong style="color: #0f172a;">{{ $count ?? 60 }} minutes</strong>. If you did not request a password reset, you can safely ignore this email — your password will remain unchanged.
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Fallback URL Box -->
+                            <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+                                <tr>
+                                    <td style="padding: 14px 18px;">
+                                        <p style="margin: 0 0 6px; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px;">
+                                            Trouble clicking the button? Copy &amp; paste this link:
+                                        </p>
+                                        <p style="margin: 0; font-size: 12px; line-height: 1.5; word-break: break-all;">
+                                            <a href="{{ $url }}" target="_blank" style="color: #196880; text-decoration: underline;">{{ $url }}</a>
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Card Footer -->
+                    <tr>
+                        <td class="mobile-pad" style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 24px 40px; text-align: center;">
+                            <p style="margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #135266;">
+                                Aspire Digital Solutions
+                            </p>
+                            <p style="margin: 0 0 6px; font-size: 12px; color: #64748b; line-height: 1.5;">
+                                Client Portal &bull; Digital Marketing &amp; Web Management
+                            </p>
+                            <p style="margin: 0; font-size: 11.5px; color: #94a3b8; line-height: 1.5;">
+                                &copy; {{ date('Y') }} Aspire Digital Solutions. All rights reserved.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- Bottom Disclaimer -->
+                <table role="presentation" class="email-container" width="600" border="0" cellpadding="0" cellspacing="0" style="max-width: 600px; width: 100%;">
+                    <tr>
+                        <td align="center" style="padding: 18px 16px 0; font-size: 11.5px; color: #94a3b8; line-height: 1.5;">
+                            You are receiving this automated security notification because a password reset was requested for your account.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>
