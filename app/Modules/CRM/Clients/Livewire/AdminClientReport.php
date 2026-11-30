@@ -31,6 +31,7 @@ class AdminClientReport extends Component
     public string $clientName = '';
     public string $websiteName = '';
     public bool $hideHeader = false;
+    public bool $compareStacked = true;
 
     public function mount(
         int $id, 
@@ -40,7 +41,8 @@ class AdminClientReport extends Component
         ?string $dateFrom = null, 
         ?string $dateTo = null,
         ?string $compareDateFrom = null,
-        ?string $compareDateTo = null
+        ?string $compareDateTo = null,
+        bool $compareStacked = true
     ): void
     {
         $this->clientId = $id;
@@ -48,6 +50,7 @@ class AdminClientReport extends Component
         $this->activeReportIntegrationId = $integration;
         $this->websiteId = $websiteId ?? (int) request('website', 0);
         $this->hideHeader = $hideHeader;
+        $this->compareStacked = $compareStacked;
 
         // Prioritize explicit date parameters passed from parent, then request, then session, then default
         if (!empty($dateFrom)) {
@@ -171,6 +174,7 @@ class AdminClientReport extends Component
             'website' => $this->website,
             'pageTitle' => $this->clientName . ' — ' . strtoupper($this->integration) . ' Report',
             'activeReportData' => $this->activeReportData,
+            'compareStacked' => $this->compareStacked,
         ]);
     }
 }

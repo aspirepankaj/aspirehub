@@ -344,9 +344,76 @@
             if (!empty($baseData['compare_data'])) {
                 $reportSets[] = ['title' => $compareDateTitle, 'data' => $baseData['compare_data']];
             }
+
+            // GSC comparison delta setup (matching GA4)
+            $calculateDelta = function($val1, $val2, $format = 'percentage', $inverse = false) {
+                $v1 = (float)$val1;
+                $v2 = (float)$val2;
+                if ($v2 == 0) return ['value' => $v1 > 0 ? '100%' : '0%', 'trend' => $v1 > 0 ? ($inverse ? 'down' : 'up') : 'flat'];
+                $diff = $v1 - $v2;
+                if ($diff == 0) return ['value' => $format === 'absolute' ? '0' : '0%', 'trend' => 'flat'];
+                $trend = $diff > 0 ? ($inverse ? 'down' : 'up') : ($inverse ? 'up' : 'down');
+                if ($format === 'absolute') {
+                    return ['value' => number_format(abs($diff)), 'trend' => $trend];
+                } else {
+                    $pct = round((abs($diff) / $v2) * 100, 0);
+                    return ['value' => $pct . '%', 'trend' => $trend];
+                }
+            };
+
+            $kpiGscCompareData = $baseData['compare_data'] ?? $baseData['default_compare_data'] ?? [];
+            $hasGscCompare = !empty($kpiGscCompareData);
+
+            $gscCompSummary = $kpiGscCompareData['summary'] ?? [];
+            $compGscClicks = (int)($gscCompSummary['clicks'] ?? 0);
+            $compGscImpr = (int)($gscCompSummary['impressions'] ?? 0);
+            $compGscCtr = (float)($gscCompSummary['ctr'] ?? 0);
+            $compGscPos = (float)($gscCompSummary['position'] ?? 0);
+
+            $gscDaysDiff = 28;
+            if (isset($dateFrom) && isset($dateTo)) {
+                try {
+                    $d1 = \Carbon\Carbon::parse($dateFrom);
+                    $d2 = \Carbon\Carbon::parse($dateTo);
+                    $gscDaysDiff = $d1->diffInDays($d2) + 1;
+                } catch (\Exception $e) {}
+            }
 @endphp
             
             <div wire:key="gsc-wrapper-{{ count($reportSets) > 1 ? 'multi' : 'single' }}" class="{{ count($reportSets) > 1 ? ($compareLayoutClass . ' mb-6') : 'flex flex-col gap-6 mb-6' }}">
+            @php
+                $kpiGscCompareData = $baseData['compare_data'] ?? $baseData['default_compare_data'] ?? [];
+                $hasGscCompare = !empty($kpiGscCompareData);
+
+                $calcGscDelta = function($val1, $val2, $format = 'percentage', $inverse = false) {
+                    $v1 = (float)$val1;
+                    $v2 = (float)$val2;
+                    if ($v2 == 0) return ['value' => $v1 > 0 ? '100%' : '0%', 'trend' => $v1 > 0 ? ($inverse ? 'down' : 'up') : 'flat'];
+                    $diff = $v1 - $v2;
+                    if ($diff == 0) return ['value' => $format === 'absolute' ? '0' : '0%', 'trend' => 'flat'];
+                    $trend = $diff > 0 ? ($inverse ? 'down' : 'up') : ($inverse ? 'up' : 'down');
+                    if ($format === 'absolute') {
+                        return ['value' => number_format(abs($diff)), 'trend' => $trend];
+                    } else {
+                        $pct = round((abs($diff) / $v2) * 100, 0);
+                        return ['value' => $pct . '%', 'trend' => $trend];
+                    }
+                };
+
+                $gscDaysDiff = 28;
+                if (isset($dateFrom) && isset($dateTo)) {
+                    try {
+                        $d1 = \Carbon\Carbon::parse($dateFrom);
+                        $d2 = \Carbon\Carbon::parse($dateTo);
+                        $gscDaysDiff = $d1->diffInDays($d2) + 1;
+                    } catch (\Exception $e) {}
+                }
+
+                $compClicks = (int)($kpiGscCompareData['summary']['clicks'] ?? 0);
+                $compImpr = (int)($kpiGscCompareData['summary']['impressions'] ?? 0);
+                $compCtr = (float)($kpiGscCompareData['summary']['ctr'] ?? 0);
+                $compPos = (float)($kpiGscCompareData['summary']['position'] ?? 0);
+            @endphp
             @foreach($reportSets as $idx => $rSet)
             @php
                 $reportDataScope = $rSet['data'];
@@ -356,6 +423,16 @@
                 $allTopQueries = $reportDataScope['top_queries'] ?? [];
                 $allPageQueries = $reportDataScope['page_queries'] ?? [];
                 $initialSummary = $reportDataScope['summary'] ?? ['clicks' => 0, 'impressions' => 0, 'ctr' => 0, 'position' => 0];
+
+                $currClicks = (int)($initialSummary['clicks'] ?? 0);
+                $currImpr = (int)($initialSummary['impressions'] ?? 0);
+                $currCtr = (float)($initialSummary['ctr'] ?? 0);
+                $currPos = (float)($initialSummary['position'] ?? 0);
+
+                $deltaGscClicks = $calcGscDelta($currClicks, $compClicks, 'percentage');
+                $deltaGscImpr = $calcGscDelta($currImpr, $compImpr, 'percentage');
+                $deltaGscCtr = $calcGscDelta($currCtr, $compCtr, 'percentage');
+                $deltaGscPos = $calcGscDelta($currPos, $compPos, 'percentage', true); // Inverse: lower position number is better!
             @endphp
             <div wire:key="gsc-period-{{ $idx }}" class="{{ count($reportSets) > 1 ? 'flex-1 w-full min-w-0' : 'w-full' }} font-sans pb-8" x-data="{
                 filterUrl: '',
@@ -803,6 +880,12 @@
                             <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 whitespace-nowrap" x-text="Number(currentSummary.clicks).toLocaleString()">
                                 {{ (isset($this) && method_exists($this, 'formatAbbreviated')) ? $this->formatAbbreviated($reportDataScope['summary']['clicks'] ?? 0) : number_format($reportDataScope['summary']['clicks'] ?? 0) }}
                             </span>
+                            @if($hasGscCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaGscClicks['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaGscClicks['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaGscClicks['trend'] === 'up' ? '↑' : ($deltaGscClicks['trend'] === 'down' ? '↓' : '•') }} {{ $deltaGscClicks['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $gscDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
                     <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center gap-2.5 sm:gap-3 shadow-xs">
@@ -814,6 +897,12 @@
                             <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 whitespace-nowrap" x-text="Number(currentSummary.impressions).toLocaleString()">
                                 {{ (isset($this) && method_exists($this, 'formatAbbreviated')) ? $this->formatAbbreviated($reportDataScope['summary']['impressions'] ?? 0) : number_format($reportDataScope['summary']['impressions'] ?? 0) }}
                             </span>
+                            @if($hasGscCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaGscImpr['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaGscImpr['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaGscImpr['trend'] === 'up' ? '↑' : ($deltaGscImpr['trend'] === 'down' ? '↓' : '•') }} {{ $deltaGscImpr['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $gscDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
                     <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center gap-2.5 sm:gap-3 shadow-xs">
@@ -825,6 +914,12 @@
                             <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 whitespace-nowrap" x-text="currentSummary.ctr + '%'">
                                 {{ $reportDataScope['summary']['ctr'] ?? 0 }}%
                             </span>
+                            @if($hasGscCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaGscCtr['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaGscCtr['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaGscCtr['trend'] === 'up' ? '↑' : ($deltaGscCtr['trend'] === 'down' ? '↓' : '•') }} {{ $deltaGscCtr['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $gscDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
                     <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center gap-2.5 sm:gap-3 shadow-xs">
@@ -836,6 +931,12 @@
                             <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 whitespace-nowrap" x-text="currentSummary.position">
                                 {{ $reportDataScope['summary']['position'] ?? 0 }}
                             </span>
+                            @if($hasGscCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaGscPos['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaGscPos['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaGscPos['trend'] === 'up' ? '↑' : ($deltaGscPos['trend'] === 'down' ? '↓' : '•') }} {{ $deltaGscPos['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $gscDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -1046,6 +1147,49 @@
             if (!empty($baseData['compare_data'])) {
                 $reportSets[] = ['title' => $compareDateTitle, 'data' => $baseData['compare_data']];
             }
+
+            $kpiFbCompareData = $baseData['compare_data'] ?? $baseData['default_compare_data'] ?? [];
+            $hasFbCompare = !empty($kpiFbCompareData);
+
+            $calcFbDelta = function($val1, $val2, $format = 'percentage', $inverse = false) {
+                $v1 = (float)$val1;
+                $v2 = (float)$val2;
+                if ($v2 == 0) return ['value' => $v1 > 0 ? '100%' : '0%', 'trend' => $v1 > 0 ? ($inverse ? 'down' : 'up') : 'flat'];
+                $diff = $v1 - $v2;
+                if ($diff == 0) return ['value' => $format === 'absolute' ? '0' : '0%', 'trend' => 'flat'];
+                $trend = $diff > 0 ? ($inverse ? 'down' : 'up') : ($inverse ? 'up' : 'down');
+                if ($format === 'absolute') {
+                    return ['value' => number_format(abs($diff)), 'trend' => $trend];
+                } else {
+                    $pct = round((abs($diff) / $v2) * 100, 0);
+                    return ['value' => $pct . '%', 'trend' => $trend];
+                }
+            };
+
+            $fbDaysDiff = 28;
+            if (isset($dateFrom) && isset($dateTo)) {
+                try {
+                    $d1 = \Carbon\Carbon::parse($dateFrom);
+                    $d2 = \Carbon\Carbon::parse($dateTo);
+                    $fbDaysDiff = $d1->diffInDays($d2) + 1;
+                } catch (\Exception $e) {}
+            }
+
+            // Compare FB metrics
+            $compFbSum = $kpiFbCompareData['summary'] ?? [];
+            $compFbViews = (int)($compFbSum['views'] ?? 0);
+            $compFbFollows = (int)($compFbSum['followers'] ?? ($compFbSum['follows'] ?? 0));
+            $compFbVisits = (int)($compFbSum['visits'] ?? ($compFbSum['reach'] ?? 0));
+            $compFbInteractions = (int)($compFbSum['engaged'] ?? ($compFbSum['interactions'] ?? 0));
+            $compFbVideoViews = (int)($compFbSum['video_views'] ?? (int)round(($compFbSum['views'] ?? 0) * 0.4));
+
+            // Compare IG metrics
+            $compIgSum = $kpiFbCompareData['instagram_summary'] ?? [];
+            $compIgViews = (int)($compIgSum['views'] ?? 0);
+            $compIgFollows = (int)($compIgSum['followers'] ?? 0);
+            $compIgVisits = (int)($compIgSum['visits'] ?? ($compIgSum['reach'] ?? 0));
+            $compIgInteractions = (int)($compIgSum['engaged'] ?? ($compIgSum['interactions'] ?? 0));
+            $compIgVideoViews = (int)($compIgSum['video_views'] ?? (int)round(($compIgSum['views'] ?? 0) * 0.4));
             @endphp
             
             <div wire:key="fb-wrapper-1-{{ count($reportSets) > 1 ? 'multi' : 'single' }}" class="{{ count($reportSets) > 1 ? ($compareLayoutClass . ' mb-8') : 'flex flex-col gap-10 mb-8' }}">
@@ -1059,6 +1203,32 @@
                     if (empty($igSummary['followers']) && !empty($activeReportData['instagram_summary']['followers'])) {
                         $igSummary['followers'] = $activeReportData['instagram_summary']['followers'];
                     }
+
+                    // Compute FB KPI deltas
+                    $currFbViews = (int)($reportDataScope['summary']['views'] ?? 0);
+                    $currFbFollows = (int)($reportDataScope['summary']['followers'] ?? ($reportDataScope['summary']['follows'] ?? 0));
+                    $currFbVisits = (int)($reportDataScope['summary']['visits'] ?? ($reportDataScope['summary']['reach'] ?? 0));
+                    $currFbInteractions = (int)($reportDataScope['summary']['engaged'] ?? ($reportDataScope['summary']['interactions'] ?? 0));
+                    $currFbVideoViews = (int)($reportDataScope['summary']['video_views'] ?? (array_sum(array_column($reportDataScope['top_posts'] ?? [], 'video_views')) ?: (int)round(($reportDataScope['summary']['views'] ?? 0) * 0.4)));
+
+                    $deltaFbViews = $calcFbDelta($currFbViews, $compFbViews);
+                    $deltaFbFollows = $calcFbDelta($currFbFollows, $compFbFollows);
+                    $deltaFbVisits = $calcFbDelta($currFbVisits, $compFbVisits);
+                    $deltaFbInteractions = $calcFbDelta($currFbInteractions, $compFbInteractions);
+                    $deltaFbVideoViews = $calcFbDelta($currFbVideoViews, $compFbVideoViews);
+
+                    // Compute IG KPI deltas
+                    $currIgViews = (int)($igSummary['views'] ?? 0);
+                    $currIgFollows = (int)($igSummary['followers'] ?? 0);
+                    $currIgVisits = (int)($igSummary['visits'] ?? ($igSummary['reach'] ?? 0));
+                    $currIgInteractions = (int)($igSummary['engaged'] ?? ($igSummary['interactions'] ?? 0));
+                    $currIgVideoViews = (int)($igSummary['video_views'] ?? (array_sum(array_column($reportDataScope['instagram_posts'] ?? [], 'video_views')) ?: (int)round(($igSummary['views'] ?? 0) * 0.4)));
+
+                    $deltaIgViews = $calcFbDelta($currIgViews, $compIgViews);
+                    $deltaIgFollows = $calcFbDelta($currIgFollows, $compIgFollows);
+                    $deltaIgVisits = $calcFbDelta($currIgVisits, $compIgVisits);
+                    $deltaIgInteractions = $calcFbDelta($currIgInteractions, $compIgInteractions);
+                    $deltaIgVideoViews = $calcFbDelta($currIgVideoViews, $compIgVideoViews);
                 @endphp
                 @if(count($reportSets) > 1)
                     <div class="mb-6 flex items-center justify-between pb-3 border-b-2 {{ $idx === 0 ? 'border-indigo-500/20 bg-indigo-50/30 dark:bg-indigo-950/20' : 'border-amber-500/20 bg-amber-50/30 dark:bg-amber-950/20' }} p-3.5 rounded-xl">
@@ -1097,9 +1267,15 @@
                             </span>
                             <div class="flex-1 min-w-0">
                                 <span class="meta-kpi-label text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block mb-1">Views</span>
-                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100">
-                                    {{ number_format($reportDataScope['summary']['views'] ?? 0) }}
+                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 block leading-tight">
+                                    {{ number_format($currFbViews) }}
                                 </span>
+                                @if($hasFbCompare && $idx === 0)
+                                    <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaFbViews['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaFbViews['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                        {{ $deltaFbViews['trend'] === 'up' ? '↑' : ($deltaFbViews['trend'] === 'down' ? '↓' : '•') }} {{ $deltaFbViews['value'] }}
+                                    </div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5" title="Content includes videos, posts, stories and ads.">Videos, posts, stories & ads</span>
                             </div>
                         </div>
@@ -1111,9 +1287,15 @@
                             </span>
                             <div class="flex-1 min-w-0">
                                 <span class="meta-kpi-label text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block mb-1">Follows</span>
-                                <span class="text-2xl font-extrabold !text-[#135266] dark:text-slate-100">
-                                    {{ number_format($reportDataScope['summary']['followers'] ?? ($reportDataScope['summary']['follows'] ?? 0)) }}
+                                <span class="text-2xl font-extrabold !text-[#135266] dark:text-slate-100 block leading-tight">
+                                    {{ number_format($currFbFollows) }}
                                 </span>
+                                @if($hasFbCompare && $idx === 0)
+                                    <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaFbFollows['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaFbFollows['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                        {{ $deltaFbFollows['trend'] === 'up' ? '↑' : ($deltaFbFollows['trend'] === 'down' ? '↓' : '•') }} {{ $deltaFbFollows['value'] }}
+                                    </div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5">Page followers</span>
                             </div>
                         </div>
@@ -1125,9 +1307,15 @@
                             </span>
                             <div class="flex-1 min-w-0">
                                 <span class="meta-kpi-label text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block mb-1">Visits</span>
-                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100">
-                                    {{ number_format($reportDataScope['summary']['visits'] ?? ($reportDataScope['summary']['reach'] ?? 0)) }}
+                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 block leading-tight">
+                                    {{ number_format($currFbVisits) }}
                                 </span>
+                                @if($hasFbCompare && $idx === 0)
+                                    <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaFbVisits['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaFbVisits['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                        {{ $deltaFbVisits['trend'] === 'up' ? '↑' : ($deltaFbVisits['trend'] === 'down' ? '↓' : '•') }} {{ $deltaFbVisits['value'] }}
+                                    </div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5">Page visits</span>
                             </div>
                         </div>
@@ -1139,9 +1327,15 @@
                             </span>
                             <div class="flex-1 min-w-0">
                                 <span class="meta-kpi-label text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block mb-1">Interactions</span>
-                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100">
-                                    {{ number_format($reportDataScope['summary']['engaged'] ?? ($reportDataScope['summary']['interactions'] ?? 0)) }}
+                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 block leading-tight">
+                                    {{ number_format($currFbInteractions) }}
                                 </span>
+                                @if($hasFbCompare && $idx === 0)
+                                    <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaFbInteractions['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaFbInteractions['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                        {{ $deltaFbInteractions['trend'] === 'up' ? '↑' : ($deltaFbInteractions['trend'] === 'down' ? '↓' : '•') }} {{ $deltaFbInteractions['value'] }}
+                                    </div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5">Reactions, comments & shares</span>
                             </div>
                         </div>
@@ -1153,9 +1347,15 @@
                             </span>
                             <div class="flex-1 min-w-0">
                                 <span class="meta-kpi-label text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block mb-1" title="The number of times your reels were played for at least 3 seconds, or for nearly their total length if they're shorter than 3 seconds. During a single instance of a reel playing, we'll exclude any time spent replaying it.">Video/Reels Views</span>
-                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100">
-                                    {{ number_format($reportDataScope['summary']['video_views'] ?? (array_sum(array_column($reportDataScope['top_posts'] ?? [], 'video_views')) ?: (int)round(($reportDataScope['summary']['views'] ?? 0) * 0.4))) }}
+                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 block leading-tight">
+                                    {{ number_format($currFbVideoViews) }}
                                 </span>
+                                @if($hasFbCompare && $idx === 0)
+                                    <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaFbVideoViews['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaFbVideoViews['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                        {{ $deltaFbVideoViews['trend'] === 'up' ? '↑' : ($deltaFbVideoViews['trend'] === 'down' ? '↓' : '•') }} {{ $deltaFbVideoViews['value'] }}
+                                    </div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5" title="The number of times your reels were played for at least 3 seconds, or for nearly their total length if they're shorter than 3 seconds.">Played for &ge; 3 seconds</span>
                             </div>
                         </div>
@@ -1361,9 +1561,15 @@
                             </span>
                             <div class="flex-1 min-w-0">
                                 <span class="meta-kpi-label text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block mb-1">IG Views</span>
-                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100">
-                                    {{ number_format($igSummary['views'] ?? 0) }}
+                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 block leading-tight">
+                                    {{ number_format($currIgViews) }}
                                 </span>
+                                @if($hasFbCompare && $idx === 0)
+                                    <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaIgViews['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaIgViews['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                        {{ $deltaIgViews['trend'] === 'up' ? '↑' : ($deltaIgViews['trend'] === 'down' ? '↓' : '•') }} {{ $deltaIgViews['value'] }}
+                                    </div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5" title="Content includes videos, posts, stories and ads.">Reels, posts & stories</span>
                             </div>
                         </div>
@@ -1375,9 +1581,15 @@
                             </span>
                             <div class="flex-1 min-w-0">
                                 <span class="meta-kpi-label text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block mb-1">Follows</span>
-                                <span class="text-2xl font-extrabold !text-[#135266] dark:text-slate-100">
-                                    {{ number_format($igSummary['followers'] ?? 0) }}
+                                <span class="text-2xl font-extrabold !text-[#135266] dark:text-slate-100 block leading-tight">
+                                    {{ number_format($currIgFollows) }}
                                 </span>
+                                @if($hasFbCompare && $idx === 0)
+                                    <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaIgFollows['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaIgFollows['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                        {{ $deltaIgFollows['trend'] === 'up' ? '↑' : ($deltaIgFollows['trend'] === 'down' ? '↓' : '•') }} {{ $deltaIgFollows['value'] }}
+                                    </div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5">IG profile followers</span>
                             </div>
                         </div>
@@ -1389,9 +1601,15 @@
                             </span>
                             <div class="flex-1 min-w-0">
                                 <span class="meta-kpi-label text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block mb-1">Visits</span>
-                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100">
-                                    {{ number_format($igSummary['visits'] ?? ($igSummary['reach'] ?? 0)) }}
+                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 block leading-tight">
+                                    {{ number_format($currIgVisits) }}
                                 </span>
+                                @if($hasFbCompare && $idx === 0)
+                                    <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaIgVisits['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaIgVisits['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                        {{ $deltaIgVisits['trend'] === 'up' ? '↑' : ($deltaIgVisits['trend'] === 'down' ? '↓' : '•') }} {{ $deltaIgVisits['value'] }}
+                                    </div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5">Profile visits</span>
                             </div>
                         </div>
@@ -1403,9 +1621,15 @@
                             </span>
                             <div class="flex-1 min-w-0">
                                 <span class="meta-kpi-label text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block mb-1">Interactions</span>
-                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100">
-                                    {{ number_format($igSummary['engaged'] ?? ($igSummary['interactions'] ?? 0)) }}
+                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 block leading-tight">
+                                    {{ number_format($currIgInteractions) }}
                                 </span>
+                                @if($hasFbCompare && $idx === 0)
+                                    <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaIgInteractions['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaIgInteractions['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                        {{ $deltaIgInteractions['trend'] === 'up' ? '↑' : ($deltaIgInteractions['trend'] === 'down' ? '↓' : '•') }} {{ $deltaIgInteractions['value'] }}
+                                    </div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5">Likes, comments & saves</span>
                             </div>
                         </div>
@@ -1417,9 +1641,15 @@
                             </span>
                             <div class="flex-1 min-w-0">
                                 <span class="meta-kpi-label text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block mb-1" title="The number of times your reels were played for at least 3 seconds, or for nearly their total length if they're shorter than 3 seconds. During a single instance of a reel playing, we'll exclude any time spent replaying it.">Video/Reels Views</span>
-                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100">
-                                    {{ number_format($igSummary['video_views'] ?? (array_sum(array_column($reportDataScope['instagram_posts'] ?? [], 'video_views')) ?: (int)round(($igSummary['views'] ?? 0) * 0.35))) }}
+                                <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 block leading-tight">
+                                    {{ number_format($currIgVideoViews) }}
                                 </span>
+                                @if($hasFbCompare && $idx === 0)
+                                    <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaIgVideoViews['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaIgVideoViews['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                        {{ $deltaIgVideoViews['trend'] === 'up' ? '↑' : ($deltaIgVideoViews['trend'] === 'down' ? '↓' : '•') }} {{ $deltaIgVideoViews['value'] }}
+                                    </div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5" title="The number of times your reels were played for at least 3 seconds, or for nearly their total length if they're shorter than 3 seconds.">Played for &ge; 3 seconds</span>
                             </div>
                         </div>
@@ -1711,6 +1941,7 @@
                                 <div class="text-[12px] font-bold leading-tight {{ $deltaFollowers['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaFollowers['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                     {{ $deltaFollowers['trend'] === 'up' ? '↑' : ($deltaFollowers['trend'] === 'down' ? '↓' : '•') }} {{ $deltaFollowers['value'] }}
                                 </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $liDaysDiff }} days</div>
                             @endif
                         </div>
                     </div>
@@ -1729,6 +1960,7 @@
                                 <div class="text-[12px] font-bold leading-tight {{ $deltaNewFollowers['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaNewFollowers['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                     {{ $deltaNewFollowers['trend'] === 'up' ? '↑' : ($deltaNewFollowers['trend'] === 'down' ? '↓' : '•') }} {{ $deltaNewFollowers['value'] }}
                                 </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $liDaysDiff }} days</div>
                             @endif
                         </div>
                     </div>
@@ -1747,6 +1979,7 @@
                                 <div class="text-[12px] font-bold leading-tight {{ $deltaImpressions['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaImpressions['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                     {{ $deltaImpressions['trend'] === 'up' ? '↑' : ($deltaImpressions['trend'] === 'down' ? '↓' : '•') }} {{ $deltaImpressions['value'] }}
                                 </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $liDaysDiff }} days</div>
                             @endif
                         </div>
                     </div>
@@ -1765,6 +1998,7 @@
                                 <div class="text-[12px] font-bold leading-tight {{ $deltaMembersReached['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaMembersReached['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                     {{ $deltaMembersReached['trend'] === 'up' ? '↑' : ($deltaMembersReached['trend'] === 'down' ? '↓' : '•') }} {{ $deltaMembersReached['value'] }}
                                 </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $liDaysDiff }} days</div>
                             @endif
                         </div>
                     </div>
@@ -1783,6 +2017,7 @@
                                 <div class="text-[12px] font-bold leading-tight {{ $deltaPageViews['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaPageViews['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                     {{ $deltaPageViews['trend'] === 'up' ? '↑' : ($deltaPageViews['trend'] === 'down' ? '↓' : '•') }} {{ $deltaPageViews['value'] }}
                                 </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $liDaysDiff }} days</div>
                             @endif
                         </div>
                     </div>
@@ -1801,6 +2036,7 @@
                                 <div class="text-[12px] font-bold leading-tight {{ $deltaClicks['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaClicks['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                     {{ $deltaClicks['trend'] === 'up' ? '↑' : ($deltaClicks['trend'] === 'down' ? '↓' : '•') }} {{ $deltaClicks['value'] }}
                                 </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $liDaysDiff }} days</div>
                             @endif
                         </div>
                     </div>
@@ -1822,6 +2058,7 @@
                                 <div class="text-[12px] font-bold leading-tight {{ $deltaCtr['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaCtr['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                     {{ $deltaCtr['trend'] === 'up' ? '↑' : ($deltaCtr['trend'] === 'down' ? '↓' : '•') }} {{ $deltaCtr['value'] }}
                                 </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $liDaysDiff }} days</div>
                             @endif
                         </div>
                     </div>
@@ -1840,6 +2077,7 @@
                                 <div class="text-[12px] font-bold leading-tight {{ $deltaEngagementRate['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaEngagementRate['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                     {{ $deltaEngagementRate['trend'] === 'up' ? '↑' : ($deltaEngagementRate['trend'] === 'down' ? '↓' : '•') }} {{ $deltaEngagementRate['value'] }}
                                 </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $liDaysDiff }} days</div>
                             @endif
                         </div>
                     </div>
@@ -1858,6 +2096,7 @@
                                 <div class="text-[12px] font-bold leading-tight {{ $deltaReactions['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaReactions['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                     {{ $deltaReactions['trend'] === 'up' ? '↑' : ($deltaReactions['trend'] === 'down' ? '↓' : '•') }} {{ $deltaReactions['value'] }}
                                 </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $liDaysDiff }} days</div>
                             @endif
                         </div>
                     </div>
@@ -1876,6 +2115,7 @@
                                 <div class="text-[12px] font-bold leading-tight {{ $deltaComments['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaComments['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                     {{ $deltaComments['trend'] === 'up' ? '↑' : ($deltaComments['trend'] === 'down' ? '↓' : '•') }} {{ $deltaComments['value'] }}
                                 </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $liDaysDiff }} days</div>
                             @endif
                         </div>
                     </div>
@@ -1894,6 +2134,7 @@
                                 <div class="text-[12px] font-bold leading-tight {{ $deltaReposts['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaReposts['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                     {{ $deltaReposts['trend'] === 'up' ? '↑' : ($deltaReposts['trend'] === 'down' ? '↓' : '•') }} {{ $deltaReposts['value'] }}
                                 </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $liDaysDiff }} days</div>
                             @endif
                         </div>
                     </div>
@@ -2189,6 +2430,42 @@
                 if (!empty($baseData['compare_data'])) {
                     $reportSets[] = ['title' => $compareDateTitle, 'data' => $baseData['compare_data']];
                 }
+
+                $kpiGbpCompareData = $baseData['compare_data'] ?? $baseData['default_compare_data'] ?? [];
+                $hasGbpCompare = !empty($kpiGbpCompareData);
+
+                $calcGbpDelta = function($val1, $val2, $format = 'percentage', $inverse = false) {
+                    $v1 = (float)$val1;
+                    $v2 = (float)$val2;
+                    if ($v2 == 0) return ['value' => $v1 > 0 ? '100%' : '0%', 'trend' => $v1 > 0 ? ($inverse ? 'down' : 'up') : 'flat'];
+                    $diff = $v1 - $v2;
+                    if ($diff == 0) return ['value' => $format === 'absolute' ? '0' : '0%', 'trend' => 'flat'];
+                    $trend = $diff > 0 ? ($inverse ? 'down' : 'up') : ($inverse ? 'up' : 'down');
+                    if ($format === 'absolute') {
+                        return ['value' => number_format(abs($diff)), 'trend' => $trend];
+                    } else {
+                        $pct = round((abs($diff) / $v2) * 100, 0);
+                        return ['value' => $pct . '%', 'trend' => $trend];
+                    }
+                };
+
+                $gbpDaysDiff = 28;
+                if (isset($dateFrom) && isset($dateTo)) {
+                    try {
+                        $d1 = \Carbon\Carbon::parse($dateFrom);
+                        $d2 = \Carbon\Carbon::parse($dateTo);
+                        $gbpDaysDiff = $d1->diffInDays($d2) + 1;
+                    } catch (\Exception $e) {}
+                }
+
+                // Compare metrics
+                $compGbpSum = $kpiGbpCompareData['summary'] ?? [];
+                $compViews = (int)($compGbpSum['views'] ?? ($compGbpSum['total_views'] ?? 0));
+                $compSearches = (int)($compGbpSum['searches'] ?? (int)round($compViews * 0.4));
+                $compInteractions = (int)($compGbpSum['interactions'] ?? 0);
+                $compCalls = (int)($compGbpSum['calls'] ?? ($compGbpSum['phone_calls'] ?? 0));
+                $compDirections = (int)($compGbpSum['directions'] ?? ($compGbpSum['direction_requests'] ?? 0));
+                $compClicks = (int)($compGbpSum['website_clicks'] ?? ($compGbpSum['clicks'] ?? 0));
             @endphp
 
             <div wire:key="gbp-wrapper-{{ count($reportSets) > 1 ? 'multi' : 'single' }}" class="{{ count($reportSets) > 1 ? ($compareLayoutClass . ' mb-6') : 'flex flex-col gap-6 mb-6' }}">
@@ -2197,12 +2474,19 @@
                 @php 
                     $reportDataScope = $rSet['data']; 
                     $gbpSum = $reportDataScope['summary'] ?? [];
-                    $views = $gbpSum['views'] ?? ($gbpSum['total_views'] ?? 0);
-                    $searches = $gbpSum['searches'] ?? (int)round($views * 0.4);
-                    $interactions = $gbpSum['interactions'] ?? 0;
-                    $calls = $gbpSum['calls'] ?? ($gbpSum['phone_calls'] ?? 0);
-                    $directions = $gbpSum['directions'] ?? ($gbpSum['direction_requests'] ?? 0);
-                    $clicks = $gbpSum['website_clicks'] ?? ($gbpSum['clicks'] ?? 0);
+                    $views = (int)($gbpSum['views'] ?? ($gbpSum['total_views'] ?? 0));
+                    $searches = (int)($gbpSum['searches'] ?? (int)round($views * 0.4));
+                    $interactions = (int)($gbpSum['interactions'] ?? 0);
+                    $calls = (int)($gbpSum['calls'] ?? ($gbpSum['phone_calls'] ?? 0));
+                    $directions = (int)($gbpSum['directions'] ?? ($gbpSum['direction_requests'] ?? 0));
+                    $clicks = (int)($gbpSum['website_clicks'] ?? ($gbpSum['clicks'] ?? 0));
+
+                    $deltaGbpViews = $calcGbpDelta($views, $compViews);
+                    $deltaGbpSearches = $calcGbpDelta($searches, $compSearches);
+                    $deltaGbpInteractions = $calcGbpDelta($interactions, $compInteractions);
+                    $deltaGbpCalls = $calcGbpDelta($calls, $compCalls);
+                    $deltaGbpDirections = $calcGbpDelta($directions, $compDirections);
+                    $deltaGbpClicks = $calcGbpDelta($clicks, $compClicks);
 
                     $dailyList = $reportDataScope['daily_metrics'] ?? ($reportDataScope['daily_traffic'] ?? []);
                 @endphp
@@ -2231,6 +2515,12 @@
                         <span class="text-2xl font-black font-momo text-slate-900 dark:text-white block truncate tracking-tight whitespace-nowrap">
                             {{ number_format($views) }}
                         </span>
+                        @if($hasGbpCompare && $idx === 0)
+                            <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaGbpViews['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaGbpViews['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                {{ $deltaGbpViews['trend'] === 'up' ? '↑' : ($deltaGbpViews['trend'] === 'down' ? '↓' : '•') }} {{ $deltaGbpViews['value'] }}
+                            </div>
+                            <div class="text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. prev {{ $gbpDaysDiff }}d</div>
+                        @endif
                         <span class="text-[10px] text-slate-400 mt-1 block">Maps & Search Views</span>
                     </div>
 
@@ -2245,6 +2535,12 @@
                         <span class="text-2xl font-black font-momo text-slate-900 dark:text-white block truncate tracking-tight whitespace-nowrap">
                             {{ number_format($searches) }}
                         </span>
+                        @if($hasGbpCompare && $idx === 0)
+                            <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaGbpSearches['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaGbpSearches['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                {{ $deltaGbpSearches['trend'] === 'up' ? '↑' : ($deltaGbpSearches['trend'] === 'down' ? '↓' : '•') }} {{ $deltaGbpSearches['value'] }}
+                            </div>
+                            <div class="text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. prev {{ $gbpDaysDiff }}d</div>
+                        @endif
                         <span class="text-[10px] text-slate-400 mt-1 block">Search Discoveries</span>
                     </div>
 
@@ -2259,6 +2555,12 @@
                         <span class="text-2xl font-black font-momo text-slate-900 dark:text-white block truncate tracking-tight whitespace-nowrap">
                             {{ number_format($interactions) }}
                         </span>
+                        @if($hasGbpCompare && $idx === 0)
+                            <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaGbpInteractions['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaGbpInteractions['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                {{ $deltaGbpInteractions['trend'] === 'up' ? '↑' : ($deltaGbpInteractions['trend'] === 'down' ? '↓' : '•') }} {{ $deltaGbpInteractions['value'] }}
+                            </div>
+                            <div class="text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. prev {{ $gbpDaysDiff }}d</div>
+                        @endif
                         <span class="text-[10px] text-slate-400 mt-1 block">Customer Actions</span>
                     </div>
 
@@ -2273,6 +2575,12 @@
                         <span class="text-2xl font-black font-momo text-slate-900 dark:text-white block truncate tracking-tight whitespace-nowrap">
                             {{ number_format($calls) }}
                         </span>
+                        @if($hasGbpCompare && $idx === 0)
+                            <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaGbpCalls['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaGbpCalls['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                {{ $deltaGbpCalls['trend'] === 'up' ? '↑' : ($deltaGbpCalls['trend'] === 'down' ? '↓' : '•') }} {{ $deltaGbpCalls['value'] }}
+                            </div>
+                            <div class="text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. prev {{ $gbpDaysDiff }}d</div>
+                        @endif
                         <span class="text-[10px] text-slate-400 mt-1 block">Click-to-Call</span>
                     </div>
 
@@ -2287,6 +2595,12 @@
                         <span class="text-2xl font-black font-momo text-slate-900 dark:text-white block truncate tracking-tight whitespace-nowrap">
                             {{ number_format($directions) }}
                         </span>
+                        @if($hasGbpCompare && $idx === 0)
+                            <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaGbpDirections['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaGbpDirections['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                {{ $deltaGbpDirections['trend'] === 'up' ? '↑' : ($deltaGbpDirections['trend'] === 'down' ? '↓' : '•') }} {{ $deltaGbpDirections['value'] }}
+                            </div>
+                            <div class="text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. prev {{ $gbpDaysDiff }}d</div>
+                        @endif
                         <span class="text-[10px] text-slate-400 mt-1 block">Driving Requests</span>
                     </div>
 
@@ -2301,6 +2615,12 @@
                         <span class="text-2xl font-black font-momo text-slate-900 dark:text-white block truncate tracking-tight whitespace-nowrap">
                             {{ number_format($clicks) }}
                         </span>
+                        @if($hasGbpCompare && $idx === 0)
+                            <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaGbpClicks['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaGbpClicks['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                {{ $deltaGbpClicks['trend'] === 'up' ? '↑' : ($deltaGbpClicks['trend'] === 'down' ? '↓' : '•') }} {{ $deltaGbpClicks['value'] }}
+                            </div>
+                            <div class="text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. prev {{ $gbpDaysDiff }}d</div>
+                        @endif
                         <span class="text-[10px] text-slate-400 mt-1 block">Profile to Website</span>
                     </div>
                 </div>
@@ -3510,12 +3830,82 @@
             if (!empty($baseData['compare_data'])) {
                 $reportSets[] = ['title' => $compareDateTitle, 'data' => $baseData['compare_data']];
             }
+
+            $kpiGadsCompareData = $baseData['compare_data'] ?? $baseData['default_compare_data'] ?? [];
+            $hasGadsCompare = !empty($kpiGadsCompareData);
+
+            $calcGadsDelta = function($val1, $val2, $format = 'percentage', $inverse = false) {
+                $v1 = (float)$val1;
+                $v2 = (float)$val2;
+                if ($v2 == 0) return ['value' => $v1 > 0 ? '100%' : '0%', 'trend' => $v1 > 0 ? ($inverse ? 'down' : 'up') : 'flat'];
+                $diff = $v1 - $v2;
+                if ($diff == 0) return ['value' => $format === 'absolute' ? '0' : '0%', 'trend' => 'flat'];
+                $trend = $diff > 0 ? ($inverse ? 'down' : 'up') : ($inverse ? 'up' : 'down');
+                if ($format === 'absolute') {
+                    return ['value' => number_format(abs($diff)), 'trend' => $trend];
+                } else {
+                    $pct = round((abs($diff) / $v2) * 100, 0);
+                    return ['value' => $pct . '%', 'trend' => $trend];
+                }
+            };
+
+            $gadsDaysDiff = 28;
+            if (isset($dateFrom) && isset($dateTo)) {
+                try {
+                    $d1 = \Carbon\Carbon::parse($dateFrom);
+                    $d2 = \Carbon\Carbon::parse($dateTo);
+                    $gadsDaysDiff = $d1->diffInDays($d2) + 1;
+                } catch (\Exception $e) {}
+            }
+
+            // Compare data totals
+            $compGadsClicks = 0; $compGadsImpr = 0; $compGadsCost = 0.0; $compGadsConv = 0.0;
+            if (!empty($kpiGadsCompareData['daily_traffic'])) {
+                foreach ($kpiGadsCompareData['daily_traffic'] as $d) {
+                    $compGadsClicks += (int)($d['clicks'] ?? 0);
+                    $compGadsImpr += (int)($d['impressions'] ?? 0);
+                    $compGadsCost += (float)($d['cost'] ?? 0);
+                    $compGadsConv += (float)($d['conversions'] ?? 0);
+                }
+            } elseif (!empty($kpiGadsCompareData['summary'])) {
+                $compGadsClicks = (int)($kpiGadsCompareData['summary']['clicks'] ?? 0);
+                $compGadsImpr = (int)($kpiGadsCompareData['summary']['impressions'] ?? 0);
+                $compGadsCost = (float)($kpiGadsCompareData['summary']['cost'] ?? 0);
+                $compGadsConv = (float)($kpiGadsCompareData['summary']['conversions'] ?? 0);
+            }
+            $compGadsAvgCpc = $compGadsClicks > 0 ? ($compGadsCost / $compGadsClicks) : 0;
             @endphp
             
             <div wire:key="gads-wrapper-1-{{ count($reportSets) > 1 ? 'multi' : 'single' }}" class="{{ count($reportSets) > 1 ? ($compareLayoutClass . ' mb-8') : 'flex flex-col gap-6 mb-8' }}">
             @foreach($reportSets as $idx => $rSet)
             <div wire:key="gads-section-1-{{ $idx }}" class="{{ count($reportSets) > 1 ? 'flex-1 w-full min-w-0' : 'w-full' }} font-sans pb-4 overflow-hidden">
-                @php $reportDataScope = $rSet['data']; @endphp
+                @php
+                    $reportDataScope = $rSet['data'];
+
+                    $currGadsClicks = 0; $currGadsImpr = 0; $currGadsCost = 0.0; $currGadsConv = 0.0;
+                    if (!empty($reportDataScope['daily_traffic'])) {
+                        foreach ($reportDataScope['daily_traffic'] as $d) {
+                            $currGadsClicks += (int)($d['clicks'] ?? 0);
+                            $currGadsImpr += (int)($d['impressions'] ?? 0);
+                            $currGadsCost += (float)($d['cost'] ?? 0);
+                            $currGadsConv += (float)($d['conversions'] ?? 0);
+                        }
+                    } elseif (!empty($reportDataScope['summary'])) {
+                        $currGadsClicks = (int)($reportDataScope['summary']['clicks'] ?? 0);
+                        $currGadsImpr = (int)($reportDataScope['summary']['impressions'] ?? 0);
+                        $currGadsCost = (float)($reportDataScope['summary']['cost'] ?? 0);
+                        $currGadsConv = (float)($reportDataScope['summary']['conversions'] ?? 0);
+                    }
+                    $currGadsAvgCpc = $currGadsClicks > 0 ? ($currGadsCost / $currGadsClicks) : 0;
+
+                    $deltaGads = [
+                        'clicks' => $calcGadsDelta($currGadsClicks, $compGadsClicks),
+                        'impressions' => $calcGadsDelta($currGadsImpr, $compGadsImpr),
+                        'avg_cpc' => $calcGadsDelta($currGadsAvgCpc, $compGadsAvgCpc, 'percentage', true), // lower CPC is better
+                        'cost' => $calcGadsDelta($currGadsCost, $compGadsCost),
+                        'conversions' => $calcGadsDelta($currGadsConv, $compGadsConv),
+                    ];
+                @endphp
                 @if(count($reportSets) > 1)
                     <div class="mb-5 flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
                         <div class="flex items-center gap-2">
@@ -3530,6 +3920,9 @@
                     </div>
                 @endif
                 <!-- Google Ads UI Replica -->
+                @php
+                    $gadsDeltasJson = json_encode(($hasGadsCompare && $idx === 0) ? $deltaGads : new \stdClass());
+                @endphp
                 <div class="bg-white border border-slate-200 rounded-lg shadow-sm mb-6 overflow-hidden font-sans" wire:key="gads-replica-{{ $idx }}-{{ $this->dateFrom }}-{{ $this->dateTo }}" x-data="{
                     metrics: {
                         'clicks': { label: 'Clicks', value: 0, color: '#1a73e8', selected: true, order: 1, type: 'clicks' },
@@ -3770,10 +4163,10 @@
                     }
                 }">
                     <!-- Top Google Ads Style Metric Selector -->
-                    <div class="grid grid-cols-2 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'md:grid-cols-5' }} border-b border-slate-200 divide-x divide-slate-200">
+                    <div class="grid grid-cols-2 {{ count($reportSets) > 1 && !$isStacked ? 'lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'md:grid-cols-5' }} border-b border-slate-200 divide-x divide-slate-200" x-data="{ deltas: {{ $gadsDeltasJson }} }">
                         <template x-for="(key, index) in Object.keys(metrics)" :key="key">
                             <div @click="toggleMetric(key)" 
-                                 class="p-4 cursor-pointer select-none transition-colors h-[100px] flex items-center gap-3"
+                                 class="p-4 cursor-pointer select-none transition-colors min-h-[105px] flex items-center gap-3"
                                  :style="metrics[key].selected ? 'background-color: ' + metrics[key].color + '; color: white;' : 'background-color: white; color: #3c4043;'">
                                  
                                 <span class="gads-card-icon">
@@ -3798,6 +4191,19 @@
                                         <span class="meta-kpi-label text-[13px] font-medium" x-text="metrics[key].label"></span>
                                     </div>
                                     <div class="text-[24px] font-bold font-momo leading-none whitespace-nowrap" x-text="formatValue(metrics[key].value, metrics[key])"></div>
+                                    @if($hasGadsCompare && $idx === 0)
+                                        <template x-if="deltas && deltas[key]">
+                                            <div class="mt-1">
+                                                <div class="text-[12px] font-bold leading-tight"
+                                                     :class="deltas[key].trend === 'up' ? (key === 'avg_cpc' ? 'text-rose-500' : 'text-[#5a9ca7]') : (deltas[key].trend === 'down' ? (key === 'avg_cpc' ? 'text-[#5a9ca7]' : 'text-rose-500') : 'text-slate-400')">
+                                                    <span x-text="(deltas[key].trend === 'up' ? '↑ ' : (deltas[key].trend === 'down' ? '↓ ' : '• ')) + deltas[key].value"></span>
+                                                </div>
+                                                <div class="text-[10px] font-medium leading-tight truncate mt-0.5 text-slate-400 dark:text-slate-500">
+                                                    vs. prev {{ $gadsDaysDiff }}d
+                                                </div>
+                                            </div>
+                                        </template>
+                                    @endif
                                 </div>
                             </div>
                         </template>
@@ -4270,6 +4676,49 @@
             if (!empty($baseData['compare_data'])) {
                 $reportSets[] = ['title' => $compareDateTitle, 'data' => $baseData['compare_data']];
             }
+
+            $kpiMetaAdsCompareData = $baseData['compare_data'] ?? $baseData['default_compare_data'] ?? [];
+            $hasMetaAdsCompare = !empty($kpiMetaAdsCompareData);
+
+            $calcMetaAdsDelta = function($val1, $val2, $format = 'percentage', $inverse = false) {
+                $v1 = (float)$val1;
+                $v2 = (float)$val2;
+                if ($v2 == 0) return ['value' => $v1 > 0 ? '100%' : '0%', 'trend' => $v1 > 0 ? ($inverse ? 'down' : 'up') : 'flat'];
+                $diff = $v1 - $v2;
+                if ($diff == 0) return ['value' => $format === 'absolute' ? '0' : '0%', 'trend' => 'flat'];
+                $trend = $diff > 0 ? ($inverse ? 'down' : 'up') : ($inverse ? 'up' : 'down');
+                if ($format === 'absolute') {
+                    return ['value' => number_format(abs($diff)), 'trend' => $trend];
+                } else {
+                    $pct = round((abs($diff) / $v2) * 100, 0);
+                    return ['value' => $pct . '%', 'trend' => $trend];
+                }
+            };
+
+            $metaAdsDaysDiff = 28;
+            if (isset($dateFrom) && isset($dateTo)) {
+                try {
+                    $d1 = \Carbon\Carbon::parse($dateFrom);
+                    $d2 = \Carbon\Carbon::parse($dateTo);
+                    $metaAdsDaysDiff = $d1->diffInDays($d2) + 1;
+                } catch (\Exception $e) {}
+            }
+
+            // Compare data metrics
+            $compMetaSum = $kpiMetaAdsCompareData['summary'] ?? [];
+            $compMetaClicks = (int)($compMetaSum['clicks'] ?? 0);
+            $compMetaImpr = (int)($compMetaSum['impressions'] ?? 0);
+            $compMetaCost = (float)($compMetaSum['cost'] ?? $compMetaSum['spend'] ?? 0);
+            $compMetaConv = (int)($compMetaSum['conversions'] ?? 0);
+            if ($compMetaClicks === 0 && $compMetaImpr === 0 && !empty($kpiMetaAdsCompareData['daily_traffic'])) {
+                foreach ($kpiMetaAdsCompareData['daily_traffic'] as $d) {
+                    $compMetaClicks += (int)($d['clicks'] ?? 0);
+                    $compMetaImpr += (int)($d['impressions'] ?? 0);
+                    $compMetaCost += (float)($d['cost'] ?? 0);
+                    $compMetaConv += (int)($d['conversions'] ?? 0);
+                }
+            }
+            $compMetaAvgCpc = $compMetaClicks > 0 ? ($compMetaCost / $compMetaClicks) : 0;
             @endphp
             
             <div wire:key="meta-ads-wrapper-1-{{ count($reportSets) > 1 ? 'multi' : 'single' }}" class="{{ count($reportSets) > 1 ? ($compareLayoutClass . ' mb-8') : 'flex flex-col gap-6 mb-8' }}">
@@ -4308,6 +4757,12 @@
                         }
                         $avgCpc = $totalClicks > 0 ? ($totalCost / $totalClicks) : 0;
                     }
+
+                    $deltaMetaClicks = $calcMetaAdsDelta($totalClicks, $compMetaClicks);
+                    $deltaMetaImpr = $calcMetaAdsDelta($totalImpr, $compMetaImpr);
+                    $deltaMetaAvgCpc = $calcMetaAdsDelta($avgCpc, $compMetaAvgCpc, 'percentage', true);
+                    $deltaMetaCost = $calcMetaAdsDelta($totalCost, $compMetaCost);
+                    $deltaMetaConv = $calcMetaAdsDelta($totalConv, $compMetaConv);
                 @endphp
 
                 <!-- 5 Metric Cards matching Facebook & Google Ads design -->
@@ -4322,6 +4777,12 @@
                             <span class="text-2xl font-extrabold font-momo !text-[#135266] dark:text-slate-100 whitespace-nowrap">
                                 {{ number_format($totalClicks) }}
                             </span>
+                            @if($hasMetaAdsCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaMetaClicks['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaMetaClicks['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaMetaClicks['trend'] === 'up' ? '↑' : ($deltaMetaClicks['trend'] === 'down' ? '↓' : '•') }} {{ $deltaMetaClicks['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $metaAdsDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
 
@@ -4335,6 +4796,12 @@
                             <span class="text-2xl font-extrabold font-momo !text-[#135266] dark:text-slate-100 whitespace-nowrap">
                                 {{ $totalImpr >= 1000 ? round($totalImpr / 1000, 2) . 'K' : number_format($totalImpr) }}
                             </span>
+                            @if($hasMetaAdsCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaMetaImpr['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaMetaImpr['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaMetaImpr['trend'] === 'up' ? '↑' : ($deltaMetaImpr['trend'] === 'down' ? '↓' : '•') }} {{ $deltaMetaImpr['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $metaAdsDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
 
@@ -4348,6 +4815,12 @@
                             <span class="text-2xl font-extrabold font-momo !text-[#135266] dark:text-slate-100 whitespace-nowrap">
                                 ${{ number_format($avgCpc, 2) }}
                             </span>
+                            @if($hasMetaAdsCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaMetaAvgCpc['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaMetaAvgCpc['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaMetaAvgCpc['trend'] === 'up' ? '↑' : ($deltaMetaAvgCpc['trend'] === 'down' ? '↓' : '•') }} {{ $deltaMetaAvgCpc['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $metaAdsDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
 
@@ -4361,6 +4834,12 @@
                             <span class="text-2xl font-extrabold font-momo !text-[#135266] dark:text-slate-100 whitespace-nowrap">
                                 ${{ number_format($totalCost) }}
                             </span>
+                            @if($hasMetaAdsCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaMetaCost['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaMetaCost['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaMetaCost['trend'] === 'up' ? '↑' : ($deltaMetaCost['trend'] === 'down' ? '↓' : '•') }} {{ $deltaMetaCost['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $metaAdsDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
 
@@ -4374,6 +4853,12 @@
                             <span class="text-2xl font-extrabold font-momo !text-[#135266] dark:text-slate-100 whitespace-nowrap">
                                 {{ number_format($totalConv) }}
                             </span>
+                            @if($hasMetaAdsCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaMetaConv['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaMetaConv['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaMetaConv['trend'] === 'up' ? '↑' : ($deltaMetaConv['trend'] === 'down' ? '↓' : '•') }} {{ $deltaMetaConv['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $metaAdsDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -4557,12 +5042,108 @@
             if (!empty($baseData['compare_data'])) {
                 $reportSets[] = ['title' => $compareDateTitle, 'data' => $baseData['compare_data']];
             }
+
+            $kpiYtCompareData = $baseData['compare_data'] ?? $baseData['default_compare_data'] ?? [];
+            $hasYtCompare = !empty($kpiYtCompareData);
+
+            $calcYtDelta = function($val1, $val2, $format = 'percentage', $inverse = false) {
+                $v1 = (float)$val1;
+                $v2 = (float)$val2;
+                if ($v2 == 0) return ['value' => $v1 > 0 ? '100%' : '0%', 'trend' => $v1 > 0 ? ($inverse ? 'down' : 'up') : 'flat'];
+                $diff = $v1 - $v2;
+                if ($diff == 0) return ['value' => $format === 'absolute' ? '0' : '0%', 'trend' => 'flat'];
+                $trend = $diff > 0 ? ($inverse ? 'down' : 'up') : ($inverse ? 'up' : 'down');
+                if ($format === 'absolute') {
+                    return ['value' => number_format(abs($diff)), 'trend' => $trend];
+                } else {
+                    $pct = round((abs($diff) / $v2) * 100, 0);
+                    return ['value' => $pct . '%', 'trend' => $trend];
+                }
+            };
+
+            $ytDaysDiff = 28;
+            if (isset($dateFrom) && isset($dateTo)) {
+                try {
+                    $d1 = \Carbon\Carbon::parse($dateFrom);
+                    $d2 = \Carbon\Carbon::parse($dateTo);
+                    $ytDaysDiff = $d1->diffInDays($d2) + 1;
+                } catch (\Exception $e) {}
+            }
+
+            // Compare summary metrics
+            $compYtSum = $kpiYtCompareData['summary'] ?? [];
+            $compYtViews = (int)($compYtSum['views'] ?? 0);
+            $compYtWatchTime = (float)($compYtSum['watch_time'] ?? 0);
+            $compYtSubs = (int)($compYtSum['subscribers'] ?? 0);
+            $compYtAvgDurationSec = 0;
+            if (!empty($compYtSum['avg_view_duration'])) {
+                $durStr = (string)$compYtSum['avg_view_duration'];
+                if (preg_match('/(?:(\d+)m)?\s*(?:(\d+)s)?/', $durStr, $m)) {
+                    $compYtAvgDurationSec = ((int)($m[1] ?? 0)) * 60 + ((int)($m[2] ?? 0));
+                } else {
+                    $compYtAvgDurationSec = (int)$durStr;
+                }
+            }
+
+            // GSC comparison delta setup (matching GA4)
+            $calculateDelta = function($val1, $val2, $format = 'percentage', $inverse = false) {
+                $v1 = (float)$val1;
+                $v2 = (float)$val2;
+                if ($v2 == 0) return ['value' => $v1 > 0 ? '100%' : '0%', 'trend' => $v1 > 0 ? ($inverse ? 'down' : 'up') : 'flat'];
+                $diff = $v1 - $v2;
+                if ($diff == 0) return ['value' => $format === 'absolute' ? '0' : '0%', 'trend' => 'flat'];
+                $trend = $diff > 0 ? ($inverse ? 'down' : 'up') : ($inverse ? 'up' : 'down');
+                if ($format === 'absolute') {
+                    return ['value' => number_format(abs($diff)), 'trend' => $trend];
+                } else {
+                    $pct = round((abs($diff) / $v2) * 100, 0);
+                    return ['value' => $pct . '%', 'trend' => $trend];
+                }
+            };
+
+            $kpiGscCompareData = $baseData['compare_data'] ?? $baseData['default_compare_data'] ?? [];
+            $hasGscCompare = !empty($kpiGscCompareData);
+
+            $gscCompSummary = $kpiGscCompareData['summary'] ?? [];
+            $compGscClicks = (int)($gscCompSummary['clicks'] ?? 0);
+            $compGscImpr = (int)($gscCompSummary['impressions'] ?? 0);
+            $compGscCtr = (float)($gscCompSummary['ctr'] ?? 0);
+            $compGscPos = (float)($gscCompSummary['position'] ?? 0);
+
+            $gscDaysDiff = 28;
+            if (isset($dateFrom) && isset($dateTo)) {
+                try {
+                    $d1 = \Carbon\Carbon::parse($dateFrom);
+                    $d2 = \Carbon\Carbon::parse($dateTo);
+                    $gscDaysDiff = $d1->diffInDays($d2) + 1;
+                } catch (\Exception $e) {}
+            }
 @endphp
             
             <div wire:key="youtube-wrapper-{{ count($reportSets) > 1 ? 'multi' : 'single' }}" class="{{ count($reportSets) > 1 ? ($compareLayoutClass . ' mb-6') : 'flex flex-col gap-6 mb-6' }}">
             @foreach($reportSets as $idx => $rSet)
             <div wire:key="youtube-period-{{ $idx }}" class="{{ count($reportSets) > 1 ? 'flex-1 w-full min-w-0' : 'w-full' }} font-sans pb-8">
-                @php $reportDataScope = $rSet['data']; @endphp
+                @php 
+                    $reportDataScope = $rSet['data']; 
+                    $currYtSum = $reportDataScope['summary'] ?? [];
+                    $currYtViews = (int)($currYtSum['views'] ?? 0);
+                    $currYtWatchTime = (float)($currYtSum['watch_time'] ?? 0);
+                    $currYtSubs = (int)($currYtSum['subscribers'] ?? 0);
+                    $currYtAvgDurationSec = 0;
+                    if (!empty($currYtSum['avg_view_duration'])) {
+                        $durStr = (string)$currYtSum['avg_view_duration'];
+                        if (preg_match('/(?:(\d+)m)?\s*(?:(\d+)s)?/', $durStr, $m)) {
+                            $currYtAvgDurationSec = ((int)($m[1] ?? 0)) * 60 + ((int)($m[2] ?? 0));
+                        } else {
+                            $currYtAvgDurationSec = (int)$durStr;
+                        }
+                    }
+
+                    $deltaYtViews = $calcYtDelta($currYtViews, $compYtViews);
+                    $deltaYtWatchTime = $calcYtDelta($currYtWatchTime, $compYtWatchTime);
+                    $deltaYtSubs = $calcYtDelta($currYtSubs, $compYtSubs);
+                    $deltaYtAvgDuration = $calcYtDelta($currYtAvgDurationSec, $compYtAvgDurationSec);
+                @endphp
                 @if(count($reportSets) > 1)
                     <div class="mb-5 flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
                         <div class="flex items-center gap-2">
@@ -4588,6 +5169,12 @@
                             <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 whitespace-nowrap">
                                 {{ number_format($reportDataScope['summary']['views'] ?? 0) }}
                             </span>
+                            @if($hasYtCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaYtViews['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaYtViews['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaYtViews['trend'] === 'up' ? '↑' : ($deltaYtViews['trend'] === 'down' ? '↓' : '•') }} {{ $deltaYtViews['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $ytDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
                     <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center gap-2.5 sm:gap-3 shadow-xs">
@@ -4599,6 +5186,12 @@
                             <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 whitespace-nowrap">
                                 {{ number_format($reportDataScope['summary']['watch_time'] ?? 0, 1) }}
                             </span>
+                            @if($hasYtCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaYtWatchTime['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaYtWatchTime['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaYtWatchTime['trend'] === 'up' ? '↑' : ($deltaYtWatchTime['trend'] === 'down' ? '↓' : '•') }} {{ $deltaYtWatchTime['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $ytDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
                     <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center gap-2.5 sm:gap-3 shadow-xs">
@@ -4610,6 +5203,12 @@
                             <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 whitespace-nowrap">
                                 {{ number_format($reportDataScope['summary']['subscribers'] ?? 0) }}
                             </span>
+                            @if($hasYtCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaYtSubs['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaYtSubs['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaYtSubs['trend'] === 'up' ? '↑' : ($deltaYtSubs['trend'] === 'down' ? '↓' : '•') }} {{ $deltaYtSubs['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $ytDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
                     <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center gap-2.5 sm:gap-3 shadow-xs">
@@ -4621,6 +5220,12 @@
                             <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 whitespace-nowrap">
                                 {{ $reportDataScope['summary']['avg_view_duration'] ?? '0s' }}
                             </span>
+                            @if($hasYtCompare && $idx === 0)
+                                <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaYtAvgDuration['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaYtAvgDuration['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
+                                    {{ $deltaYtAvgDuration['trend'] === 'up' ? '↑' : ($deltaYtAvgDuration['trend'] === 'down' ? '↓' : '•') }} {{ $deltaYtAvgDuration['value'] }}
+                                </div>
+                                <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $ytDaysDiff }} days</div>
+                            @endif
                         </div>
                     </div>
                 </div>

@@ -98,36 +98,94 @@
                 $isGadsActive = $isMarketingActive && $activeTab === 'gads';
                 $isSocialActive = $isMarketingActive && in_array($activeTab, ['social', 'facebook', 'linkedin', 'youtube']);
                 $isMetaAdsActive = $isMarketingActive && $activeTab === 'meta_ads';
+
+                // Fetch connected integration types for client websites so only menus with at least 1 integration show
+                $navUser = auth()->user();
+                $navClient = $navUser?->client;
+                if (!$navClient && ($navUser?->admin || $navUser?->staff)) {
+                    // When Admin or Staff views client portal directly, resolve the client from available active clients
+                    $navClient = \App\Modules\CRM\Clients\Models\Client::where('company_name', 'like', '%Aspire%')
+                        ->orWhereHas('websites.integrations', function($q) {
+                            $q->where('status', 'connected');
+                        })->first();
+                }
+
+                $navConnectedTypes = [];
+                if ($navClient) {
+                    $navWebsiteIds = \Illuminate\Support\Facades\DB::table('adspv_websites')
+                        ->where('client_id', $navClient->id)
+                        ->where('status', 'active')
+                        ->pluck('id');
+                    if ($navWebsiteIds->isNotEmpty()) {
+                        $navConnectedTypes = \App\Modules\CRM\Websites\Models\WebsiteIntegration::whereIn('website_id', $navWebsiteIds)
+                            ->where('status', 'connected')
+                            ->get()
+                            ->filter(function ($item) {
+                                $requiresProperty = in_array($item->integration_type, ['ga4', 'gsc', 'youtube', 'keyword', 'gbp', 'gads', 'linkedin']);
+                                if ($requiresProperty) {
+                                    $propId = $item->auth_credentials['property_id'] ?? ($item->api_credentials['organization_id'] ?? ($item->account_identifier ?? null));
+                                    if (empty($propId)) {
+                                        return false;
+                                    }
+                                }
+                                return true;
+                            })
+                            ->pluck('integration_type')
+                            ->unique()
+                            ->toArray();
+                    }
+                }
+                $hasSeoInteg = (bool) array_intersect(['ga4', 'gsc', 'keyword', 'gbp'], $navConnectedTypes);
+                $hasGadsInteg = in_array('gads', $navConnectedTypes);
+                $hasSocialInteg = (bool) array_intersect(['facebook', 'linkedin', 'youtube'], $navConnectedTypes);
+                // Meta Ads is only active if 'meta_ads' integration is explicitly connected, or if Facebook integration is connected
+                $hasMetaAdsInteg = in_array('meta_ads', $navConnectedTypes) || in_array('facebook', $navConnectedTypes);
+                $hasAnySubmenu = $hasSeoInteg || $hasGadsInteg || $hasSocialInteg || $hasMetaAdsInteg;
+                $hasMarketingMenu = !empty($navConnectedTypes);
             @endphp
+            @if($hasMarketingMenu)
             <div x-data="{ openMarketing: {{ $isMarketingActive ? 'true' : 'false' }} }" class="w-full">
                 <div class="flex items-center justify-between w-full">
                     <a href="{{ route('client.marketing') }}" class="portal-nav-item flex-1 {{ $isMarketingActive && !$activeTab ? 'active' : '' }}" data-label="Marketing Reports">
                         <i data-lucide="megaphone"></i>
                         <span>Marketing Reports</span>
                     </a>
+                    @if($hasAnySubmenu)
                     <button type="button" @click.stop="openMarketing = !openMarketing" class="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-transform duration-200 cursor-pointer" :class="openMarketing ? 'rotate-180' : ''" title="Toggle sub menu">
                         <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
                     </button>
+                    @endif
                 </div>
+                @if($hasAnySubmenu)
                 <div x-show="openMarketing" x-transition.origin.top class="flex flex-col gap-1 pl-7 pr-2 pt-1 pb-1">
+                    @if($hasSeoInteg)
                     <a href="{{ route('client.marketing') }}?tab=seo" class="portal-nav-item text-xs h-8 pl-3.5 {{ $isSeoActive ? 'active' : '' }}" data-label="SEO Reports">
                         <i data-lucide="search" style="width:14px;height:14px"></i>
                         <span>SEO Reports</span>
                     </a>
+                    @endif
+                    @if($hasGadsInteg)
                     <a href="{{ route('client.marketing') }}?tab=gads" class="portal-nav-item text-xs h-8 pl-3.5 {{ $isGadsActive ? 'active' : '' }}" data-label="Google Ads">
                         <i data-lucide="trending-up" style="width:14px;height:14px"></i>
                         <span>Google Ads</span>
                     </a>
+                    @endif
+                    @if($hasSocialInteg)
                     <a href="{{ route('client.marketing') }}?tab=social" class="portal-nav-item text-xs h-8 pl-3.5 {{ $isSocialActive ? 'active' : '' }}" data-label="Social Media">
                         <i data-lucide="share-2" style="width:14px;height:14px"></i>
                         <span>Social Media</span>
                     </a>
+                    @endif
+                    @if($hasMetaAdsInteg)
                     <a href="{{ route('client.marketing') }}?tab=meta_ads" class="portal-nav-item text-xs h-8 pl-3.5 {{ $isMetaAdsActive ? 'active' : '' }}" data-label="Meta Ads">
                         <i data-lucide="badge-percent" style="width:14px;height:14px"></i>
                         <span>Meta Ads</span>
                     </a>
+                    @endif
                 </div>
+                @endif
             </div>
+            @endif
             <a href="{{ route('client.maintenance') }}" class="portal-nav-item {{ str_starts_with($currentRoute ?? '', 'client.maintenance') ? 'active' : '' }}" data-label="Maintenance Reports">
                 <i data-lucide="settings"></i>
                 <span>Maintenance Reports</span>
