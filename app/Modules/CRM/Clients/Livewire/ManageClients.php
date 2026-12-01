@@ -4926,28 +4926,22 @@ class ManageClients extends Component
             $pageIds = $clients->pluck('id')->toArray();
         }
 
-        if ($this->selectedClientDetailId) {
-            // Data required only if modals are active during detail view
-            if ($this->editingClientId !== null || (property_exists($this, 'showAddModal') && $this->showAddModal)) {
-                $plans = \App\Modules\CRM\Clients\Models\Plan::orderBy('name')->get();
-                $staffMembers = \App\Modules\CRM\Staff\Models\Staff::with(['user', 'designations'])
-                    ->where('status', 'active')
-                    ->get()
-                    ->sortBy(fn($s) => $s->user?->name)
-                    ->map(fn($s) => [
-                        'id'            => $s->id,
-                        'name'          => $s->user?->name ?? 'Unknown Staff',
-                        'email'         => $s->user?->email ?? '',
-                        'role'          => $s->designations->pluck('name')->implode(', '),
-                        'profile_image' => $s->profile_image,
-                        'initials'      => $s->getInitials(),
-                    ])
-                    ->values();
-            } else {
-                $plans = collect();
-                $staffMembers = collect();
-            }
+        $plans = \App\Modules\CRM\Clients\Models\Plan::orderBy('name')->get();
+        $staffMembers = \App\Modules\CRM\Staff\Models\Staff::with(['user', 'designations'])
+            ->where('status', 'active')
+            ->get()
+            ->sortBy(fn($s) => $s->user?->name)
+            ->map(fn($s) => [
+                'id'            => $s->id,
+                'name'          => $s->user?->name ?? 'Unknown Staff',
+                'email'         => $s->user?->email ?? '',
+                'role'          => $s->designations->pluck('name')->implode(', '),
+                'profile_image' => $s->profile_image,
+                'initials'      => $s->getInitials(),
+            ])
+            ->values();
 
+        if ($this->selectedClientDetailId) {
             $clickUpSpaces = ClickUpSpace::withCount('folders')->orderBy('name')->get();
             $allClickUpFolders = \App\Modules\CRM\ClickUp\Models\ClickUpFolder::with('client.user')->orderBy('name')->get();
 
@@ -4982,21 +4976,6 @@ class ManageClients extends Component
             $activeWebsitesCount = 0;
             $inactiveWebsitesCount = 0;
         } else {
-            $plans = \App\Modules\CRM\Clients\Models\Plan::orderBy('name')->get();
-            $staffMembers = \App\Modules\CRM\Staff\Models\Staff::with(['user', 'designations'])
-                ->where('status', 'active')
-                ->get()
-                ->sortBy(fn($s) => $s->user?->name)
-                ->map(fn($s) => [
-                    'id'            => $s->id,
-                    'name'          => $s->user?->name ?? 'Unknown Staff',
-                    'email'         => $s->user?->email ?? '',
-                    'role'          => $s->designations->pluck('name')->implode(', '),
-                    'profile_image' => $s->profile_image,
-                    'initials'      => $s->getInitials(),
-                ])
-                ->values();
-
             $clickUpSpaces = ClickUpSpace::withCount('folders')->orderBy('name')->get();
 
             if (!empty($this->clickUpSpaceId)) {
