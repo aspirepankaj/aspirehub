@@ -94,9 +94,10 @@
             @php
                 $isMarketingActive = $currentRoute === 'client.marketing';
                 $activeTab = request()->query('tab');
-                $isSeoActive = $isMarketingActive && in_array($activeTab, ['seo', 'ga4', 'gsc', 'keyword']);
+                $isGa4Active = $isMarketingActive && $activeTab === 'ga4';
+                $isSeoActive = $isMarketingActive && in_array($activeTab, ['seo', 'gsc', 'keyword']);
                 $isGadsActive = $isMarketingActive && $activeTab === 'gads';
-                $isSocialActive = $isMarketingActive && in_array($activeTab, ['social', 'facebook', 'linkedin', 'youtube']);
+                $isSocialActive = $isMarketingActive && in_array($activeTab, ['social', 'facebook', 'instagram', 'linkedin', 'youtube']);
                 $isMetaAdsActive = $isMarketingActive && $activeTab === 'meta_ads';
 
                 // Fetch connected integration types for client websites so only menus with at least 1 integration show
@@ -126,29 +127,36 @@
                             ->toArray();
                     }
                 }
-                $hasSeoInteg = (bool) array_intersect(['ga4', 'gsc', 'keyword', 'gbp'], $navConnectedTypes);
+                $hasGa4Integ = in_array('ga4', $navConnectedTypes);
+                $hasSeoInteg = (bool) array_intersect(['gsc', 'keyword', 'gbp'], $navConnectedTypes);
                 $hasGadsInteg = in_array('gads', $navConnectedTypes);
-                $hasSocialInteg = (bool) array_intersect(['facebook', 'linkedin', 'youtube'], $navConnectedTypes);
+                $hasSocialInteg = (bool) array_intersect(['facebook', 'instagram', 'linkedin', 'youtube'], $navConnectedTypes);
                 // Meta Ads is only active if 'meta_ads' integration is explicitly connected, or if Facebook integration is connected
                 $hasMetaAdsInteg = in_array('meta_ads', $navConnectedTypes) || in_array('facebook', $navConnectedTypes);
-                $hasAnySubmenu = $hasSeoInteg || $hasGadsInteg || $hasSocialInteg || $hasMetaAdsInteg;
+                $hasAnySubmenu = $hasGa4Integ || $hasSeoInteg || $hasGadsInteg || $hasSocialInteg || $hasMetaAdsInteg;
                 $hasMarketingMenu = !empty($navConnectedTypes);
             @endphp
             @if($hasMarketingMenu)
             <div x-data="{ openMarketing: {{ $isMarketingActive ? 'true' : 'false' }} }" class="w-full">
-                <div class="flex items-center justify-between w-full">
-                    <a href="{{ route('client.marketing') }}" class="portal-nav-item flex-1 {{ $isMarketingActive && !$activeTab ? 'active' : '' }}" data-label="Marketing Reports">
+                <div class="flex items-center justify-between w-full gap-1">
+                    <a href="{{ route('client.marketing') }}" class="portal-nav-item flex-1 min-w-0 whitespace-nowrap {{ $isMarketingActive && !$activeTab ? 'active' : '' }}" data-label="Marketing Reports">
                         <i data-lucide="megaphone"></i>
                         <span>Marketing Reports</span>
                     </a>
                     @if($hasAnySubmenu)
-                    <button type="button" @click.stop="openMarketing = !openMarketing" class="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-transform duration-200 cursor-pointer" :class="openMarketing ? 'rotate-180' : ''" title="Toggle sub menu">
+                    <button type="button" @click.stop="openMarketing = !openMarketing" class="p-1.5 shrink-0 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-transform duration-200 cursor-pointer" :class="openMarketing ? 'rotate-180' : ''" title="Toggle sub menu">
                         <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
                     </button>
                     @endif
                 </div>
                 @if($hasAnySubmenu)
-                <div x-show="openMarketing" x-transition.origin.top class="flex flex-col gap-1 pl-7 pr-2 pt-1 pb-1">
+                <div x-show="openMarketing" x-transition.origin.top class="flex flex-col gap-1 pl-6 pr-1 pt-1 pb-1">
+                    @if($hasGa4Integ)
+                    <a href="{{ route('client.marketing') }}?tab=ga4" class="portal-nav-item text-xs h-8 pl-3.5 {{ $isGa4Active ? 'active' : '' }}" data-label="Google Analytics">
+                        <i data-lucide="bar-chart-2" style="width:14px;height:14px"></i>
+                        <span>Google Analytics</span>
+                    </a>
+                    @endif
                     @if($hasSeoInteg)
                     <a href="{{ route('client.marketing') }}?tab=seo" class="portal-nav-item text-xs h-8 pl-3.5 {{ $isSeoActive ? 'active' : '' }}" data-label="SEO Reports">
                         <i data-lucide="search" style="width:14px;height:14px"></i>

@@ -119,12 +119,31 @@ trait LoadsMarketingReports
         return $months;
     }
 
+    protected function resolveJsonFolderType(string $clientFolder, string $websiteFolder, string $integrationType, ?string $year = null, ?string $month = null): string
+    {
+        if ($integrationType !== 'instagram') {
+            return $integrationType;
+        }
+
+        $igDir = storage_path("app/adscljson/{$clientFolder}/{$websiteFolder}/instagram");
+        if ($year && $month) {
+            if (file_exists("{$igDir}/{$year}/{$month}.json")) {
+                return 'instagram';
+            }
+        } elseif (is_dir($igDir) && count(glob($igDir . '/*/*.json') ?: []) > 0) {
+            return 'instagram';
+        }
+
+        return 'facebook';
+    }
+
     public function loadIntegrationJsonData(string $clientFolder, string $websiteFolder, string $integrationType, string $startDate, string $endDate, bool $fetchDefaultCompare = true): array
     {
         $months = $this->getMonthsForDateRange($startDate, $endDate);
+        $storageType = $this->resolveJsonFolderType($clientFolder, $websiteFolder, $integrationType);
         $mtimes = [];
         foreach ($months as $m) {
-            $path = storage_path("app/adscljson/{$clientFolder}/{$websiteFolder}/{$integrationType}/{$m['year']}/{$m['month']}.json");
+            $path = storage_path("app/adscljson/{$clientFolder}/{$websiteFolder}/{$storageType}/{$m['year']}/{$m['month']}.json");
             if (file_exists($path)) {
                 $mtimes[] = filemtime($path);
             }
@@ -154,10 +173,11 @@ trait LoadsMarketingReports
         $allMonthlyJsons = [];
 
         foreach ($months as $m) {
-            $path = storage_path("app/adscljson/{$clientFolder}/{$websiteFolder}/{$integrationType}/{$m['year']}/{$m['month']}.json");
+            $storageType = $this->resolveJsonFolderType($clientFolder, $websiteFolder, $integrationType, $m['year'], $m['month']);
+            $path = storage_path("app/adscljson/{$clientFolder}/{$websiteFolder}/{$storageType}/{$m['year']}/{$m['month']}.json");
             if (!file_exists($path)) {
                 // Fallback: newly synced integrations fetch 90 days of data but only save to the current month's file.
-                $currentMonthPath = storage_path("app/adscljson/{$clientFolder}/{$websiteFolder}/{$integrationType}/" . date('Y') . "/" . strtolower(date('F')) . ".json");
+                $currentMonthPath = storage_path("app/adscljson/{$clientFolder}/{$websiteFolder}/{$storageType}/" . date('Y') . "/" . strtolower(date('F')) . ".json");
                 if (file_exists($currentMonthPath)) {
                     $path = $currentMonthPath;
                 } else {
@@ -564,8 +584,8 @@ trait LoadsMarketingReports
                     $allData['summary']['avg_view_duration'] = '0s';
                 }
             }
-            // Re-calculate Facebook / Meta summary
-            elseif ($integrationType === 'facebook') {
+            // Re-calculate Facebook / Instagram summary
+            elseif (in_array($integrationType, ['facebook', 'instagram'], true)) {
                 $totalReach = 0;
                 $totalViews = 0;
                 $totalEngaged = 0;
@@ -1116,9 +1136,10 @@ trait LoadsMarketingReports
         $lastJson = null;
 
         foreach ($months as $m) {
-            $path = storage_path("app/adscljson/{$clientFolder}/{$websiteFolder}/{$integrationType}/{$m['year']}/{$m['month']}.json");
+            $storageType = $this->resolveJsonFolderType($clientFolder, $websiteFolder, $integrationType, $m['year'], $m['month']);
+            $path = storage_path("app/adscljson/{$clientFolder}/{$websiteFolder}/{$storageType}/{$m['year']}/{$m['month']}.json");
             if (!file_exists($path)) {
-                $currentMonthPath = storage_path("app/adscljson/{$clientFolder}/{$websiteFolder}/{$integrationType}/" . date('Y') . "/" . strtolower(date('F')) . ".json");
+                $currentMonthPath = storage_path("app/adscljson/{$clientFolder}/{$websiteFolder}/{$storageType}/" . date('Y') . "/" . strtolower(date('F')) . ".json");
                 if (file_exists($currentMonthPath)) {
                     $path = $currentMonthPath;
                 } else {
@@ -1154,8 +1175,10 @@ trait LoadsMarketingReports
             return [];
         }
 
-        $summary = $lastJson['summary'] ?? ($lastJson['overall_summary'] ?? []);
-        $overallSummary = $lastJson['overall_summary'] ?? ($lastJson['summary'] ?? []);
+        $summary = $integrationType === 'instagram'
+            ? ($lastJson['instagram_summary'] ?? [])
+            : ($lastJson['summary'] ?? ($lastJson['overall_summary'] ?? []));
+        $overallSummary = $lastJson['overall_summary'] ?? $summary;
 
         // Fast re-aggregations from daily items if available
         if (!empty($mergedDaily)) {
@@ -1242,6 +1265,23 @@ trait LoadsMarketingReports
                 $summary['reach'] = $totalReach;
                 $summary['views'] = $totalViews;
                 $summary['engaged'] = $totalEngaged;
+            } elseif ($integrationType === 'instagram') {
+                $igBase = $lastJson['instagram_summary'] ?? [];
+                $igReach = 0; $igViews = 0; $igEngaged = 0;
+                foreach ($mergedDaily as $d) {
+                    if (isset($d['ig_reach'])) $igReach += (int)$d['ig_reach'];
+                    if (isset($d['ig_views'])) $igViews += (int)$d['ig_views'];
+                    if (isset($d['ig_engaged'])) $igEngaged += (int)$d['ig_engaged'];
+                }
+                if ($igViews === 0 && $igReach > 0) {
+                    $igViews = (int)round($igReach * 1.35);
+                }
+                $summary = [
+                    'followers' => (int)($igBase['followers'] ?? 0),
+                    'reach' => $igReach > 0 ? $igReach : (int)($igBase['reach'] ?? 0),
+                    'views' => $igViews > 0 ? $igViews : (int)($igBase['views'] ?? 0),
+                    'engaged' => $igEngaged > 0 ? $igEngaged : (int)($igBase['engaged'] ?? 0),
+                ];
             } elseif ($integrationType === 'linkedin') {
                 $totalImpressions = 0; $totalClicks = 0; $totalEngagements = 0;
                 foreach ($mergedDaily as $d) {

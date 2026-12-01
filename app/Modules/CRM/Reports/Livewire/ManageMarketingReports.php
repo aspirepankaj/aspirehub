@@ -34,6 +34,7 @@ class ManageMarketingReports extends Component
     protected array $gbpData = [];
     protected array $gadsData = [];
     protected array $facebookData = [];
+    protected array $instagramData = [];
     protected array $metaAdsData = [];
     protected array $linkedinData = [];
 
@@ -61,7 +62,7 @@ class ManageMarketingReports extends Component
         }
 
         $tab = request()->query('tab');
-        if ($tab && in_array($tab, ['overview', 'ga4', 'gsc', 'youtube', 'keyword', 'gbp', 'gads', 'facebook', 'meta_ads', 'linkedin', 'gtm'])) {
+        if ($tab && in_array($tab, ['overview', 'ga4', 'gsc', 'youtube', 'keyword', 'gbp', 'gads', 'facebook', 'instagram', 'meta_ads', 'linkedin', 'gtm'])) {
             $this->activeTab = $tab;
         } elseif ($this->websiteId && empty($this->activeTab)) {
             $this->activeTab = 'overview';
@@ -72,7 +73,8 @@ class ManageMarketingReports extends Component
     {
         $names = [
             'gbp' => 'Business Profile',
-            'facebook' => 'Meta',
+            'facebook' => 'Facebook',
+            'instagram' => 'Instagram',
             'meta_ads' => 'Meta Ads',
             'gads' => 'Google Ads',
             'ga4' => 'Google Analytics 4',
@@ -86,18 +88,31 @@ class ManageMarketingReports extends Component
         $results = $website->integrations
             ->filter(fn($item) => $item->isEffectivelyConnected() && $item->hasValidPropertyOrTestMode());
 
-        // Automatically add Meta Ads if Facebook is connected
+        // Automatically add Instagram & Meta Ads if Facebook is connected
         $fbItem = $results->firstWhere('integration_type', 'facebook');
-        if ($fbItem && !$results->contains('integration_type', 'meta_ads')) {
-            $metaAdsItem = new \App\Modules\CRM\Websites\Models\WebsiteIntegration([
-                'website_id' => $website->id,
-                'integration_type' => 'meta_ads',
-                'status' => 'connected',
-                'api_credentials' => $fbItem->api_credentials ?? [],
-                'auth_credentials' => $fbItem->auth_credentials ?? [],
-                'account_identifier' => 'Meta Marketing API',
-            ]);
-            $results->push($metaAdsItem);
+        if ($fbItem) {
+            if (!$results->contains('integration_type', 'instagram')) {
+                $results->push(new \App\Modules\CRM\Websites\Models\WebsiteIntegration([
+                    'website_id' => $website->id,
+                    'integration_type' => 'instagram',
+                    'status' => $fbItem->status,
+                    'use_test_data' => $fbItem->use_test_data ?? false,
+                    'api_credentials' => $fbItem->api_credentials ?? [],
+                    'auth_credentials' => $fbItem->auth_credentials ?? [],
+                    'account_identifier' => 'Instagram Business',
+                ]));
+            }
+            if (!$results->contains('integration_type', 'meta_ads')) {
+                $metaAdsItem = new \App\Modules\CRM\Websites\Models\WebsiteIntegration([
+                    'website_id' => $website->id,
+                    'integration_type' => 'meta_ads',
+                    'status' => 'connected',
+                    'api_credentials' => $fbItem->api_credentials ?? [],
+                    'auth_credentials' => $fbItem->auth_credentials ?? [],
+                    'account_identifier' => 'Meta Marketing API',
+                ]);
+                $results->push($metaAdsItem);
+            }
         }
 
         return $results->sortBy(function($intg) use ($names) {
@@ -285,9 +300,10 @@ class ManageMarketingReports extends Component
             $platformDisplayNames = [
                 'gads'     => 'Google Ads',
                 'ga4'      => 'Google Analytics 4',
-                'gsc'      => 'Search Console',
-                'facebook' => 'Facebook',
-                'linkedin' => 'LinkedIn',
+                'gsc'       => 'Search Console',
+                'facebook'  => 'Facebook',
+                'instagram' => 'Instagram',
+                'linkedin'  => 'LinkedIn',
                 'youtube'  => 'YouTube',
                 'keyword'  => 'Keyword.com',
                 'gbp'      => 'Google Business Profile',
@@ -548,6 +564,9 @@ class ManageMarketingReports extends Component
                         if (in_array('facebook', $connectedTypes)) {
                             $this->facebookData = $this->loadIntegrationOverviewSummary($clientFolder, $websiteFolder, 'facebook', $this->dateFrom, $this->dateTo);
                         }
+                        if (in_array('instagram', $connectedTypes)) {
+                            $this->instagramData = $this->loadIntegrationOverviewSummary($clientFolder, $websiteFolder, 'instagram', $this->dateFrom, $this->dateTo);
+                        }
                         if (in_array('meta_ads', $connectedTypes)) {
                             $this->metaAdsData = $this->loadIntegrationOverviewSummary($clientFolder, $websiteFolder, 'meta_ads', $this->dateFrom, $this->dateTo);
                         }
@@ -580,6 +599,7 @@ class ManageMarketingReports extends Component
             'gbpData'              => $this->gbpData,
             'gadsData'             => $this->gadsData,
             'facebookData'         => $this->facebookData,
+            'instagramData'        => $this->instagramData,
             'metaAdsData'          => $this->metaAdsData,
             'linkedinData'         => $this->linkedinData,
             'showAiMarketingReport'=> $this->showAiMarketingReport,

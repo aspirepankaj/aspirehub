@@ -233,8 +233,9 @@
                         'overview' => ['name' => 'Overview Dashboard', 'class' => 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/40'],
                         'gads'     => ['name' => 'Google Ads', 'class' => 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-800/40'],
                         'ga4'      => ['name' => 'Google Analytics 4', 'class' => 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200/60 dark:border-amber-800/40'],
-                        'gsc'      => ['name' => 'Search Console', 'class' => 'bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border-blue-200/60 dark:border-blue-800/40'],
-                        'facebook' => ['name' => 'Facebook', 'class' => 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/40'],
+                        'gsc'       => ['name' => 'Search Console', 'class' => 'bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border-blue-200/60 dark:border-blue-800/40'],
+                        'facebook'  => ['name' => 'Facebook', 'class' => 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/40'],
+                        'instagram' => ['name' => 'Instagram', 'class' => 'bg-pink-50 dark:bg-pink-950/30 text-pink-700 dark:text-pink-300 border-pink-200/60 dark:border-pink-800/40'],
                         'linkedin' => ['name' => 'LinkedIn', 'class' => 'bg-sky-50 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 border-sky-200/60 dark:border-sky-800/40'],
                         'youtube'  => ['name' => 'YouTube', 'class' => 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200/60 dark:border-rose-800/40'],
                         'keyword'  => ['name' => 'Keyword.com', 'class' => 'bg-violet-50 dark:bg-violet-950/30 text-violet-700 dark:text-violet-300 border-violet-200/60 dark:border-violet-800/40'],
@@ -576,7 +577,8 @@
                         'keyword' => ['connected' => in_array('keyword', $connectedTypes), 'label' => 'Keyword.com'],
                         'gads' => ['connected' => in_array('gads', $connectedTypes), 'label' => 'Google Ads'],
                         'meta_ads' => ['connected' => in_array('meta_ads', $connectedTypes), 'label' => 'Meta Ads'],
-                        'facebook' => ['connected' => in_array('facebook', $connectedTypes), 'label' => 'Meta'],
+                        'facebook' => ['connected' => in_array('facebook', $connectedTypes), 'label' => 'Facebook'],
+                        'instagram' => ['connected' => in_array('instagram', $connectedTypes), 'label' => 'Instagram'],
                         'linkedin' => ['connected' => in_array('linkedin', $connectedTypes), 'label' => 'LinkedIn'],
                         'youtube' => ['connected' => in_array('youtube', $connectedTypes), 'label' => 'YouTube'],
                         'gbp' => ['connected' => in_array('gbp', $connectedTypes), 'label' => 'Business Profile'],
@@ -626,6 +628,8 @@
                                     <svg class="w-4 h-4 shrink-0" :class="$wire.activeTab === '{{ $intgId }}' ? 'text-white' : 'text-teal-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                 @elseif($intgId === 'facebook')
                                     <svg class="w-4 h-4 shrink-0" :class="$wire.activeTab === '{{ $intgId }}' ? 'fill-white' : 'fill-blue-600'" viewBox="0 0 24 24"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+                                @elseif($intgId === 'instagram')
+                                    <svg class="w-4 h-4 shrink-0" :class="$wire.activeTab === '{{ $intgId }}' ? 'fill-white' : 'fill-pink-600'" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
                                 @elseif($intgId === 'meta_ads')
                                     <svg class="w-4 h-4 shrink-0" :class="$wire.activeTab === '{{ $intgId }}' ? 'text-white' : 'text-blue-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" /></svg>
                                 @elseif($intgId === 'linkedin')
@@ -681,6 +685,7 @@
                                 $isGadsConnected = in_array('gads', $connectedTypes);
                                 $isGtmConnected = in_array('gtm', $connectedTypes);
                                 $isFacebookConnected = in_array('facebook', $connectedTypes);
+                                $isInstagramConnected = in_array('instagram', $connectedTypes);
                                 $isMetaAdsConnected = in_array('meta_ads', $connectedTypes);
                                 $isLinkedinConnected = in_array('linkedin', $connectedTypes);
 
@@ -1043,8 +1048,8 @@
                                                     <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
                                                 </div>
                                                 <div>
-                                                    <h3 class="text-base font-medium text-[#135266] dark:text-white">Meta</h3>
-                                                    <span class="text-xs text-slate-400">Social Reach & Engagement</span>
+                                                    <h3 class="text-base font-medium text-[#135266] dark:text-white">Facebook</h3>
+                                                    <span class="text-xs text-slate-400">Page Reach &amp; Engagement</span>
                                                 </div>
                                             </div>
                                             <button type="button" wire:click="switchTab('facebook')" 
@@ -1101,6 +1106,55 @@
                                                         <span class="text-slate-400 font-normal">vs. prev</span>
                                                     </div>
                                                 @endif
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endif
+
+                                {{-- 4a. Instagram --}}
+                                @if($isInstagramConnected)
+                                    @php
+                                        $igBase = $instagramData ?? [];
+                                        $igSum = $igBase['summary'] ?? [];
+                                        $igFollowers = $igSum['followers'] ?? 0;
+                                        $igReach = $igSum['reach'] ?? 0;
+                                        $igViews = $igSum['views'] ?? 0;
+                                        $igEngaged = $igSum['engaged'] ?? 0;
+                                    @endphp
+                                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow duration-200" wire:key="overview-card-instagram">
+                                        <div class="flex items-center justify-between pb-5 mb-5 border-b border-slate-100 dark:border-slate-800">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-10 h-10 rounded-xl bg-pink-50 dark:bg-pink-950/40 text-pink-600 dark:text-pink-400 flex items-center justify-center">
+                                                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                                                </div>
+                                                <div>
+                                                    <h3 class="text-base font-medium text-[#135266] dark:text-white">Instagram</h3>
+                                                    <span class="text-xs text-slate-400">Profile Reach &amp; Reels Engagement</span>
+                                                </div>
+                                            </div>
+                                            <button type="button" wire:click="switchTab('instagram')" 
+                                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750 hover:border-slate-300 transition-all shadow-sm">
+                                                <span>View Details</span>
+                                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                                            </button>
+                                        </div>
+
+                                        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                            <div class="bg-slate-50/60 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+                                                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Followers</div>
+                                                <div class="text-2xl font-momo font-medium text-[#135266] dark:text-white tracking-tight">{{ number_format($igFollowers) }}</div>
+                                            </div>
+                                            <div class="bg-slate-50/60 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+                                                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Total Reach</div>
+                                                <div class="text-2xl font-momo font-medium text-[#135266] dark:text-white tracking-tight">{{ number_format($igReach) }}</div>
+                                            </div>
+                                            <div class="bg-slate-50/60 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+                                                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Total Views</div>
+                                                <div class="text-2xl font-momo font-medium text-[#135266] dark:text-white tracking-tight">{{ number_format($igViews) }}</div>
+                                            </div>
+                                            <div class="bg-slate-50/60 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+                                                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Total Engaged</div>
+                                                <div class="text-2xl font-momo font-medium text-[#135266] dark:text-white tracking-tight">{{ number_format($igEngaged) }}</div>
                                             </div>
                                         </div>
                                     </div>

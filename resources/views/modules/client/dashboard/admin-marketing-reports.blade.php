@@ -263,6 +263,7 @@
         $isGadsConnected = isset($integrations['gads']);
         $isGtmConnected = isset($integrations['gtm']);
         $isFacebookConnected = isset($integrations['facebook']);
+        $isInstagramConnected = isset($integrations['instagram']);
         $isMetaAdsConnected = isset($integrations['meta_ads']);
         $isLinkedinConnected = isset($integrations['linkedin']);
 
@@ -274,6 +275,8 @@
         $hasGbp = !empty($gbpData) && !isset($gbpData['error']);
         $hasGads = !empty($gadsData) && !isset($gadsData['error']);
         $hasFacebook = !empty($facebookData) && !isset($facebookData['error']);
+        $instagramData = $instagramData ?? [];
+        $hasInstagram = !empty($instagramData) && !isset($instagramData['error']);
         $metaAdsData = $metaAdsData ?? [];
         $hasMetaAds = !empty($metaAdsData) && !isset($metaAdsData['error']);
         $linkedinData = $linkedinData ?? [];
@@ -370,7 +373,7 @@
     <!-- Integration Selector Tabs / Date Filter Header -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <!-- Integration Tabs (Flat List) -->
-        @if($isGa4Connected || $isGscConnected || $isYoutubeConnected || $isKeywordConnected || $isGbpConnected || $isGadsConnected || $isFacebookConnected || $isMetaAdsConnected || $isLinkedinConnected || $isGtmConnected)
+        @if($isGa4Connected || $isGscConnected || $isYoutubeConnected || $isKeywordConnected || $isGbpConnected || $isGadsConnected || $isFacebookConnected || $isInstagramConnected || $isMetaAdsConnected || $isLinkedinConnected || $isGtmConnected)
             @php
                 $allTabs = [
                     'ga4' => ['connected' => $isGa4Connected, 'label' => 'Google Analytics 4'],
@@ -378,7 +381,8 @@
                     'keyword' => ['connected' => $isKeywordConnected, 'label' => 'Keyword.com'],
                     'gads' => ['connected' => $isGadsConnected, 'label' => 'Google Ads'],
                     'meta_ads' => ['connected' => $isMetaAdsConnected, 'label' => 'Meta Ads'],
-                    'facebook' => ['connected' => $isFacebookConnected, 'label' => 'Meta'],
+                    'facebook' => ['connected' => $isFacebookConnected, 'label' => 'Facebook'],
+                    'instagram' => ['connected' => $isInstagramConnected, 'label' => 'Instagram'],
                     'linkedin' => ['connected' => $isLinkedinConnected, 'label' => 'LinkedIn'],
                     'youtube' => ['connected' => $isYoutubeConnected, 'label' => 'YouTube'],
                     'gbp' => ['connected' => $isGbpConnected, 'label' => 'Business Profile'],
@@ -409,6 +413,8 @@
                                 <svg class="w-4 h-4 {{ $isActive ? 'text-white' : 'text-teal-500' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                             @elseif($intgId === 'facebook')
                                 <svg class="w-4 h-4 {{ $isActive ? 'fill-white' : 'fill-blue-600' }}" viewBox="0 0 24 24"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+                            @elseif($intgId === 'instagram')
+                                <svg class="w-4 h-4 {{ $isActive ? 'fill-white' : 'fill-pink-600' }}" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
                             @elseif($intgId === 'meta_ads')
                                 <svg class="w-4 h-4 {{ $isActive ? 'text-white' : 'text-blue-500' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" /></svg>
                             @elseif($intgId === 'linkedin')
@@ -488,7 +494,7 @@
         </div>
 
         <div wire:loading.remove wire:target="selectIntegration" class="animate-fadeIn w-full">
-            @if(!($isGa4Connected || $isGscConnected || $isYoutubeConnected || $isKeywordConnected || $isGbpConnected || $isGadsConnected || $isGtmConnected || $isFacebookConnected || $isMetaAdsConnected || $isLinkedinConnected))
+            @if(!($isGa4Connected || $isGscConnected || $isYoutubeConnected || $isKeywordConnected || $isGbpConnected || $isGadsConnected || $isGtmConnected || $isFacebookConnected || $isInstagramConnected || $isMetaAdsConnected || $isLinkedinConnected))
                 {{-- Data not found / No Integrations --}}
                 <div class="flex flex-col items-center justify-center py-20 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm">
                     <div class="w-20 h-20 mb-4 rounded-full bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
@@ -508,6 +514,7 @@
                             if ($isGscConnected) $connectedTypesList[] = 'gsc';
                             if ($isGadsConnected) $connectedTypesList[] = 'gads';
                             if ($isFacebookConnected) $connectedTypesList[] = 'facebook';
+                            if ($isInstagramConnected) $connectedTypesList[] = 'instagram';
                             if ($isMetaAdsConnected) $connectedTypesList[] = 'meta_ads';
                             if ($isLinkedinConnected) $connectedTypesList[] = 'linkedin';
                             if ($isKeywordConnected) $connectedTypesList[] = 'keyword';
@@ -525,7 +532,7 @@
                                 'gsc' => [
                                     'key'         => 'gsc',
                                     'name'        => 'Search Console',
-                                    'description' => 'Search visibility',
+                                    'description' => 'Organic Search Visibility',
                                     'tab'         => 'gsc',
                                 ],
                                 'gads' => [
@@ -536,9 +543,15 @@
                                 ],
                                 'facebook' => [
                                     'key'         => 'facebook',
-                                    'name'        => 'Meta',
-                                    'description' => 'Social insights',
+                                    'name'        => 'Facebook',
+                                    'description' => 'Page insights',
                                     'tab'         => 'facebook',
+                                ],
+                                'instagram' => [
+                                    'key'         => 'instagram',
+                                    'name'        => 'Instagram',
+                                    'description' => 'Profile & reels',
+                                    'tab'         => 'instagram',
                                 ],
                                 'meta_ads' => [
                                     'key'         => 'meta_ads',
@@ -548,7 +561,7 @@
                                 ],
                                 'keyword' => [
                                     'key'         => 'keyword',
-                                    'name'        => 'Keywords.com',
+                                    'name'        => 'Keyword.com',
                                     'description' => 'Keyword rankings',
                                     'tab'         => 'keyword',
                                 ],
@@ -600,8 +613,12 @@
                                     @elseif($platform['key'] === 'linkedin')
                                         <svg class="linkedin-logo" width="50" height="50" id="fi_3128219" enable-background="new 0 0 100 100"  viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g id="_x31_0.Linkedin"><path d="m90 90v-29.3c0-14.4-3.1-25.4-19.9-25.4-8.1 0-13.5 4.4-15.7 8.6h-.2v-7.3h-15.9v53.4h16.6v-26.5c0-7 1.3-13.7 9.9-13.7 8.5 0 8.6 7.9 8.6 14.1v26h16.6z"></path><path d="m11.3 36.6h16.6v53.4h-16.6z"></path><path d="m19.6 10c-5.3 0-9.6 4.3-9.6 9.6s4.3 9.7 9.6 9.7 9.6-4.4 9.6-9.7-4.3-9.6-9.6-9.6z"></path></g></svg>
                                     @elseif($platform['key'] === 'facebook')
-                                        <svg class="meta-logo" fill="none" height="65" viewBox="0 0 24 24" width="65" xmlns="http://www.w3.org/2000/svg" id="fi_15071740">
-                                            <path clip-rule="evenodd" d="m7.70344 7c-1.23357 0-2.34615.74172-2.8206 1.8804-.4329 1.03896-1.01718 3.6147-1.28132 4.8445-.07314.3406-.10356.6331-.08009.8958.07865.8799.35137 1.3002.60615 1.5162.26749.2268.67379.3631 1.26738.3631.65348 0 1.26086-.3366 1.60721-.8908l1.64468-2.6315 2.18665-3.6444-.5099-.84981c0-.00001 0-.00001 0-.00002-.55223-.92034-1.54684-1.48347-2.62016-1.48347zm4.29626.39072c-.921-1.48497-2.54534-2.39072-4.29626-2.39072-2.04097 0-3.88177 1.2272-4.66676 3.11117-.52019 1.24848-1.14231 4.03793-1.39056 5.19383-.09571.4456-.16486.9554-.11675 1.4937.11079 1.2396.53906 2.2145 1.30481 2.8637.75304.6385 1.68679.8376 2.56078.8376 1.34306 0 2.59138-.6919 3.3032-1.8308l1.64954-2.6392.0095-.0155 1.6425-2.7375 1.6425 2.7375.0095.0155 1.6495 2.6392c.7118 1.1389 1.9601 1.8308 3.3032 1.8308.9828 0 2.0043-.2803 2.7714-1.0857.7607-.7988 1.1239-1.9601 1.1239-3.4143 0-.9227-.3499-2.2661-.6743-3.3415-.3381-1.1208-.7029-2.11985-.815-2.4217-.0261-.07037-.0574-.15077-.0953-.23604-.81-1.82143-2.6184-3.00076-4.6192-3.00076-1.7509 0-3.3752.90576-4.2962 2.39072zm1.1662 1.94259 2.1866 3.64439 1.6447 2.6315c.3463.5542.9537.8908 1.6072.8908.6162 0 1.0423-.1702 1.3231-.465.2872-.3015.5722-.8902.5722-2.035 0-.5842-.2546-1.6551-.5891-2.7639-.3207-1.0633-.6693-2.0183-.775-2.30278-.0186-.05014-.0336-.08768-.0479-.11987-.4895-1.10065-1.5825-1.81345-2.7918-1.81345-1.0733 0-2.0679.56315-2.6201 1.48352z" fill="#fff" fill-rule="evenodd"></path>
+                                        <svg width="46" height="46" viewBox="0 0 24 24" fill="#ffffff" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/>
+                                        </svg>
+                                    @elseif($platform['key'] === 'instagram')
+                                        <svg width="46" height="46" viewBox="0 0 24 24" fill="#ffffff" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
                                         </svg>
                                     @elseif($platform['key'] === 'meta_ads')
                                         <svg class="meta-ads-logo" fill="none" height="50" viewBox="0 0 24 24" width="50" stroke="#ffffff" stroke-width="2.3" xmlns="http://www.w3.org/2000/svg">

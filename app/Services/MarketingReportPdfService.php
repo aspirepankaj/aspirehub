@@ -73,8 +73,8 @@ class MarketingReportPdfService
         if (!empty($targetIntegration) && !in_array(strtolower($targetIntegration), ['overview', 'all'])) {
             $normalizedTarget = strtolower($targetIntegration);
             $integrations = $integrations->filter(function ($item, $key) use ($normalizedTarget) {
-                if ($normalizedTarget === 'meta_ads') {
-                    return strtolower($key) === 'meta_ads' || strtolower($key) === 'facebook';
+                if ($normalizedTarget === 'meta_ads' || $normalizedTarget === 'instagram') {
+                    return strtolower($key) === $normalizedTarget || strtolower($key) === 'facebook';
                 }
                 return strtolower($key) === $normalizedTarget;
             });
@@ -87,6 +87,7 @@ class MarketingReportPdfService
                 'gbp' => 'Google Business Profile',
                 'gads' => 'Google Ads',
                 'facebook' => 'Facebook',
+                'instagram' => 'Instagram',
                 'meta_ads' => 'Meta Ads',
                 'linkedin' => 'LinkedIn',
                 'gtm' => 'Google Tag Manager',
@@ -103,7 +104,7 @@ class MarketingReportPdfService
         $hasYoutube = $integrations->has('youtube') && (!$isSingleTarget || $normTarget === 'youtube');
         $hasGbp = $integrations->has('gbp') && (!$isSingleTarget || $normTarget === 'gbp');
         $hasGads = $integrations->has('gads') && (!$isSingleTarget || $normTarget === 'gads');
-        $hasFacebook = $integrations->has('facebook') && (!$isSingleTarget || $normTarget === 'facebook');
+        $hasFacebook = ($integrations->has('facebook') || $integrations->has('instagram')) && (!$isSingleTarget || in_array($normTarget, ['facebook', 'instagram'], true));
         $hasMetaAds = ($integrations->has('meta_ads') || $integrations->has('facebook')) && (!$isSingleTarget || $normTarget === 'meta_ads');
         $hasLinkedin = $integrations->has('linkedin') && (!$isSingleTarget || $normTarget === 'linkedin');
 

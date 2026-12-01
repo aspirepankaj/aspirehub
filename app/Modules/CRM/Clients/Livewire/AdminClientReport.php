@@ -118,8 +118,9 @@ class AdminClientReport extends Component
             if ($this->website) {
                 $this->websiteName = $this->website->site_name ?? '';
                 
+                $lookupType = $this->integration === 'instagram' ? 'facebook' : $this->integration;
                 $integrationRecord = \App\Modules\CRM\Websites\Models\WebsiteIntegration::where('website_id', $this->website->id)
-                    ->where('integration_type', $this->integration)
+                    ->where('integration_type', $lookupType)
                     ->first();
                     
                 if ($integrationRecord) {

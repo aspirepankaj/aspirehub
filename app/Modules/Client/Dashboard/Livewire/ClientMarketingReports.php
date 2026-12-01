@@ -36,6 +36,7 @@ class ClientMarketingReports extends Component
     protected array $gbpData = [];
     protected array $gadsData = [];
     protected array $facebookData = [];
+    protected array $instagramData = [];
     protected array $metaAdsData = [];
     protected array $linkedinData = [];
     
@@ -47,6 +48,7 @@ class ClientMarketingReports extends Component
     protected array $compareGbpData = [];
     protected array $compareGadsData = [];
     protected array $compareFacebookData = [];
+    protected array $compareInstagramData = [];
     protected array $compareMetaAdsData = [];
     
     // Dropdown list holders (protected to avoid bloating Livewire snapshot state)
@@ -184,9 +186,21 @@ class ClientMarketingReports extends Component
             ->keyBy('integration_type')
             ->toArray();
 
-        // If Facebook/Meta is connected, automatically make Meta Ads available
+        // If Facebook is connected, automatically make Instagram and Meta Ads available
         if (isset($integrationsCollection['facebook'])) {
             $fbInt = $integrationsCollection['facebook'];
+            if (!isset($integrationsCollection['instagram'])) {
+                $integrationsCollection['instagram'] = [
+                    'id' => $fbInt['id'] ?? null,
+                    'website_id' => $this->selectedWebsiteId,
+                    'integration_type' => 'instagram',
+                    'status' => $fbInt['status'] ?? 'connected',
+                    'use_test_data' => $fbInt['use_test_data'] ?? false,
+                    'api_credentials' => $fbInt['api_credentials'] ?? [],
+                    'auth_credentials' => $fbInt['auth_credentials'] ?? [],
+                    'account_identifier' => 'Instagram Business',
+                ];
+            }
             $integrationsCollection['meta_ads'] = [
                 'id' => $fbInt['id'] ?? null,
                 'website_id' => $this->selectedWebsiteId,
@@ -201,17 +215,7 @@ class ClientMarketingReports extends Component
         $this->integrations = $integrationsCollection;
 
         // Custom Alphabetical Order by visible Label (A to Z):
-        // 1. Google Ads (G)
-        // 2. Google Analytics 4 (G)
-        // 3. Google Business Profile (G)
-        // 4. Keyword.com (K)
-        // 5. LinkedIn (L)
-        // 6. Meta (M)
-        // 7. Meta Ads (M)
-        // 8. Search Console (S)
-        // 9. Tag Manager (T)
-        // 10. YouTube (Y)
-        $alphabeticalOrder = ['gads', 'ga4', 'gbp', 'keyword', 'linkedin', 'facebook', 'meta_ads', 'gsc', 'gtm', 'youtube'];
+        $alphabeticalOrder = ['gads', 'ga4', 'gbp', 'instagram', 'keyword', 'linkedin', 'facebook', 'meta_ads', 'gsc', 'gtm', 'youtube'];
         
         $orderedIntegrations = [];
         foreach ($alphabeticalOrder as $key) {
@@ -258,6 +262,7 @@ class ClientMarketingReports extends Component
         $this->gbpData = [];
         $this->gadsData = [];
         $this->facebookData = [];
+        $this->instagramData = [];
         $this->metaAdsData = [];
         $this->linkedinData = [];
 
@@ -294,8 +299,8 @@ class ClientMarketingReports extends Component
                 $connected = array_keys($this->integrations);
 
                 $allowedIntegrations = match($this->activeReportIntegrationId) {
-                    'seo' => ['ga4', 'gsc', 'keyword'],
-                    'social' => ['facebook', 'linkedin', 'youtube'],
+                    'seo' => ['gsc', 'keyword'],
+                    'social' => ['facebook', 'instagram', 'linkedin', 'youtube'],
                     default => $connected,
                 };
                 
@@ -320,6 +325,9 @@ class ClientMarketingReports extends Component
                 if (in_array('facebook', $allowedIntegrations) && in_array('facebook', $connected)) {
                     $this->facebookData = $this->loadIntegrationOverviewSummary($clientFolder, $websiteFolder, 'facebook', $this->dateFrom, $this->dateTo);
                 }
+                if (in_array('instagram', $allowedIntegrations) && in_array('instagram', $connected)) {
+                    $this->instagramData = $this->loadIntegrationOverviewSummary($clientFolder, $websiteFolder, 'instagram', $this->dateFrom, $this->dateTo);
+                }
                 if (in_array('meta_ads', $allowedIntegrations) && in_array('meta_ads', $connected)) {
                     $this->metaAdsData = $this->loadIntegrationOverviewSummary($clientFolder, $websiteFolder, 'meta_ads', $this->dateFrom, $this->dateTo);
                 }
@@ -341,6 +349,7 @@ class ClientMarketingReports extends Component
                 $this->gbpData = [];
                 $this->gadsData = [];
                 $this->facebookData = [];
+                $this->instagramData = [];
                 $this->metaAdsData = [];
                 $this->linkedinData = [];
                 $this->gtmData = [];
@@ -362,6 +371,7 @@ class ClientMarketingReports extends Component
                 elseif ($tab === 'gbp') $this->gbpData = $activeData;
                 elseif ($tab === 'gads') $this->gadsData = $activeData;
                 elseif ($tab === 'facebook') $this->facebookData = $activeData;
+                elseif ($tab === 'instagram') $this->instagramData = $activeData;
                 elseif ($tab === 'meta_ads') $this->metaAdsData = $activeData;
                 elseif ($tab === 'linkedin') $this->linkedinData = $activeData;
                 elseif ($tab === 'gtm') $this->gtmData = $activeData;
@@ -592,9 +602,14 @@ class ClientMarketingReports extends Component
                 ->unique()
                 ->toArray();
 
-            // If Facebook is connected, Meta Ads is also automatically active/available
-            if (in_array('facebook', $connectedTypes) && !in_array('meta_ads', $connectedTypes)) {
-                $connectedTypes[] = 'meta_ads';
+            // If Facebook is connected, Instagram and Meta Ads are also automatically active/available
+            if (in_array('facebook', $connectedTypes)) {
+                if (!in_array('instagram', $connectedTypes)) {
+                    $connectedTypes[] = 'instagram';
+                }
+                if (!in_array('meta_ads', $connectedTypes)) {
+                    $connectedTypes[] = 'meta_ads';
+                }
             }
 
             $lastReport = DB::table('adspv_maintenance_reports')
@@ -674,6 +689,7 @@ class ClientMarketingReports extends Component
             'gbpData' => $this->gbpData,
             'gadsData' => $this->gadsData,
             'facebookData' => $this->facebookData,
+            'instagramData' => $this->instagramData,
             'metaAdsData' => $this->metaAdsData,
             'linkedinData' => $this->linkedinData,
         ])->layoutData(['title' => 'Marketing Reports']);

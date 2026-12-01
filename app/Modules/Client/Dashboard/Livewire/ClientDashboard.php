@@ -51,9 +51,14 @@ class ClientDashboard extends Component
 
         $connectedTypes = $connectedRecords->pluck('integration_type')->unique()->toArray();
 
-        // If Facebook is connected, automatically make Meta Ads active/available too
-        if (in_array('facebook', $connectedTypes) && !in_array('meta_ads', $connectedTypes)) {
-            $connectedTypes[] = 'meta_ads';
+        // If Facebook is connected, automatically make Instagram & Meta Ads active/available too
+        if (in_array('facebook', $connectedTypes)) {
+            if (!in_array('instagram', $connectedTypes)) {
+                $connectedTypes[] = 'instagram';
+            }
+            if (!in_array('meta_ads', $connectedTypes)) {
+                $connectedTypes[] = 'meta_ads';
+            }
         }
         $linkedAnalyticsCount = count($connectedTypes);
 
@@ -69,7 +74,7 @@ class ClientDashboard extends Component
             'gsc' => [
                 'key'         => 'gsc',
                 'name'        => 'Search Console',
-                'description' => 'Search visibility',
+                'description' => 'Organic Search Visibility',
                 'tab'         => 'gsc',
                 'wave_color'  => '#e0f2fe',
             ],
@@ -96,10 +101,17 @@ class ClientDashboard extends Component
             ],
             'facebook' => [
                 'key'         => 'facebook',
-                'name'        => 'Meta',
-                'description' => 'Social insights',
+                'name'        => 'Facebook',
+                'description' => 'Page insights',
                 'tab'         => 'facebook',
                 'wave_color'  => '#e0f2fe',
+            ],
+            'instagram' => [
+                'key'         => 'instagram',
+                'name'        => 'Instagram',
+                'description' => 'Profile & reels',
+                'tab'         => 'instagram',
+                'wave_color'  => '#fce7f3',
             ],
             'meta_ads' => [
                 'key'         => 'meta_ads',
@@ -110,7 +122,7 @@ class ClientDashboard extends Component
             ],
             'keyword' => [
                 'key'         => 'keyword',
-                'name'        => 'Keywords.com',
+                'name'        => 'Keyword.com',
                 'description' => 'Keyword rankings',
                 'tab'         => 'keyword',
                 'wave_color'  => '#ede9fe',

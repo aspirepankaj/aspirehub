@@ -92,6 +92,8 @@
             'gbp': 'Google Business Profile Report',
             'gads': 'Google Ads Report',
             'facebook': 'Facebook Performance Report',
+            'instagram': 'Instagram Performance Report',
+            'meta_ads': 'Meta Ads Performance Report',
             'linkedin': 'LinkedIn Analytics Report',
             'gtm': 'Google Tag Manager Report'
         };

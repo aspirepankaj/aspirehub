@@ -540,7 +540,9 @@
                         @elseif($activeReportIntegrationId === 'gads')
                             Google Ads &mdash; Detailed Report
                         @elseif($activeReportIntegrationId === 'facebook')
-                            Meta Social (Facebook &amp; Instagram) &mdash; Detailed Report
+                            Facebook &mdash; Detailed Report
+                        @elseif($activeReportIntegrationId === 'instagram')
+                            Instagram &mdash; Detailed Report
                         @elseif($activeReportIntegrationId === 'linkedin')
                             LinkedIn &mdash; Detailed Report
                         @else
@@ -614,7 +616,7 @@
             </div>
         @else
             <!-- SKELETON UI -->
-            <div wire:loading wire:target="selectIntegration('ga4'), selectIntegration('gsc'), selectIntegration('youtube'), selectIntegration('keyword'), selectIntegration('gtm'), selectIntegration('gbp'), selectIntegration('gads'), selectIntegration('facebook'), selectIntegration('meta_ads'), selectIntegration('linkedin'), applyDateFilter" class="w-full font-sans pb-8 animate-pulse mt-2 relative">
+            <div wire:loading wire:target="selectIntegration('ga4'), selectIntegration('gsc'), selectIntegration('youtube'), selectIntegration('keyword'), selectIntegration('gtm'), selectIntegration('gbp'), selectIntegration('gads'), selectIntegration('facebook'), selectIntegration('instagram'), selectIntegration('meta_ads'), selectIntegration('linkedin'), applyDateFilter" class="w-full font-sans pb-8 animate-pulse mt-2 relative">
 
 
                 <!-- Skeleton cards -->
@@ -655,7 +657,7 @@
             </div>
 
             <!-- REAL CONTENT -->
-            <div wire:loading.remove wire:target="selectIntegration('ga4'), selectIntegration('gsc'), selectIntegration('youtube'), selectIntegration('keyword'), selectIntegration('gtm'), selectIntegration('gbp'), selectIntegration('gads'), selectIntegration('facebook'), selectIntegration('meta_ads'), selectIntegration('linkedin'), applyDateFilter">
+            <div wire:loading.remove wire:target="selectIntegration('ga4'), selectIntegration('gsc'), selectIntegration('youtube'), selectIntegration('keyword'), selectIntegration('gtm'), selectIntegration('gbp'), selectIntegration('gads'), selectIntegration('facebook'), selectIntegration('instagram'), selectIntegration('meta_ads'), selectIntegration('linkedin'), applyDateFilter">
                 @if ($activeReportIntegrationId === 'gsc')
 @php
             $reportSets = [];
@@ -1504,14 +1506,6 @@
             $compFbVisits = (int)($compFbSum['visits'] ?? ($compFbSum['reach'] ?? 0));
             $compFbInteractions = (int)($compFbSum['engaged'] ?? ($compFbSum['interactions'] ?? 0));
             $compFbVideoViews = (int)($compFbSum['video_views'] ?? (int)round(($compFbSum['views'] ?? 0) * 0.4));
-
-            // Compare IG metrics
-            $compIgSum = $kpiFbCompareData['instagram_summary'] ?? [];
-            $compIgViews = (int)($compIgSum['views'] ?? 0);
-            $compIgFollows = (int)($compIgSum['followers'] ?? 0);
-            $compIgVisits = (int)($compIgSum['visits'] ?? ($compIgSum['reach'] ?? 0));
-            $compIgInteractions = (int)($compIgSum['engaged'] ?? ($compIgSum['interactions'] ?? 0));
-            $compIgVideoViews = (int)($compIgSum['video_views'] ?? (int)round(($compIgSum['views'] ?? 0) * 0.4));
             @endphp
             
             <div wire:key="fb-wrapper-1-{{ count($reportSets) > 1 ? 'multi' : 'single' }}" class="{{ count($reportSets) > 1 ? ($compareLayoutClass . ' mb-8') : 'flex flex-col gap-10 mb-8' }}">
@@ -1519,12 +1513,6 @@
             <div wire:key="fb-section-1-{{ $idx }}-{{ md5(json_encode($rSet['title'])) }}" class="{{ count($reportSets) > 1 ? 'flex-1 w-full min-w-0' : 'w-full' }} font-sans pb-10 overflow-hidden {{ $idx > 0 && $isStacked ? 'mt-8 pt-8 border-t-4 border-slate-200 dark:border-slate-700/80' : '' }}">
                 @php 
                     $reportDataScope = $rSet['data']; 
-                    $igConnected = !empty($reportDataScope['instagram_connected']) || !empty($reportDataScope['instagram_summary']['followers']) || !empty($reportDataScope['instagram_posts']);
-                    $igSummary = $reportDataScope['instagram_summary'] ?? [];
-                    // Fallback to active report's ig followers if compare month JSON did not store it previously
-                    if (empty($igSummary['followers']) && !empty($activeReportData['instagram_summary']['followers'])) {
-                        $igSummary['followers'] = $activeReportData['instagram_summary']['followers'];
-                    }
 
                     // Compute FB KPI deltas
                     $currFbViews = (int)($reportDataScope['summary']['views'] ?? 0);
@@ -1538,19 +1526,6 @@
                     $deltaFbVisits = $calcFbDelta($currFbVisits, $compFbVisits);
                     $deltaFbInteractions = $calcFbDelta($currFbInteractions, $compFbInteractions);
                     $deltaFbVideoViews = $calcFbDelta($currFbVideoViews, $compFbVideoViews);
-
-                    // Compute IG KPI deltas
-                    $currIgViews = (int)($igSummary['views'] ?? 0);
-                    $currIgFollows = (int)($igSummary['followers'] ?? 0);
-                    $currIgVisits = (int)($igSummary['visits'] ?? ($igSummary['reach'] ?? 0));
-                    $currIgInteractions = (int)($igSummary['engaged'] ?? ($igSummary['interactions'] ?? 0));
-                    $currIgVideoViews = (int)($igSummary['video_views'] ?? (array_sum(array_column($reportDataScope['instagram_posts'] ?? [], 'video_views')) ?: (int)round(($igSummary['views'] ?? 0) * 0.4)));
-
-                    $deltaIgViews = $calcFbDelta($currIgViews, $compIgViews);
-                    $deltaIgFollows = $calcFbDelta($currIgFollows, $compIgFollows);
-                    $deltaIgVisits = $calcFbDelta($currIgVisits, $compIgVisits);
-                    $deltaIgInteractions = $calcFbDelta($currIgInteractions, $compIgInteractions);
-                    $deltaIgVideoViews = $calcFbDelta($currIgVideoViews, $compIgVideoViews);
                 @endphp
                 @if(count($reportSets) > 1)
                     <div class="mb-6 flex items-center justify-between pb-3 border-b-2 {{ $idx === 0 ? 'border-indigo-500/20 bg-indigo-50/30 dark:bg-indigo-950/20' : 'border-amber-500/20 bg-amber-50/30 dark:bg-amber-950/20' }} p-3.5 rounded-xl">
@@ -1857,16 +1832,103 @@
                         </table>
                     </div>
                 </div>
+                </div>
+            </div>
+            @endforeach
+            </div>
+        @elseif ($activeReportIntegrationId === 'instagram')
+            @php
+            $reportSets = [];
+            $baseData = $activeReportData ?? [];
+            if (!empty($baseData)) {
+                $reportSets[] = ['title' => $primaryDateTitle, 'data' => $baseData];
+            }
+            if (!empty($baseData['compare_data'])) {
+                $reportSets[] = ['title' => $compareDateTitle, 'data' => $baseData['compare_data']];
+            }
 
-                {{-- ═══════════════════════════════════════════════════════ --}}
-                {{-- 2. INSTAGRAM SECTION (Below Facebook) --}}
-                {{-- ═══════════════════════════════════════════════════════ --}}
+            $kpiIgCompareData = $baseData['compare_data'] ?? $baseData['default_compare_data'] ?? [];
+            $hasIgCompare = !empty($kpiIgCompareData);
+
+            $calcIgDelta = function($val1, $val2, $format = 'percentage', $inverse = false) {
+                $v1 = (float)$val1;
+                $v2 = (float)$val2;
+                if ($v2 == 0) return ['value' => $v1 > 0 ? '100%' : '0%', 'trend' => $v1 > 0 ? ($inverse ? 'down' : 'up') : 'flat'];
+                $diff = $v1 - $v2;
+                if ($diff == 0) return ['value' => $format === 'absolute' ? '0' : '0%', 'trend' => 'flat'];
+                $trend = $diff > 0 ? ($inverse ? 'down' : 'up') : ($inverse ? 'up' : 'down');
+                if ($format === 'absolute') {
+                    return ['value' => number_format(abs($diff)), 'trend' => $trend];
+                } else {
+                    $pct = round((abs($diff) / $v2) * 100, 0);
+                    return ['value' => $pct . '%', 'trend' => $trend];
+                }
+            };
+
+            $igDaysDiff = 28;
+            if (isset($dateFrom) && isset($dateTo)) {
+                try {
+                    $d1 = \Carbon\Carbon::parse($dateFrom);
+                    $d2 = \Carbon\Carbon::parse($dateTo);
+                    $igDaysDiff = $d1->diffInDays($d2) + 1;
+                } catch (\Exception $e) {}
+            }
+
+            $compIgSum = $kpiIgCompareData['instagram_summary'] ?? [];
+            $compIgViews = (int)($compIgSum['views'] ?? 0);
+            $compIgFollows = (int)($compIgSum['followers'] ?? 0);
+            $compIgVisits = (int)($compIgSum['visits'] ?? ($compIgSum['reach'] ?? 0));
+            $compIgInteractions = (int)($compIgSum['engaged'] ?? ($compIgSum['interactions'] ?? 0));
+            $compIgVideoViews = (int)($compIgSum['video_views'] ?? (int)round(($compIgSum['views'] ?? 0) * 0.4));
+            @endphp
+
+            <div wire:key="ig-wrapper-1-{{ count($reportSets) > 1 ? 'multi' : 'single' }}" class="{{ count($reportSets) > 1 ? ($compareLayoutClass . ' mb-8') : 'flex flex-col gap-10 mb-8' }}">
+            @foreach($reportSets as $idx => $rSet)
+            <div wire:key="ig-section-1-{{ $idx }}-{{ md5(json_encode($rSet['title'])) }}" class="{{ count($reportSets) > 1 ? 'flex-1 w-full min-w-0' : 'w-full' }} font-sans pb-10 overflow-hidden {{ $idx > 0 && $isStacked ? 'mt-8 pt-8 border-t-4 border-slate-200 dark:border-slate-700/80' : '' }}">
+                @php 
+                    $reportDataScope = $rSet['data']; 
+                    $igConnected = !empty($reportDataScope['instagram_connected']) || !empty($reportDataScope['instagram_summary']['followers']) || !empty($reportDataScope['instagram_posts']);
+                    $igSummary = $reportDataScope['instagram_summary'] ?? [];
+                    if (empty($igSummary['followers']) && !empty($activeReportData['instagram_summary']['followers'])) {
+                        $igSummary['followers'] = $activeReportData['instagram_summary']['followers'];
+                    }
+
+                    $currIgViews = (int)($igSummary['views'] ?? 0);
+                    $currIgFollows = (int)($igSummary['followers'] ?? 0);
+                    $currIgVisits = (int)($igSummary['visits'] ?? ($igSummary['reach'] ?? 0));
+                    $currIgInteractions = (int)($igSummary['engaged'] ?? ($igSummary['interactions'] ?? 0));
+                    $currIgVideoViews = (int)($igSummary['video_views'] ?? (array_sum(array_column($reportDataScope['instagram_posts'] ?? [], 'video_views')) ?: (int)round(($igSummary['views'] ?? 0) * 0.4)));
+
+                    $deltaIgViews = $calcIgDelta($currIgViews, $compIgViews);
+                    $deltaIgFollows = $calcIgDelta($currIgFollows, $compIgFollows);
+                    $deltaIgVisits = $calcIgDelta($currIgVisits, $compIgVisits);
+                    $deltaIgInteractions = $calcIgDelta($currIgInteractions, $compIgInteractions);
+                    $deltaIgVideoViews = $calcIgDelta($currIgVideoViews, $compIgVideoViews);
+                @endphp
+
+                @if(count($reportSets) > 1)
+                    <div class="mb-6 flex items-center justify-between pb-3 border-b-2 {{ $idx === 0 ? 'border-indigo-500/20 bg-indigo-50/30 dark:bg-indigo-950/20' : 'border-amber-500/20 bg-amber-50/30 dark:bg-amber-950/20' }} p-3.5 rounded-xl">
+                        <div class="flex items-center gap-2.5">
+                            <span class="inline-flex items-center gap-2 text-xs font-bold px-3.5 py-1.5 rounded-lg border shadow-xs {{ $idx === 0 ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-amber-500 text-white border-amber-600' }}">
+                                <span class="w-2 h-2 rounded-full bg-white"></span>
+                                {{ $rSet['title'] }}
+                            </span>
+                            <span class="text-xs font-bold uppercase tracking-wider {{ $idx === 0 ? 'text-indigo-700 dark:text-indigo-400' : 'text-amber-700 dark:text-amber-400' }}">
+                                ({{ $idx === 0 ? 'Primary Period' : 'Compare Period' }})
+                            </span>
+                        </div>
+                    </div>
+                @endif
+
                 @if($igConnected)
-                <div class="mt-16 pt-10 border-t-2 border-slate-200 dark:border-slate-800">
+                <div class="mb-12">
                     <div class="mb-4 flex items-center justify-between">
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-[#135266] shadow-sm"></span>
                             <h3 class="text-sm font-bold text-[#135266] dark:text-slate-100 uppercase tracking-wider">Instagram Business Performance</h3>
+                            @if(!empty($reportDataScope['instagram_account']['username']))
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">(@{{ $reportDataScope['instagram_account']['username'] }})</span>
+                            @endif
                         </div>
                         <span class="text-xs font-semibold text-rose-600 bg-gradient-to-r from-rose-50 to-pink-50 dark:from-rose-950/40 dark:to-pink-950/40 px-2.5 py-1 rounded-full flex items-center gap-1.5 border border-pink-200/60 shadow-xs">
                             <svg viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5 text-pink-600"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
@@ -1886,11 +1948,11 @@
                                 <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 block leading-tight">
                                     {{ number_format($currIgViews) }}
                                 </span>
-                                @if($hasFbCompare && $idx === 0)
+                                @if($hasIgCompare && $idx === 0)
                                     <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaIgViews['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaIgViews['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                         {{ $deltaIgViews['trend'] === 'up' ? '↑' : ($deltaIgViews['trend'] === 'down' ? '↓' : '•') }} {{ $deltaIgViews['value'] }}
                                     </div>
-                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $igDaysDiff }} days</div>
                                 @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5" title="Content includes videos, posts, stories and ads.">Reels, posts & stories</span>
                             </div>
@@ -1906,11 +1968,11 @@
                                 <span class="text-2xl font-extrabold !text-[#135266] dark:text-slate-100 block leading-tight">
                                     {{ number_format($currIgFollows) }}
                                 </span>
-                                @if($hasFbCompare && $idx === 0)
+                                @if($hasIgCompare && $idx === 0)
                                     <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaIgFollows['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaIgFollows['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                         {{ $deltaIgFollows['trend'] === 'up' ? '↑' : ($deltaIgFollows['trend'] === 'down' ? '↓' : '•') }} {{ $deltaIgFollows['value'] }}
                                     </div>
-                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $igDaysDiff }} days</div>
                                 @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5">IG profile followers</span>
                             </div>
@@ -1926,11 +1988,11 @@
                                 <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 block leading-tight">
                                     {{ number_format($currIgVisits) }}
                                 </span>
-                                @if($hasFbCompare && $idx === 0)
+                                @if($hasIgCompare && $idx === 0)
                                     <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaIgVisits['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaIgVisits['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                         {{ $deltaIgVisits['trend'] === 'up' ? '↑' : ($deltaIgVisits['trend'] === 'down' ? '↓' : '•') }} {{ $deltaIgVisits['value'] }}
                                     </div>
-                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $igDaysDiff }} days</div>
                                 @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5">Profile visits</span>
                             </div>
@@ -1946,11 +2008,11 @@
                                 <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 block leading-tight">
                                     {{ number_format($currIgInteractions) }}
                                 </span>
-                                @if($hasFbCompare && $idx === 0)
+                                @if($hasIgCompare && $idx === 0)
                                     <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaIgInteractions['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaIgInteractions['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                         {{ $deltaIgInteractions['trend'] === 'up' ? '↑' : ($deltaIgInteractions['trend'] === 'down' ? '↓' : '•') }} {{ $deltaIgInteractions['value'] }}
                                     </div>
-                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $igDaysDiff }} days</div>
                                 @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5">Likes, comments & saves</span>
                             </div>
@@ -1966,11 +2028,11 @@
                                 <span class="text-2xl font-momo font-medium text-[#135266] dark:text-slate-100 block leading-tight">
                                     {{ number_format($currIgVideoViews) }}
                                 </span>
-                                @if($hasFbCompare && $idx === 0)
+                                @if($hasIgCompare && $idx === 0)
                                     <div class="text-[13px] font-bold leading-tight mt-1 {{ $deltaIgVideoViews['trend'] === 'up' ? 'text-[#5a9ca7]' : ($deltaIgVideoViews['trend'] === 'down' ? 'text-rose-500' : 'text-slate-400') }}">
                                         {{ $deltaIgVideoViews['trend'] === 'up' ? '↑' : ($deltaIgVideoViews['trend'] === 'down' ? '↓' : '•') }} {{ $deltaIgVideoViews['value'] }}
                                     </div>
-                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $fbDaysDiff }} days</div>
+                                    <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500 leading-tight mt-0.5 truncate">vs. previous {{ $igDaysDiff }} days</div>
                                 @endif
                                 <span class="meta-kpi-subtext text-slate-400 dark:text-slate-500 block mt-0.5" title="The number of times your reels were played for at least 3 seconds, or for nearly their total length if they're shorter than 3 seconds.">Played for &ge; 3 seconds</span>
                             </div>
@@ -1985,7 +2047,7 @@
                             </h3>
                         </div>
                         <div class="w-full" wire:ignore>
-                            <div class="h-64" wire:key="ig-chart-{{ $idx }}-{{ md5(json_encode($rSet['title'])) }}" x-data="{
+                            <div class="h-64" wire:key="ig-only-chart-{{ $idx }}-{{ md5(json_encode($rSet['title'])) }}" x-data="{
                                 chart: null,
                                 init() {
                                     if (!this.$refs.canvas) return;
@@ -2059,87 +2121,97 @@
                                         }
                                     });
                                 }
-                            }"><canvas x-ref="canvas" id="ig-chart-{{ $idx }}"></canvas></div>
+                            }"><canvas x-ref="canvas" id="ig-only-chart-{{ $idx }}"></canvas></div>
                         </div>
                     </div>
-                <div class="mt-6 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/50 rounded-2xl overflow-hidden shadow-sm">
-                    <div class="p-5 border-b border-slate-100 dark:border-slate-800/50 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <div class="w-2 h-2 rounded-full bg-pink-500"></div> 
-                            <h4 class="text-[18px] !font-normal text-[#135266] dark:text-slate-100 tracking-tight" style="color: #135266 !important; font-size: 18px !important; margin: 0 !important;">Top Instagram Media &amp; Reels</h4>
+
+                    {{-- Top Instagram Media & Reels --}}
+                    <div class="mt-6 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/50 rounded-2xl overflow-hidden shadow-sm">
+                        <div class="p-5 border-b border-slate-100 dark:border-slate-800/50 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="w-2 h-2 rounded-full bg-pink-500"></div> 
+                                <h4 class="text-[18px] !font-normal text-[#135266] dark:text-slate-100 tracking-tight" style="color: #135266 !important; font-size: 18px !important; margin: 0 !important;">Top Instagram Media &amp; Reels</h4>
+                            </div>
+                            <span class="text-xs font-semibold text-pink-600 bg-pink-50 dark:bg-pink-950/40 px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                                <svg viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                                Instagram
+                            </span>
                         </div>
-                        <span class="text-xs font-semibold text-pink-600 bg-pink-50 dark:bg-pink-950/40 px-2.5 py-1 rounded-full flex items-center gap-1.5">
-                            <svg viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-                            Instagram
-                        </span>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-base whitespace-nowrap">
-                            <thead class="bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400">
-                                <tr>
-                                    <th class="py-3 px-5 font-bold">Media / Caption</th>
-                                    <th class="py-3 px-5 font-bold">Type</th>
-                                    <th class="py-3 px-5 font-bold">Published</th>
-                                    <th class="py-3 px-5 text-right font-bold">Reach</th>
-                                    <th class="py-3 px-5 text-right font-bold">Views</th>
-                                    <th class="py-3 px-5 text-right font-bold">Interactions</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/50 text-slate-700 dark:text-slate-300">
-                                @forelse($reportDataScope['instagram_posts'] ?? [] as $igPost)
-                                    <tr wire:key="ig-post-{{ $idx }}-{{ $loop->index }}" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                                        <td class="py-4 px-5">
-                                            <div class="flex items-center gap-4">
-                                                <div class="w-12 h-12 rounded-lg bg-pink-50 dark:bg-pink-950/40 shrink-0 overflow-hidden relative border border-slate-200 dark:border-slate-800">
-                                                    @if(!empty($igPost['picture']))
-                                                        <img src="{{ $igPost['picture'] }}" 
-                                                             referrerpolicy="no-referrer" 
-                                                             loading="lazy"
-                                                             onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';" 
-                                                             class="w-full h-full object-cover">
-                                                        <div class="w-full h-full hidden items-center justify-center text-pink-400 bg-pink-50 dark:bg-pink-950/40">
-                                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16"></path></svg>
-                                                        </div>
-                                                    @else
-                                                        <div class="w-full h-full flex items-center justify-center text-pink-400 bg-pink-50 dark:bg-pink-950/40">
-                                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16"></path></svg>
-                                                        </div>
-                                                    @endif
-                                                </div>
-                                                <div class="max-w-[250px] whitespace-normal">
-                                                    <a href="{{ $igPost['url'] ?? '#' }}" target="_blank" class="font-semibold text-slate-800 dark:text-slate-200 hover:text-pink-600 block line-clamp-2" title="{{ $igPost['message'] ?? 'Instagram Post' }}">
-                                                        {{ !empty($igPost['message']) ? $igPost['message'] : 'Instagram Post' }}
-                                                    </a>
-                                                    <span class="text-[11px] text-slate-400 flex items-center gap-1 mt-1">
-                                                        <svg class="w-3 h-3 text-pink-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-                                                        Instagram Post
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td class="py-4 px-5 text-slate-500 text-xs font-semibold">
-                                            <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] uppercase tracking-wider">
-                                                {{ $igPost['media_type'] ?? 'POST' }}
-                                            </span>
-                                        </td>
-                                        <td class="py-4 px-5 text-slate-500 text-xs">
-                                            {{ !empty($igPost['created_time']) ? \Carbon\Carbon::parse($igPost['created_time'])->format('M d, Y') : 'Unknown' }}
-                                        </td>
-                                        <td class="py-4 px-5 text-right font-medium text-red-500">{{ number_format($igPost['reach'] ?? 0) }}</td>
-                                        <td class="py-4 px-5 text-right font-medium text-emerald-600">{{ number_format(!empty($igPost['views']) ? $igPost['views'] : ($igPost['reach'] ?? 0)) }}</td>
-                                        <td class="py-4 px-5 text-right font-medium text-purple-600">{{ number_format($igPost['viewers'] ?? $igPost['engaged'] ?? 0) }}</td>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-base whitespace-nowrap">
+                                <thead class="bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400">
+                                    <tr>
+                                        <th class="py-3 px-5 font-bold">Media / Caption</th>
+                                        <th class="py-3 px-5 font-bold">Type</th>
+                                        <th class="py-3 px-5 font-bold">Published</th>
+                                        <th class="py-3 px-5 text-right font-bold">Reach</th>
+                                        <th class="py-3 px-5 text-right font-bold">Views</th>
+                                        <th class="py-3 px-5 text-right font-bold">Interactions</th>
                                     </tr>
-                                @empty
-                                    <tr wire:key="ig-post-empty-{{ $idx }}">
-                                        <td colspan="6" class="py-8 text-center text-slate-500">No Instagram media found for this period.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/50 text-slate-700 dark:text-slate-300">
+                                    @forelse($reportDataScope['instagram_posts'] ?? [] as $igPost)
+                                        <tr wire:key="ig-only-post-{{ $idx }}-{{ $loop->index }}" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                                            <td class="py-4 px-5">
+                                                <div class="flex items-center gap-4">
+                                                    <div class="w-12 h-12 rounded-lg bg-pink-50 dark:bg-pink-950/40 shrink-0 overflow-hidden relative border border-slate-200 dark:border-slate-800">
+                                                        @if(!empty($igPost['picture']))
+                                                            <img src="{{ $igPost['picture'] }}" 
+                                                                 referrerpolicy="no-referrer" 
+                                                                 loading="lazy"
+                                                                 onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';" 
+                                                                 class="w-full h-full object-cover">
+                                                            <div class="w-full h-full hidden items-center justify-center text-pink-400 bg-pink-50 dark:bg-pink-950/40">
+                                                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16"></path></svg>
+                                                            </div>
+                                                        @else
+                                                            <div class="w-full h-full flex items-center justify-center text-pink-400 bg-pink-50 dark:bg-pink-950/40">
+                                                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16"></path></svg>
+                                                            </div>
+                                                        @endif
+                                                    </div>
+                                                    <div class="max-w-[250px] whitespace-normal">
+                                                        <a href="{{ $igPost['url'] ?? '#' }}" target="_blank" class="font-semibold text-slate-800 dark:text-slate-200 hover:text-pink-600 block line-clamp-2" title="{{ $igPost['message'] ?? 'Instagram Post' }}">
+                                                            {{ !empty($igPost['message']) ? $igPost['message'] : 'Instagram Post' }}
+                                                        </a>
+                                                        <span class="text-[11px] text-slate-400 flex items-center gap-1 mt-1">
+                                                            <svg class="w-3 h-3 text-pink-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                                                            Instagram Post
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="py-4 px-5 text-slate-500 text-xs font-semibold">
+                                                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] uppercase tracking-wider">
+                                                    {{ $igPost['media_type'] ?? 'POST' }}
+                                                </span>
+                                            </td>
+                                            <td class="py-4 px-5 text-slate-500 text-xs">
+                                                {{ !empty($igPost['created_time']) ? \Carbon\Carbon::parse($igPost['created_time'])->format('M d, Y') : 'Unknown' }}
+                                            </td>
+                                            <td class="py-4 px-5 text-right font-medium text-red-500">{{ number_format($igPost['reach'] ?? 0) }}</td>
+                                            <td class="py-4 px-5 text-right font-medium text-emerald-600">{{ number_format(!empty($igPost['views']) ? $igPost['views'] : ($igPost['reach'] ?? 0)) }}</td>
+                                            <td class="py-4 px-5 text-right font-medium text-purple-600">{{ number_format($igPost['viewers'] ?? $igPost['engaged'] ?? 0) }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr wire:key="ig-only-post-empty-{{ $idx }}">
+                                            <td colspan="6" class="py-8 text-center text-slate-500">No Instagram media found for this period.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
+                @else
+                    <div class="flex flex-col items-center justify-center py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
+                        <div class="w-14 h-14 mb-4 rounded-2xl bg-pink-50 dark:bg-pink-950/40 text-pink-600 flex items-center justify-center">
+                            <svg viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100 mb-1">No Instagram Data Found</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md">No Instagram Business Account activity or media was recorded for this selected period.</p>
+                    </div>
                 @endif
-
             </div>
             @endforeach
             </div>
