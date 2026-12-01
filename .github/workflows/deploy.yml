@@ -50,7 +50,7 @@ jobs:
 
       - name: Sync files to cPanel (/home/aspirehubcp/public_html)
         run: |
-          rsync -rlzv --delete --no-perms --no-owner --no-group --omit-dir-times \
+          rsync -rlz --stats --delete --no-perms --no-owner --no-group --omit-dir-times \
             -e "ssh -i ~/.ssh/id_deploy -p ${{ secrets.SSH_PORT }} -o IdentitiesOnly=yes" \
             --exclude='/.env' \
             --exclude='/.env.*' \
@@ -79,8 +79,9 @@ jobs:
               set -e
               cd /home/aspirehubcp/public_html
               PHP_BIN="/usr/local/bin/ea-php84"
-              "$PHP_BIN" artisan optimize:clear
+              rm -f bootstrap/cache/packages.php bootstrap/cache/services.php bootstrap/cache/config.php bootstrap/cache/routes-*.php bootstrap/cache/events.php
               "$PHP_BIN" artisan package:discover --ansi
+              "$PHP_BIN" artisan optimize:clear
               "$PHP_BIN" artisan migrate --force
               "$PHP_BIN" artisan route:cache
               "$PHP_BIN" artisan view:cache
