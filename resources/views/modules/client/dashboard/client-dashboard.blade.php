@@ -4,7 +4,7 @@
     <!-- Welcome Section -->
     <section class="welcome-section">
         <div>
-            <p class="welcome-eyebrow">WELCOME BACK ON ASPIRE PORTAL</p>
+            <p class="welcome-eyebrow">WELCOME BACK</p>
             <h1 class="welcome-title">
                 Good <span id="greetingTime" class="font-momo">Morning</span>, <span class="brand-teal font-momo">{{ explode(' ', $clientName)[0] }}.</span>
             </h1>
