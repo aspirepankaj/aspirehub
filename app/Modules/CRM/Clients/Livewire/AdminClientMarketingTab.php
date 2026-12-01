@@ -122,20 +122,9 @@ class AdminClientMarketingTab extends Component
         ];
 
         $results = WebsiteIntegration::where('website_id', $website->id)
-            ->where('status', 'connected')
+            ->effective()
             ->get()
-            ->filter(function ($item) {
-                $requiresProperty = in_array($item->integration_type, ['ga4', 'gsc', 'youtube', 'keyword', 'gbp', 'gads', 'linkedin']);
-                if ($requiresProperty) {
-                    $propId = $item->auth_credentials['property_id'] 
-                        ?? ($item->api_credentials['organization_id'] 
-                        ?? ($item->account_identifier ?? null));
-                    if (empty($propId)) {
-                        return false;
-                    }
-                }
-                return true;
-            });
+            ->filter(fn($item) => $item->hasValidPropertyOrTestMode());
 
         // Automatically add Meta Ads if Facebook is connected
         $fbItem = $results->firstWhere('integration_type', 'facebook');

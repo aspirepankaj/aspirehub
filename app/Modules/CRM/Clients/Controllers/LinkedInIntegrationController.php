@@ -169,6 +169,7 @@ class LinkedInIntegrationController extends Controller
         $existingAuth = $integration->auth_credentials ?? [];
         $integration->update([
             'status' => 'connected',
+            'use_test_data' => false,
             'auth_credentials' => array_merge($existingAuth, [
                 'access_token' => $accessToken,
                 'refresh_token' => $tokens['refresh_token'] ?? ($existingAuth['refresh_token'] ?? null),

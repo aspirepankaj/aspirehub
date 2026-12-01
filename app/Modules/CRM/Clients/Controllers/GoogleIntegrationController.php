@@ -128,6 +128,7 @@ class GoogleIntegrationController extends Controller
 
         $integration->update([
             'status' => 'connected',
+            'use_test_data' => false,
             'auth_credentials' => [
                 'access_token' => $tokens['access_token'] ?? null,
                 'refresh_token' => $tokens['refresh_token'] ?? ($integration->auth_credentials['refresh_token'] ?? null),

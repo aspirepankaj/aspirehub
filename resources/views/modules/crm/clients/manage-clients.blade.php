@@ -1041,10 +1041,13 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fadeIn">
                         @foreach ($clientIntegrations as $integration)
                             @php
-                                $isNotConfigured = $integration['status'] === 'not_configured';
-                            $isConfigured = $integration['status'] === 'credentials_configured';
-                            $isConnected = $integration['status'] === 'connected';
-                            $isDegraded = $integration['status'] === 'degraded';
+                                $isNotConfigured = in_array($integration['status'], ['not_configured', 'disconnected'], true);
+                                $isConfigured = $integration['status'] === 'credentials_configured';
+                                $isConnected = $integration['status'] === 'connected';
+                                $isDegraded = $integration['status'] === 'degraded';
+                                $isTestMode = !$isConnected && !empty($integration['use_test_data']);
+                                $showCardByDefault = !$isNotConfigured || !empty($integration['can_use_test_data']) || $isTestMode;
+                                $isInactiveAppearance = $isNotConfigured && !$isTestMode;
 
                             $cardTheme = match($integration['id']) {
                                 'ga4' => [
@@ -1097,7 +1100,10 @@
                                 ]
                             };
                         @endphp
-                        <div x-show="showAllIntegrations || !{{ json_encode($isNotConfigured) }}" x-transition.opacity.duration.300ms wire:key="integration-card-{{ $integration['id'] }}" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:hover:shadow-none {{ $cardTheme['hoverBorder'] }} {{ $cardTheme['hoverShadow'] }} {{ $isNotConfigured ? 'opacity-70 bg-slate-50/20 dark:bg-slate-950/10' : '' }}" style="display: {{ $isNotConfigured ? 'none' : 'flex' }};">
+                        <div x-show="showAllIntegrations || {{ json_encode($showCardByDefault) }}" x-transition.opacity.duration.300ms wire:key="integration-card-{{ $integration['id'] }}" class="relative overflow-hidden border rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:hover:shadow-none {{ $isTestMode ? 'border-indigo-300/80 dark:border-indigo-500/40 bg-gradient-to-b from-indigo-50/35 via-white to-white dark:from-indigo-950/20 dark:via-slate-900 dark:to-slate-900' : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800/80 ' . $cardTheme['hoverBorder'] . ' ' . $cardTheme['hoverShadow'] }} {{ $isInactiveAppearance ? 'opacity-70 bg-slate-50/20 dark:bg-slate-950/10' : '' }}" style="display: {{ $showCardByDefault ? 'flex' : 'none' }};">
+                            @if ($isTestMode)
+                                <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400"></div>
+                            @endif
                             <div>
                                 <!-- Top Row: Logo, Name/Category, Status Badge -->
                                 <div class="flex items-start justify-between mb-6">
@@ -1118,7 +1124,15 @@
 
                                     <!-- Status Badge -->
                                     <div>
-                                        @if ($isNotConfigured)
+                                        @if ($isTestMode)
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold tracking-wide bg-gradient-to-r from-indigo-500/10 via-violet-500/10 to-cyan-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 dark:border-indigo-500/30 shadow-xs">
+                                                <svg class="w-3 h-3 text-indigo-500 dark:text-indigo-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+                                                </svg>
+                                                Sandbox Mode
+                                            </span>
+                                        @elseif ($isNotConfigured)
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-450 dark:bg-slate-800 dark:text-slate-500">
                                                 Not Configured
                                             </span>
@@ -1425,6 +1439,44 @@
                                 @endif
                                 </div>
 
+                                @if (!$isConnected && (!empty($integration['can_use_test_data']) || !empty($integration['use_test_data'])))
+                                    @php $sandboxOn = !empty($integration['use_test_data']); @endphp
+                                    <div class="mb-3.5 p-3 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 {{ $sandboxOn ? 'bg-gradient-to-r from-indigo-50/90 via-violet-50/70 to-cyan-50/60 dark:from-indigo-950/40 dark:via-violet-950/30 dark:to-cyan-950/20 border-indigo-200/80 dark:border-indigo-700/50 shadow-sm' : 'bg-slate-50/80 dark:bg-slate-800/40 border-dashed border-slate-200 dark:border-slate-700/70 hover:border-indigo-300 dark:hover:border-indigo-600/60' }}">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all {{ $sandboxOn ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700' }}">
+                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" />
+                                                </svg>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-1.5">
+                                                    <span class="text-xs font-bold {{ $sandboxOn ? 'text-indigo-950 dark:text-indigo-100' : 'text-slate-800 dark:text-slate-200' }} leading-tight">
+                                                        Sandbox Mode
+                                                    </span>
+                                                    @if ($sandboxOn)
+                                                        <span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider bg-indigo-600/15 text-indigo-700 dark:bg-indigo-400/20 dark:text-indigo-300">
+                                                            Active
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                                <span class="block text-[10px] {{ $sandboxOn ? 'text-indigo-700/80 dark:text-indigo-300/80' : 'text-slate-500 dark:text-slate-400' }} truncate mt-0.5">
+                                                    {{ $sandboxOn ? 'Using saved client snapshots' : 'Preview reports without live API' }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <button type="button"
+                                                role="switch"
+                                                aria-checked="{{ $sandboxOn ? 'true' : 'false' }}"
+                                                aria-label="Toggle Sandbox Mode for {{ $integration['name'] }}"
+                                                wire:click="toggleTestData('{{ $integration['id'] }}')"
+                                                wire:loading.attr="disabled"
+                                                wire:target="toggleTestData('{{ $integration['id'] }}')"
+                                                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-all duration-200 ease-in-out focus:outline-none {{ $sandboxOn ? 'bg-gradient-to-r from-indigo-600 to-violet-600 shadow-sm' : 'bg-slate-300 dark:bg-slate-700' }}">
+                                            <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out {{ $sandboxOn ? 'translate-x-5' : 'translate-x-0' }}"></span>
+                                        </button>
+                                    </div>
+                                @endif
+
                             <!-- Footer Actions -->
                             <div class="flex items-center gap-3 mt-auto">
                                 @if ($isNotConfigured)
@@ -1465,7 +1517,7 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                         </svg>
                                     </button>
-                                @else
+                                @elseif ($isConnected || $isDegraded)
                                     <!-- Connected stage -->
                                     <div class="w-full flex flex-col gap-2.5 mt-auto">
                                         <div class="flex items-center gap-3">

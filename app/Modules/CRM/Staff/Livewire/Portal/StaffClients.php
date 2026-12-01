@@ -330,20 +330,34 @@ class StaffClients extends Component
                         'linkedin' => ['name' => 'LinkedIn', 'category' => 'Social Media'],
                     ];
 
+                    $websiteRecord = $clientWebsites->where('id', $this->selectedWebsiteId)->first();
+                    $folders = \App\Modules\CRM\Websites\Models\WebsiteIntegration::resolveFolders($clientDetails, $websiteRecord);
+
                     foreach ($types as $typeId => $meta) {
                         $dbRecord = $existingIntegrations->get($typeId);
+                        $hasTestJson = \App\Modules\CRM\Websites\Models\WebsiteIntegration::hasJsonFolderData(
+                            $folders['clientFolder'],
+                            $folders['websiteFolder'],
+                            $typeId
+                        );
+
                         if ($dbRecord) {
+                            $useTestData = $dbRecord->status !== 'connected' && (bool) $dbRecord->use_test_data;
+                            $isEffectivelyActive = $dbRecord->status === 'connected' || $useTestData;
                             $clientIntegrations[] = [
                                 'id' => $typeId,
                                 'db_id' => $dbRecord->id,
                                 'name' => $meta['name'],
                                 'category' => $meta['category'],
                                 'status' => $dbRecord->status,
+                                'use_test_data' => $useTestData,
+                                'has_test_json' => $hasTestJson,
+                                'can_use_test_data' => $dbRecord->status !== 'connected' && $hasTestJson,
                                 'api_health' => $dbRecord->status === 'connected' ? 98 : null,
                                 'last_sync' => ($dbRecord->status === 'connected' && $dbRecord->last_sync_at) 
                                     ? $dbRecord->last_sync_at->diffForHumans() 
-                                    : ($dbRecord->status === 'connected' ? 'Just now' : '—'),
-                                'sites_connected' => $dbRecord->status === 'connected' ? 1 : 0,
+                                    : ($dbRecord->status === 'connected' ? 'Just now' : ($useTestData ? 'Saved Snapshot' : '—')),
+                                'sites_connected' => $isEffectivelyActive ? 1 : 0,
                                 'sites_total' => 1,
                                 'account_identifier' => !empty($dbRecord->auth_credentials['account_identifier']) ? $dbRecord->auth_credentials['account_identifier'] : (!empty($dbRecord->account_identifier) ? $dbRecord->account_identifier : ($clientDetails->user->email ?? 'Connected Account')),
                                 'property_id' => $dbRecord->auth_credentials['property_id'] ?? null,
@@ -357,6 +371,9 @@ class StaffClients extends Component
                                 'name' => $meta['name'],
                                 'category' => $meta['category'],
                                 'status' => 'not_configured',
+                                'use_test_data' => false,
+                                'has_test_json' => $hasTestJson,
+                                'can_use_test_data' => $hasTestJson,
                                 'api_health' => null,
                                 'last_sync' => '—',
                                 'sites_connected' => 0,
@@ -619,6 +636,7 @@ class StaffClients extends Component
                 [
                     'api_credentials' => ['api_key' => $this->apiKey],
                     'status' => 'connected',
+                    'use_test_data' => false,
                     'auth_credentials' => [
                         'access_token' => $this->apiKey,
                     ],
@@ -653,6 +671,7 @@ class StaffClients extends Component
                         'ad_account_id' => $this->facebookAdAccountId,
                     ],
                     'status' => 'connected',
+                    'use_test_data' => false,
                     'auth_credentials' => [
                         'access_token' => $this->facebookAccessToken,
                         'property_id' => $this->facebookPageId,
@@ -832,6 +851,7 @@ class StaffClients extends Component
         if ($integration) {
             $integration->update([
                 'status' => 'credentials_configured',
+                'use_test_data' => false,
                 'auth_credentials' => null,
                 'account_identifier' => null,
             ]);
@@ -871,6 +891,55 @@ class StaffClients extends Component
 
             session()->flash('success', "Integration disconnected.");
         }
+    }
+
+    public function toggleTestData(string $integrationId): void
+    {
+        if (!$this->selectedWebsiteId) {
+            return;
+        }
+
+        $website = \App\Modules\CRM\Websites\Models\Website::find($this->selectedWebsiteId);
+        $clientDetails = \App\Modules\CRM\Clients\Models\Client::with('user')->find($this->selectedClientId);
+        if (!$website || !$clientDetails) {
+            return;
+        }
+
+        $record = \App\Modules\CRM\Websites\Models\WebsiteIntegration::where('website_id', $this->selectedWebsiteId)
+            ->where('integration_type', $integrationId)
+            ->first();
+
+        if ($record && $record->status === 'connected') {
+            session()->flash('error', 'Live connected integrations cannot switch to Sandbox Mode.');
+            return;
+        }
+
+        $folders = \App\Modules\CRM\Websites\Models\WebsiteIntegration::resolveFolders($clientDetails, $website);
+        $hasJsonData = \App\Modules\CRM\Websites\Models\WebsiteIntegration::hasJsonFolderData(
+            $folders['clientFolder'],
+            $folders['websiteFolder'],
+            $integrationId
+        );
+
+        $newState = $record ? !$record->use_test_data : true;
+
+        if ($newState && !$hasJsonData) {
+            session()->flash('error', 'No saved snapshot data found for ' . strtoupper($integrationId) . '.');
+            return;
+        }
+
+        if ($record) {
+            $record->update(['use_test_data' => $newState]);
+        } else {
+            \App\Modules\CRM\Websites\Models\WebsiteIntegration::create([
+                'website_id' => $this->selectedWebsiteId,
+                'integration_type' => $integrationId,
+                'status' => 'disconnected',
+                'use_test_data' => true,
+            ]);
+        }
+
+        session()->flash('success', strtoupper($integrationId) . ($newState ? ' switched to Sandbox Mode.' : ' Sandbox Mode disabled.'));
     }
 
     private function getValidAccessToken($integration): ?string

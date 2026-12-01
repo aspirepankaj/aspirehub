@@ -126,8 +126,8 @@ class AiMarketingReportService
                 }
             }
 
-            // Prioritize clients who have active connected integrations
-            $connectedCount = $c->websites ? $c->websites->flatMap->integrations->where('status', 'connected')->count() : 0;
+            // Prioritize clients who have active connected or test-mode integrations
+            $connectedCount = $c->websites ? $c->websites->flatMap->integrations->filter->isEffectivelyConnected()->count() : 0;
             if ($connectedCount > 0 && $score > 0) {
                 $score += min(20, $connectedCount * 3);
             }
@@ -347,12 +347,12 @@ class AiMarketingReportService
         // Disambiguation & Fallback Guard:
         // If the selected website has 0 connected integrations, check if another website matches the same domain/host with connected integrations
         if ($website) {
-            $hasConnected = $website->integrations->where('status', 'connected')->isNotEmpty();
+            $hasConnected = $website->integrations->filter->isEffectivelyConnected()->isNotEmpty();
             if (!$hasConnected) {
                 $host = Str::lower(parse_url($website->url, PHP_URL_HOST) ?: $website->url);
                 $hostNoWww = preg_replace('/^www\./', '', $host);
 
-                $betterWebsite = Website::whereHas('integrations', fn($q) => $q->where('status', 'connected'))
+                $betterWebsite = Website::whereHas('integrations', fn($q) => $q->effective())
                     ->where(function($q) use ($hostNoWww, $website) {
                         $q->where('url', 'like', "%{$hostNoWww}%")
                           ->orWhere('site_name', 'like', "%{$website->site_name}%");
@@ -399,7 +399,7 @@ class AiMarketingReportService
 
         $candidates = $allClients->filter(function($c) use ($promptLower, $currentClientId) {
             if ($currentClientId && $c->id == $currentClientId) return true;
-            $hasConnected = $c->websites->flatMap->integrations->where('status', 'connected')->isNotEmpty();
+            $hasConnected = $c->websites->flatMap->integrations->filter->isEffectivelyConnected()->isNotEmpty();
             if ($hasConnected) return true;
 
             $name = Str::lower($c->user?->name ?? '');
@@ -417,13 +417,13 @@ class AiMarketingReportService
         })
         ->sortByDesc(function($c) {
             // Clients with active connected integrations ALWAYS rank first
-            return $c->websites->flatMap->integrations->where('status', 'connected')->count();
+            return $c->websites->flatMap->integrations->filter->isEffectivelyConnected()->count();
         })
         ->take(25);
 
         if ($candidates->isEmpty()) {
             $candidates = $allClients->sortByDesc(function($c) {
-                return $c->websites->flatMap->integrations->where('status', 'connected')->count();
+                return $c->websites->flatMap->integrations->filter->isEffectivelyConnected()->count();
             })->take(15);
         }
 
@@ -432,12 +432,12 @@ class AiMarketingReportService
             'client_name' => $c->user?->name,
             'company_name' => $c->company_name,
             'websites' => $c->websites
-                ->sortByDesc(fn($w) => $w->integrations->where('status', 'connected')->count())
+                ->sortByDesc(fn($w) => $w->integrations->filter->isEffectivelyConnected()->count())
                 ->map(fn($w) => [
                     'website_id' => $w->id,
                     'site_name' => $w->site_name,
                     'domain' => parse_url($w->url, PHP_URL_HOST) ?: $w->url,
-                    'connected_integrations' => $w->integrations->where('status', 'connected')->pluck('integration_type')->values()->all()
+                    'connected_integrations' => $w->integrations->filter->isEffectivelyConnected()->pluck('integration_type')->values()->all()
                 ])->values()->all()
         ])->values()->all();
 
@@ -511,17 +511,17 @@ Output strictly valid JSON with this exact schema:
         $websiteId = $data['website_id'] ?? $currentWebsiteId;
 
         $client = $clientId ? Client::with(['user', 'websites.integrations'])->find($clientId) : null;
-        $website = $websiteId ? Website::with('integrations')->find($websiteId) : ($client?->websites?->sortByDesc(fn($w) => $w->integrations->where('status', 'connected')->count())->first());
+        $website = $websiteId ? Website::with('integrations')->find($websiteId) : ($client?->websites?->sortByDesc(fn($w) => $w->integrations->filter->isEffectivelyConnected()->count())->first());
 
         // Disambiguation & Fallback Guard:
         // If the selected website has 0 connected integrations, check if another website matches the same domain/host with connected integrations
         if ($website) {
-            $hasConnected = $website->integrations->where('status', 'connected')->isNotEmpty();
+            $hasConnected = $website->integrations->filter->isEffectivelyConnected()->isNotEmpty();
             if (!$hasConnected) {
                 $host = Str::lower(parse_url($website->url, PHP_URL_HOST) ?: $website->url);
                 $hostNoWww = preg_replace('/^www\./', '', $host);
 
-                $betterWebsite = Website::whereHas('integrations', fn($q) => $q->where('status', 'connected'))
+                $betterWebsite = Website::whereHas('integrations', fn($q) => $q->effective())
                     ->where(function($q) use ($hostNoWww, $website) {
                         $q->where('url', 'like', "%{$hostNoWww}%")
                           ->orWhere('site_name', 'like', "%{$website->site_name}%");

@@ -178,19 +178,9 @@ class ClientMarketingReports extends Component
         }
 
         $integrationsCollection = WebsiteIntegration::where('website_id', $this->selectedWebsiteId)
-            ->where('status', 'connected')
+            ->effective()
             ->get()
-            ->filter(function ($item) {
-                // Integrations that require a specific property / page / site must have property_id selected
-                $requiresProperty = in_array($item->integration_type, ['ga4', 'gsc', 'youtube', 'keyword', 'gbp', 'gads', 'linkedin']);
-                if ($requiresProperty) {
-                    $propId = $item->auth_credentials['property_id'] ?? ($item->api_credentials['organization_id'] ?? ($item->account_identifier ?? null));
-                    if (empty($propId)) {
-                        return false;
-                    }
-                }
-                return true;
-            })
+            ->filter(fn($item) => $item->hasValidPropertyOrTestMode())
             ->keyBy('integration_type')
             ->toArray();
 
@@ -587,7 +577,10 @@ class ClientMarketingReports extends Component
 
             // Integrations connected to the selected website, or across active websites
             $connectedQuery = DB::table('adspv_website_integrations')
-                ->where('status', 'connected');
+                ->where(function ($q) {
+                    $q->where('status', 'connected')
+                      ->orWhere('use_test_data', true);
+                });
 
             if ($this->selectedWebsiteId) {
                 $connectedQuery->where('website_id', $this->selectedWebsiteId);

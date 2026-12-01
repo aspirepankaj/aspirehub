@@ -43,7 +43,10 @@ class ClientDashboard extends Component
         // Fetch all connected integrations
         $connectedRecords = DB::table('adspv_website_integrations')
             ->whereIn('website_id', $websiteIds)
-            ->where('status', 'connected')
+            ->where(function ($q) {
+                $q->where('status', 'connected')
+                  ->orWhere('use_test_data', true);
+            })
             ->get();
 
         $connectedTypes = $connectedRecords->pluck('integration_type')->unique()->toArray();

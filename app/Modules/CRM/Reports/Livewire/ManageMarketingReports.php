@@ -84,21 +84,7 @@ class ManageMarketingReports extends Component
         ];
 
         $results = $website->integrations
-            ->filter(function ($item) {
-                if ($item->status !== 'connected') {
-                    return false;
-                }
-                $requiresProperty = in_array($item->integration_type, ['ga4', 'gsc', 'youtube', 'keyword', 'gbp', 'gads', 'linkedin']);
-                if ($requiresProperty) {
-                    $propId = $item->auth_credentials['property_id'] 
-                        ?? ($item->api_credentials['organization_id'] 
-                        ?? ($item->account_identifier ?? null));
-                    if (empty($propId)) {
-                        return false;
-                    }
-                }
-                return true;
-            });
+            ->filter(fn($item) => $item->isEffectivelyConnected() && $item->hasValidPropertyOrTestMode());
 
         // Automatically add Meta Ads if Facebook is connected
         $fbItem = $results->firstWhere('integration_type', 'facebook');
