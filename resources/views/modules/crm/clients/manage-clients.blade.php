@@ -163,7 +163,6 @@
                             $wire.phones = data.phones;
                             $wire.plan_ids = data.plan_ids;
                             $wire.assigned_staff_id = data.assigned_staff_id;
-                                                    $wire.assigned_staff_ids = data.assigned_staff_ids || [];
                             $wire.assigned_staff_ids = data.assigned_staff_ids || [];
                             $dispatch('open-modal', { name: 'edit-client-modal' });
                         " 
