@@ -11,9 +11,11 @@ import ssl
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
+from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr, formatdate
+from pathlib import Path
 
 TO_EMAIL = "ecmascript.php@gmail.com"
 CC_EMAIL = "webdevopst7@gmail.com"
@@ -157,33 +159,17 @@ def build_email_content(ctx: dict[str, str], stages: list[tuple[str, str]]) -> t
     e_run = html.escape(ctx["run_number"])
     e_time = html.escape(ctx["timestamp_ist"])
 
-    file_word = "file" if ctx["files_changed"] == "1" else "files"
-    files_block_html = f"""
+    banner_alt = (
+        "AspireHub Production Pulse - Live Deployment Flow"
+        if is_success
+        else "AspireHub Pipeline Alert - Check Workflow Logs"
+    )
+    banner_block_html = ""
+    if ctx["banner_src"]:
+        banner_block_html = f"""
         <tr>
           <td style="padding: 0 32px 24px 32px;">
-            <p style="margin:0 0 10px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:#64748b;">
-              Latest Commit Summary
-            </p>
-            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
-              <tr>
-                <td style="padding:14px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-                  <div style="font-size:14px;font-weight:600;color:#0f172a;margin-bottom:10px;line-height:1.4;">
-                    {e_msg}
-                  </div>
-                  <div>
-                    <span style="display:inline-block;padding:4px 10px;margin-right:6px;border-radius:999px;background-color:#dcfce7;color:#15803d;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;font-weight:700;">
-                      +{html.escape(ctx['lines_added'])} lines added
-                    </span>
-                    <span style="display:inline-block;padding:4px 10px;margin-right:6px;border-radius:999px;background-color:#fee2e2;color:#b91c1c;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;font-weight:700;">
-                      -{html.escape(ctx['lines_removed'])} lines removed
-                    </span>
-                    <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#e2e8f0;color:#475569;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;font-weight:600;">
-                      {html.escape(ctx['files_changed'])} {file_word} changed
-                    </span>
-                  </div>
-                </td>
-              </tr>
-            </table>
+            <img src="{html.escape(ctx['banner_src'])}" width="556" alt="{banner_alt}" style="display:block;width:100%;max-width:556px;height:auto;border:0;border-radius:12px;">
           </td>
         </tr>"""
 
@@ -304,7 +290,7 @@ def build_email_content(ctx: dict[str, str], stages: list[tuple[str, str]]) -> t
             </td>
           </tr>
 
-          {files_block_html}
+          {banner_block_html}
 
           <!-- Action Buttons -->
           <tr>
@@ -327,14 +313,6 @@ def build_email_content(ctx: dict[str, str], stages: list[tuple[str, str]]) -> t
             </td>
           </tr>
 
-          <!-- Footer -->
-          <tr>
-            <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#64748b;">
-              Automated deployment alert from <strong>GitHub Actions</strong> &middot; AspireHub Production.<br>
-              Sent to {html.escape(TO_EMAIL)} (CC: {html.escape(CC_EMAIL)}).
-            </td>
-          </tr>
-
         </table>
       </td>
     </tr>
@@ -352,7 +330,6 @@ def build_email_content(ctx: dict[str, str], stages: list[tuple[str, str]]) -> t
         f"Environment : Production ({LIVE_URL})\n"
         f"Repository  : {ctx['repo']} ({ctx['branch']})\n"
         f"Commit      : {ctx['short_sha']} - {ctx['commit_subject']}\n"
-        f"Changes     : +{ctx['lines_added']} lines added, -{ctx['lines_removed']} lines removed ({ctx['files_changed']} {file_word})\n"
         f"Triggered By: {ctx['actor']} (Run #{ctx['run_number']})\n"
         f"Timestamp   : {ctx['timestamp_ist']}\n\n"
         f"Pipeline Stages:\n{stage_lines}\n\n"
@@ -363,25 +340,15 @@ def build_email_content(ctx: dict[str, str], stages: list[tuple[str, str]]) -> t
     return subject, plain_text, html_body
 
 
-def collect_commit_stats() -> tuple[int, int, int]:
-    """Return (lines_added, lines_removed, files_changed) for the HEAD commit."""
-    numstat = git_output(["show", "--first-parent", "--numstat", "--format=", "HEAD"])
-    added = 0
-    removed = 0
-    files = 0
-    for line in numstat.splitlines():
-        parts = line.split("\t")
-        if len(parts) < 3:
-            continue
-        files += 1
-        if parts[0].isdigit():
-            added += int(parts[0])
-        if parts[1].isdigit():
-            removed += int(parts[1])
-    return added, removed, files
+def resolve_banner_path(job_status: str) -> Path | None:
+    """Return the animated GIF banner path for the deployment outcome."""
+    assets_dir = Path(__file__).resolve().parent / "assets"
+    filename = "deploy-success.gif" if job_status.lower() == "success" else "deploy-failure.gif"
+    candidate = assets_dir / filename
+    return candidate if candidate.is_file() else None
 
 
-def collect_context() -> tuple[dict[str, str], list[tuple[str, str]]]:
+def collect_context(preview_mode: bool = False) -> tuple[dict[str, str], list[tuple[str, str]], Path | None]:
     """Gather GitHub Actions and git metadata for the notification."""
     repo = os.environ.get("GITHUB_REPOSITORY") or "aspirepankaj/aspirehub"
     sha = os.environ.get("GITHUB_SHA") or git_output(["rev-parse", "HEAD"]) or "unknown"
@@ -396,12 +363,16 @@ def collect_context() -> tuple[dict[str, str], list[tuple[str, str]]]:
         commit_msg = git_output(["log", "-1", "--pretty=%s"]) or "Manual workflow dispatch"
     commit_subject = commit_msg.splitlines()[0].strip()
 
-    lines_added, lines_removed, files_changed = collect_commit_stats()
+    job_status = os.environ.get("JOB_STATUS") or "success"
+    banner_path = resolve_banner_path(job_status)
+    banner_src = ""
+    if banner_path is not None:
+        banner_src = str(banner_path) if preview_mode else "cid:deploy_banner"
 
     now_ist = datetime.now(IST).strftime("%d %b %Y, %I:%M %p IST")
 
     ctx = {
-        "job_status": os.environ.get("JOB_STATUS") or "success",
+        "job_status": job_status,
         "repo": repo,
         "branch": branch,
         "sha": sha,
@@ -413,9 +384,7 @@ def collect_context() -> tuple[dict[str, str], list[tuple[str, str]]]:
         "run_url": f"https://github.com/{repo}/actions/runs/{run_id}",
         "commit_url": f"https://github.com/{repo}/commit/{sha}",
         "timestamp_ist": now_ist,
-        "lines_added": str(lines_added),
-        "lines_removed": str(lines_removed),
-        "files_changed": str(files_changed),
+        "banner_src": banner_src,
     }
 
     stages = [
@@ -425,10 +394,15 @@ def collect_context() -> tuple[dict[str, str], list[tuple[str, str]]]:
         ("Sync Files to cPanel (rsync)", os.environ.get("STAGE_SYNC", "skipped")),
         ("Laravel Migrate & Cache Refresh", os.environ.get("STAGE_ARTISAN", "skipped")),
     ]
-    return ctx, stages
+    return ctx, stages, banner_path
 
 
-def send_smtp_email(subject: str, plain_text: str, html_body: str) -> None:
+def send_smtp_email(
+    subject: str,
+    plain_text: str,
+    html_body: str,
+    banner_path: Path | None = None,
+) -> None:
     """Deliver the multipart email over SMTP using environment credentials."""
     host = (os.environ.get("MAIL_HOST") or "smtp.gmail.com").strip()
     port_raw = (os.environ.get("MAIL_PORT") or "587").strip()
@@ -446,14 +420,23 @@ def send_smtp_email(subject: str, plain_text: str, html_body: str) -> None:
 
     port = int(port_raw)
 
-    msg = MIMEMultipart("alternative")
+    msg = MIMEMultipart("related")
     msg["Subject"] = subject
     msg["From"] = formataddr((from_name, from_address))
     msg["To"] = TO_EMAIL
     msg["Cc"] = CC_EMAIL
     msg["Date"] = formatdate(localtime=True)
-    msg.attach(MIMEText(plain_text, "plain", "utf-8"))
-    msg.attach(MIMEText(html_body, "html", "utf-8"))
+
+    alt = MIMEMultipart("alternative")
+    alt.attach(MIMEText(plain_text, "plain", "utf-8"))
+    alt.attach(MIMEText(html_body, "html", "utf-8"))
+    msg.attach(alt)
+
+    if banner_path is not None and banner_path.is_file():
+        img = MIMEImage(banner_path.read_bytes(), _subtype="gif")
+        img.add_header("Content-ID", "<deploy_banner>")
+        img.add_header("Content-Disposition", "inline", filename=banner_path.name)
+        msg.attach(img)
 
     recipients = [TO_EMAIL, CC_EMAIL]
     ssl_context = ssl.create_default_context()
@@ -482,7 +465,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    ctx, stages = collect_context()
+    ctx, stages, banner_path = collect_context(preview_mode=bool(args.preview))
     subject, plain_text, html_body = build_email_content(ctx, stages)
 
     if args.preview:
@@ -491,7 +474,7 @@ def main() -> int:
         print(f"Preview written to {args.preview} | Subject: {subject}")
         return 0
 
-    send_smtp_email(subject, plain_text, html_body)
+    send_smtp_email(subject, plain_text, html_body, banner_path=banner_path)
     return 0
 
 
