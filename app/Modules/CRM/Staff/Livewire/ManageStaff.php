@@ -472,7 +472,7 @@ class ManageStaff extends Component
         // — List view mode —
         $searchTerm = trim($this->search);
 
-        $Staff = Staff::with(['user', 'phones', 'designations'])
+        $Staff = Staff::with(['user.client', 'phones', 'designations'])
             ->where(function ($query) use ($searchTerm) {
                 $query->where('company_name', 'like', '%' . $searchTerm . '%')
                     ->orWhere('department', 'like', '%' . $searchTerm . '%')

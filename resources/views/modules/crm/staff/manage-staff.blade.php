@@ -85,6 +85,8 @@
                                 company: '{{ addslashes($staffDetails->company_name ?? '') }}',
                                 initials: '{{ $staffDetails->getInitials() }}',
                                 role: 'staff',
+                                hasClient: {{ $staffDetails->user?->client ? 'true' : 'false' }},
+                                hasStaff: true,
                                 url: '{{ route('impersonate.start', $staffDetails->user_id) }}'
                             })">
                         <img src="{{ asset('aspire-hub-staff-switch.svg') }}" class="w-4 h-4 shrink-0" alt="Switch Account" />
@@ -781,6 +783,8 @@
                                                     company: '{{ addslashes($staff->company_name ?? '') }}',
                                                     initials: '{{ $staffInitials }}',
                                                     role: 'staff',
+                                                    hasClient: {{ $staff->user?->client ? 'true' : 'false' }},
+                                                    hasStaff: true,
                                                     url: '{{ route('impersonate.start', $staff->user_id) }}'
                                                 })">
                                             <img src="{{ asset('aspire-hub-staff-switch.svg') }}" class="w-6 h-6 shrink-0 opacity-80 hover:opacity-100 transition-opacity" alt="Switch Account" />

@@ -341,12 +341,16 @@
                                 </td>
                                 @if($activeTab === 'website')
                                     <td class="px-4 py-4">
-                                        <div class="font-semibold text-slate-800 dark:text-slate-200">
-                                            {{ $doc->website->site_name }}
-                                        </div>
-                                        <div class="text-[11px] mt-0.5 text-indigo-500 hover:text-indigo-600 dark:text-indigo-400 dark:hover:text-indigo-300 font-medium underline">
-                                            <a href="{{ $doc->website->url }}" target="_blank">{{ $doc->website->url }}</a>
-                                        </div>
+                                        @if($doc->website)
+                                            <div class="font-semibold text-slate-800 dark:text-slate-200">
+                                                {{ $doc->website->site_name }}
+                                            </div>
+                                            <div class="text-[11px] mt-0.5 text-indigo-500 hover:text-indigo-600 dark:text-indigo-400 dark:hover:text-indigo-300 font-medium underline">
+                                                <a href="{{ $doc->website->url }}" target="_blank">{{ $doc->website->url }}</a>
+                                            </div>
+                                        @else
+                                            <div class="font-semibold text-slate-400 dark:text-slate-500 italic">Deleted Website</div>
+                                        @endif
                                     </td>
                                 @endif
                                 <td class="px-4 py-4">

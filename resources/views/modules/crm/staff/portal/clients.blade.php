@@ -256,9 +256,12 @@
                                 @foreach ($clientWebsites as $web)
                                     <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/10 transition-colors">
                                         <td class="px-6 py-4 font-bold text-slate-800 dark:text-white">
-                                            <a href="{{ route('staff.websites.detail', ['id' => $web->id]) }}" wire:navigate class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition-colors">
-                                                {{ $web->site_name }}
-                                            </a>
+                                            <div class="flex items-center gap-3">
+                                                <x-crm.site-favicon :url="$web->url" :name="$web->site_name" />
+                                                <a href="{{ route('staff.websites.detail', ['id' => $web->id]) }}" wire:navigate class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition-colors">
+                                                    {{ $web->site_name }}
+                                                </a>
+                                            </div>
                                         </td>
                                         <td class="px-6 py-4">
                                             <a href="{{ $web->url }}" target="_blank" class="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold">{{ $web->url }}</a>
@@ -277,44 +280,52 @@
                 </div>
 
             @elseif ($activeTab === 'integrations')
-                <!-- Website Selection Dropdown -->
-                <div class="mb-6 flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-50/50 dark:bg-slate-900/30 border border-slate-200/40 dark:border-slate-800/40 rounded-2xl">
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Manage Integrations</h3>
-                        <p class="text-xs text-slate-500">Select a specific website to manage its third-party connection credentials.</p>
-                    </div>
-                    <div class="w-full sm:w-64">
-                        <select wire:model.live="selectedWebsiteId" class="w-full text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-750 dark:text-slate-300 py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
-                            @if($clientWebsites->isEmpty())
-                                <option value="">No websites registered</option>
-                            @else
-                                @foreach($clientWebsites as $site)
-                                    <option value="{{ $site->id }}">{{ $site->site_name }} ({{ parse_url($site->url, PHP_URL_HOST) ?? $site->url }})</option>
-                                @endforeach
-                            @endif
-                        </select>
-                    </div>
-                </div>
-
-                @if(!$selectedWebsiteId)
-                    <div class="border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center bg-slate-50/20 dark:bg-slate-950/10">
-                        <svg class="w-12 h-12 text-slate-350 dark:text-slate-700 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" />
-                        </svg>
-                        <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm mb-1">No Website Selected</h4>
-                        <p class="text-xs text-slate-450 dark:text-slate-550">Please register or select a website from the list above to configure its third-party app integrations.</p>
-                    </div>
-                @else
-                    <div x-data="{ showAllIntegrations: false }">
-                        <div class="mb-4 flex justify-end" x-show="!showAllIntegrations">
-                            <button type="button" x-on:click="showAllIntegrations = true" class="flex items-center gap-2 py-2 px-4 rounded-xl font-bold text-xs bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
-                                </svg>
-                                Add New Integration
-                            </button>
+                <div x-data="{ showAllIntegrations: false }" wire:key="staff-integrations-panel-{{ $selectedWebsiteId ?? 0 }}">
+                    <!-- Website Selection & Add Integration Header -->
+                    <div class="mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 bg-slate-50/50 dark:bg-slate-900/30 border border-slate-200/40 dark:border-slate-800/40 rounded-2xl">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Manage Integrations</h3>
+                            <p class="text-xs text-slate-500">Select a specific website to manage its third-party connection credentials.</p>
                         </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fadeIn">
+                        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+                            <x-crm.website-selector
+                                :websites="$clientWebsites"
+                                :selected-id="$selectedWebsiteId"
+                                wire:key="staff-website-selector-{{ $clientDetails->id ?? 0 }}-{{ $selectedWebsiteId ?? 0 }}" />
+                            @if($selectedWebsiteId)
+                                <button type="button" x-show="!showAllIntegrations" x-on:click="showAllIntegrations = true" class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl font-bold text-xs bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors whitespace-nowrap shrink-0">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                                    </svg>
+                                    Add New Integration
+                                </button>
+                            @endif
+                        </div>
+                    </div>
+
+                    @if(!$selectedWebsiteId)
+                        <div class="border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center bg-slate-50/20 dark:bg-slate-950/10">
+                            <svg class="w-12 h-12 text-slate-350 dark:text-slate-700 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" />
+                            </svg>
+                            <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm mb-1">No Website Selected</h4>
+                            <p class="text-xs text-slate-450 dark:text-slate-550">Please register or select a website from the list above to configure its third-party app integrations.</p>
+                        </div>
+                    @else
+                        @php
+                            $hasVisibleIntegrationsByDefault = collect($clientIntegrations)->contains(function ($item) {
+                                $itemNotConfigured = in_array($item['status'], ['not_configured', 'disconnected'], true);
+                                $itemConnected = $item['status'] === 'connected';
+                                $itemTestMode = !$itemConnected && !empty($item['use_test_data']);
+
+                                return !$itemNotConfigured || $itemTestMode;
+                            });
+                        @endphp
+                        @if(!$hasVisibleIntegrationsByDefault)
+                            <x-crm.no-integrations-empty />
+                        @endif
+                        <div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fadeIn">
                             @foreach ($clientIntegrations as $integration)
                                 @php
                                     $isNotConfigured = in_array($integration['status'], ['not_configured', 'disconnected'], true);
@@ -322,7 +333,7 @@
                                 $isConnected = $integration['status'] === 'connected';
                                 $isDegraded = $integration['status'] === 'degraded';
                                 $isTestMode = !$isConnected && !empty($integration['use_test_data']);
-                                $showCardByDefault = !$isNotConfigured || !empty($integration['can_use_test_data']) || $isTestMode;
+                                $showCardByDefault = !$isNotConfigured || $isTestMode;
                                 $isInactiveAppearance = $isNotConfigured && !$isTestMode;
 
                                 $cardTheme = match($integration['id']) {
@@ -382,7 +393,7 @@
                                     ]
                                 };
                             @endphp
-                            <div x-show="showAllIntegrations || {{ json_encode($showCardByDefault) }}" x-transition.opacity.duration.300ms wire:key="integration-card-{{ $integration['id'] }}" class="relative overflow-hidden border rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:hover:shadow-none {{ $isTestMode ? 'border-indigo-300/80 dark:border-indigo-500/40 bg-gradient-to-b from-indigo-50/35 via-white to-white dark:from-indigo-950/20 dark:via-slate-900 dark:to-slate-900' : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800/80 ' . $cardTheme['hoverBorder'] . ' ' . $cardTheme['hoverShadow'] }} {{ $isInactiveAppearance ? 'opacity-70 bg-slate-50/20 dark:bg-slate-950/10' : '' }}" style="display: {{ $showCardByDefault ? 'flex' : 'none' }};">
+                            <div x-show="showAllIntegrations || {{ json_encode($showCardByDefault) }}" x-transition.opacity.duration.300ms wire:key="integration-card-{{ $selectedWebsiteId }}-{{ $integration['id'] }}" class="relative overflow-hidden border rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:hover:shadow-none {{ $isTestMode ? 'border-indigo-300/80 dark:border-indigo-500/40 bg-gradient-to-b from-indigo-50/35 via-white to-white dark:from-indigo-950/20 dark:via-slate-900 dark:to-slate-900' : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800/80 ' . $cardTheme['hoverBorder'] . ' ' . $cardTheme['hoverShadow'] }} {{ $isInactiveAppearance ? 'opacity-70 bg-slate-50/20 dark:bg-slate-950/10' : '' }}" style="display: {{ $showCardByDefault ? 'flex' : 'none' }};">
                                 @if ($isTestMode)
                                     <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400"></div>
                                 @endif
@@ -446,20 +457,9 @@
                                     </div>
                                 @if ($integration['id'] === 'ga4' && $isConnected)
                                     @if (!$integration['property_id'])
-                                        <div class="mt-4 p-3 bg-indigo-50/30 dark:bg-indigo-950/10 rounded-xl border border-indigo-100/30 dark:border-indigo-900/20 mb-4">
-                                            <span class="text-[10px] font-bold text-indigo-650 dark:text-indigo-400 block mb-1.5 uppercase tracking-wider">Select GA4 Property</span>
-                                            <div class="flex gap-2 items-center" x-data="{ hasVal: false }">
-                                                <select wire:model="selectedPropertyId" x-on:change="hasVal = $event.target.value !== ''" wire:key="property-select-{{ $integration['id'] }}" class="flex-1 min-w-0 py-2 text-[11px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 px-3 focus:outline-none focus:ring-1 focus:ring-indigo-500 shadow-sm">
-                                                    <option value="">Select Property...</option>
-                                                    @foreach ($this->getGA4Properties() as $prop)
-                                                        <option value="{{ $prop['id'] }}">{{ $prop['name'] }}</option>
-                                                    @endforeach
-                                                </select>
-                                                <button type="button" x-show="hasVal" style="display: none;" wire:click="saveGA4Property" wire:key="property-save-btn-{{ $integration['id'] }}" class="py-2 px-4 border border-transparent bg-indigo-600 hover:bg-indigo-750 text-white font-medium text-[11px] rounded-lg transition-all shrink-0 active:scale-95 shadow-sm">
-                                                    <span>Save</span>
-                                                </button>
-                                            </div>
-                                        </div>
+                                        <x-crm.ga4-property-selector
+                                            :properties="$this->getGA4Properties()"
+                                            wire:key="ga4-selector-staff-{{ $selectedWebsiteId }}" />
                                     @else
                                         <div class="mt-3 flex items-center justify-between text-xs p-2.5 bg-slate-50/50 dark:bg-slate-900/30 rounded-2xl border border-slate-200/50 dark:border-slate-850/50 mb-4">
                                             <span class="text-slate-455 dark:text-slate-550 font-medium">GA4 Property ID</span>
@@ -834,6 +834,7 @@
                     </div>
                     </div>
                 @endif
+                </div>
 
                 <!-- Credentials Upload Modal -->
                 @if ($showConfigModal)
@@ -2437,6 +2438,7 @@
                                 <tr class="border-b border-slate-200/50 dark:border-slate-800/50 bg-slate-50/50 dark:bg-slate-950/20 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                                     <th class="px-6 py-4">ID</th>
                                     <th class="px-6 py-4">Month</th>
+                                    <th class="px-6 py-4">Website</th>
                                     <th class="px-6 py-4">Score</th>
                                     <th class="px-6 py-4">Status</th>
                                     <th class="px-6 py-4">Author</th>
@@ -2451,6 +2453,23 @@
                                             <a href="{{ route('staff.maintenance.view', $report->id) }}" class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">
                                                 {{ $report->maintenance_month }}
                                             </a>
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            @if ($report->website)
+                                                <div class="flex items-center gap-2.5">
+                                                    <x-crm.site-favicon :url="$report->website->url" :name="$report->website->site_name" class="w-7 h-7 rounded-lg" />
+                                                    <div class="min-w-0">
+                                                        <a href="{{ route('staff.websites.detail', ['id' => $report->website_id]) }}" wire:navigate class="font-bold text-slate-800 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline block truncate max-w-[180px]">
+                                                            {{ $report->website->site_name }}
+                                                        </a>
+                                                        <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-[180px]">
+                                                            {{ parse_url($report->website->url, PHP_URL_HOST) ?: $report->website->url }}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            @else
+                                                <span class="text-xs text-slate-400 italic">Deleted Website</span>
+                                            @endif
                                         </td>
                                         <td class="px-6 py-4 font-bold text-slate-700 dark:text-slate-350">{{ $report->health_score }}%</td>
                                         <td class="px-6 py-4">

@@ -39,9 +39,9 @@ class ClientMaintenanceReports extends Component
 
         abort_if(!$client, 404, 'Client not found.');
 
-        // Get all completed maintenance reports for client's websites
+        // Get all completed maintenance reports for client's websites (including detached reports)
         $query = DB::table('adspv_maintenance_reports as r')
-            ->join('adspv_websites as w', 'w.id', '=', 'r.website_id')
+            ->leftJoin('adspv_websites as w', 'w.id', '=', 'r.website_id')
             ->where('r.client_id', $client->id)
             ->where('r.status', 'completed');
 
@@ -58,11 +58,13 @@ class ClientMaintenanceReports extends Component
             $report->issues_fixed = $report->issues_found; 
             $report->backups_count = $report->backup_completed ? 30 : 0;
             
-            $report->has_previous = DB::table('adspv_maintenance_reports')
-                ->where('website_id', $report->website_id)
-                ->where('maintenance_date', '<', $report->maintenance_date)
-                ->where('status', 'completed')
-                ->exists();
+            $report->has_previous = $report->website_id
+                ? DB::table('adspv_maintenance_reports')
+                    ->where('website_id', $report->website_id)
+                    ->where('maintenance_date', '<', $report->maintenance_date)
+                    ->where('status', 'completed')
+                    ->exists()
+                : false;
                 
             return $report;
         });
@@ -123,7 +125,7 @@ class ClientMaintenanceReports extends Component
     public function compare($reportId)
     {
         $current = DB::table('adspv_maintenance_reports as r')
-            ->join('adspv_websites as w', 'w.id', '=', 'r.website_id')
+            ->leftJoin('adspv_websites as w', 'w.id', '=', 'r.website_id')
             ->where('r.id', $reportId)
             ->select('r.*', 'w.site_name')
             ->first();
@@ -134,14 +136,16 @@ class ClientMaintenanceReports extends Component
             $current->issues_fixed = $current->issues_found;
             $current->backups_count = $current->backup_completed ? 30 : 0;
 
-            $previous = DB::table('adspv_maintenance_reports as r')
-                ->join('adspv_websites as w', 'w.id', '=', 'r.website_id')
-                ->where('r.website_id', $current->website_id)
-                ->where('r.maintenance_date', '<', $current->maintenance_date)
-                ->where('r.status', 'completed')
-                ->select('r.*', 'w.site_name')
-                ->orderByDesc('r.maintenance_date')
-                ->first();
+            $previous = $current->website_id
+                ? DB::table('adspv_maintenance_reports as r')
+                    ->leftJoin('adspv_websites as w', 'w.id', '=', 'r.website_id')
+                    ->where('r.website_id', $current->website_id)
+                    ->where('r.maintenance_date', '<', $current->maintenance_date)
+                    ->where('r.status', 'completed')
+                    ->select('r.*', 'w.site_name')
+                    ->orderByDesc('r.maintenance_date')
+                    ->first()
+                : null;
 
             if ($previous) {
                 $previous->updates_count = DB::table('adspv_maintenance_report_plugins')->where('report_id', $previous->id)->count();

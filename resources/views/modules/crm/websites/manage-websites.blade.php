@@ -638,11 +638,16 @@
 
                                 {{-- Website Name + URL --}}
                                 <td class="px-4 py-4">
-                                    <a href="{{ route('admin.websites.detail', ['id' => $website->id]) }}" wire:navigate class="font-bold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition text-left block">{{ $website->site_name }}</a>
-                                    <a href="{{ $website->url }}" target="_blank"
-                                       class="text-xs text-indigo-500 hover:text-indigo-700 dark:text-indigo-400 font-medium truncate max-w-[200px] block">
-                                        {{ $website->url }}
-                                    </a>
+                                    <div class="flex items-center gap-3">
+                                        <x-crm.site-favicon :url="$website->url" :name="$website->site_name" />
+                                        <div class="min-w-0">
+                                            <a href="{{ route('admin.websites.detail', ['id' => $website->id]) }}" wire:navigate class="font-bold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition text-left block truncate">{{ $website->site_name }}</a>
+                                            <a href="{{ $website->url }}" target="_blank"
+                                               class="text-xs text-indigo-500 hover:text-indigo-700 dark:text-indigo-400 font-medium truncate max-w-[200px] block">
+                                                {{ $website->url }}
+                                            </a>
+                                        </div>
+                                    </div>
                                 </td>
 
                                 {{-- Client --}}

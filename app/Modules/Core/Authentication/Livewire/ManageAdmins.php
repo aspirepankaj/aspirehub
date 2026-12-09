@@ -258,7 +258,7 @@ class ManageAdmins extends Component
     {
         $searchTerm = trim($this->search);
 
-        $admins = Admin::with(['user', 'role'])
+        $admins = Admin::with(['user.client', 'user.staff', 'role'])
             ->whereHas('user', function ($query) use ($searchTerm) {
                 $query->where('name', 'like', '%' . $searchTerm . '%')
                     ->orWhere('email', 'like', '%' . $searchTerm . '%');

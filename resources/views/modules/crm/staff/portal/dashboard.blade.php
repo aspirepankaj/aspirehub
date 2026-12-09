@@ -86,9 +86,13 @@
                                                 </a>
                                             </div>
                                             <div class="text-[10px] mt-0.5">
-                                                <a href="{{ route('staff.websites.detail', ['id' => $rep->website_id]) }}" class="text-slate-400 hover:text-indigo-650 dark:hover:text-indigo-450 transition">
-                                                    {{ $rep->website->site_name }}
-                                                </a>
+                                                @if($rep->website)
+                                                    <a href="{{ route('staff.websites.detail', ['id' => $rep->website_id]) }}" class="text-slate-400 hover:text-indigo-650 dark:hover:text-indigo-450 transition">
+                                                        {{ $rep->website->site_name }}
+                                                    </a>
+                                                @else
+                                                    <span class="text-slate-400 italic">Deleted Website</span>
+                                                @endif
                                             </div>
                                         </td>
                                         <td class="px-6 py-4 text-slate-600 dark:text-slate-400">{{ $rep->maintenance_month }}</td>

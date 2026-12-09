@@ -447,7 +447,7 @@
             </td>
             <td width="33%">
                 <div class="meta-label">Website</div>
-                <div class="meta-value" style="color: #135266;">{{ rtrim(str_replace(['http://', 'https://'], '', $report->website->url), '/') }}</div>
+                <div class="meta-value" style="color: #135266;">{{ $report->website?->url ? rtrim(str_replace(['http://', 'https://'], '', $report->website->url), '/') : 'Deleted Website' }}</div>
             </td>
             <td width="33%">
                 <div class="meta-label">Month Period</div>

@@ -51,6 +51,19 @@
                 }
 
                 $status = $website->maintenance_status ?: 'Operational';
+
+                $previewUrl = trim((string) ($website->url ?? ''));
+                if ($previewUrl !== '' && !preg_match('#^https?://#i', $previewUrl)) {
+                    $previewUrl = 'https://' . $previewUrl;
+                }
+                $hasCustomImage = !empty($website->image);
+                $fallbackImage = asset('default-website.svg');
+                $mshotBaseUrl = (!$hasCustomImage && $previewUrl !== '')
+                    ? 'https://s.wordpress.com/mshots/v1/' . rawurlencode($previewUrl) . '?w=800&h=600'
+                    : null;
+                $directImageSrc = $hasCustomImage
+                    ? asset('storage/' . $website->image)
+                    : $fallbackImage;
             @endphp
 
             <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
@@ -58,10 +71,76 @@
                 {{-- Image --}}
                 <div class="relative h-48 sm:h-64 overflow-hidden bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center">
 
-                    <img
-                        src="{{ $website->image ? asset('storage/' . $website->image) : asset('default-website.svg') }}"
-                        alt="{{ $website->site_name }}"
-                        class="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105">
+                    @if($mshotBaseUrl)
+                        <div
+                            x-data="{
+                                baseUrl: @js($mshotBaseUrl),
+                                fallbackUrl: @js($fallbackImage),
+                                src: @js($mshotBaseUrl),
+                                ready: false,
+                                attempts: 0,
+                                maxAttempts: 6,
+                                timer: null,
+                                destroy() {
+                                    if (this.timer) clearTimeout(this.timer);
+                                },
+                                handleLoad(el) {
+                                    // WordPress mShots returns a 400x300 'Generating Preview...' GIF on first uncached hit.
+                                    if (el.naturalWidth === 400 && el.naturalHeight === 300) {
+                                        if (this.attempts < this.maxAttempts) {
+                                            this.attempts++;
+                                            this.timer = setTimeout(() => {
+                                                this.src = this.baseUrl + '&_r=' + Date.now();
+                                            }, 2500);
+                                        } else {
+                                            this.src = this.fallbackUrl;
+                                            this.ready = true;
+                                        }
+                                        return;
+                                    }
+                                    this.ready = true;
+                                },
+                                handleError() {
+                                    if (this.src !== this.fallbackUrl) {
+                                        this.src = this.fallbackUrl;
+                                    }
+                                    this.ready = true;
+                                }
+                            }"
+                            class="absolute inset-0"
+                        >
+                            {{-- Clean shimmer placeholder while mShots generates the screenshot --}}
+                            <div
+                                x-show="!ready"
+                                class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 via-slate-50 to-slate-200 dark:from-slate-800 dark:via-slate-800/80 dark:to-slate-900 animate-pulse"
+                            >
+                                <svg class="h-7 w-7 text-slate-400 dark:text-slate-500 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                                </svg>
+                                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Loading preview...</span>
+                            </div>
+
+                            <img
+                                :src="src"
+                                alt="{{ $website->site_name }}"
+                                loading="lazy"
+                                decoding="async"
+                                referrerpolicy="no-referrer"
+                                x-on:load="handleLoad($el)"
+                                x-on:error="handleError()"
+                                :class="ready ? 'opacity-100' : 'opacity-0'"
+                                class="absolute inset-0 h-full w-full object-cover object-top transition-all duration-500 group-hover:scale-105">
+                        </div>
+                    @else
+                        <img
+                            src="{{ $directImageSrc }}"
+                            alt="{{ $website->site_name }}"
+                            loading="lazy"
+                            decoding="async"
+                            onerror="this.onerror=null; this.src='{{ $fallbackImage }}';"
+                            class="absolute inset-0 h-full w-full object-cover object-top transition duration-500 group-hover:scale-105">
+                    @endif
 
                     <span class="absolute left-3 top-3 sm:left-4 sm:top-4 z-20 rounded-lg bg-emerald-100/95 dark:bg-emerald-950/90 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-emerald-700 dark:text-emerald-300 backdrop-blur">
 

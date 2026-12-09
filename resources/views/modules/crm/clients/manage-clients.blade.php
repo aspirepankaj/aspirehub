@@ -115,6 +115,8 @@
                                 company: '{{ addslashes($clientDetails->company_name ?? '') }}',
                                 initials: '{{ $clientDetails->getInitials() }}',
                                 role: 'client',
+                                hasClient: true,
+                                hasStaff: {{ $clientDetails->user?->staff ? 'true' : 'false' }},
                                 url: '{{ route('impersonate.start', $clientDetails->user_id) }}'
                             })">
                         <img src="{{ asset('aspire-hub-staff-switch.svg') }}" class="w-4 h-4 shrink-0" alt="Switch Account" />
@@ -739,19 +741,26 @@
                                 <th class="px-6 py-4">SSL</th>
                                 <th class="px-6 py-4">Health</th>
                                 <th class="px-6 py-4">Status</th>
+                                <th class="px-6 py-4 text-right">Action</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
                             @foreach ($clientWebsites as $site)
                                 <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/10 transition-colors">
                                     <td class="px-6 py-4">
-                                        <div class="font-bold text-slate-900 dark:text-white">
-                                            <a href="{{ route('admin.websites.detail', ['id' => $site->id]) }}" wire:navigate class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">
-                                                {{ $site->site_name }}
-                                            </a>
-                                        </div>
-                                        <div class="text-xs text-slate-400 dark:text-slate-500 font-medium">
-                                            {{ parse_url($site->url, PHP_URL_HOST) ?: $site->url }}
+                                        <div class="flex items-center gap-3">
+                                            <x-crm.site-favicon :url="$site->url" :name="$site->site_name" />
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-2">
+                                                    <a href="{{ route('admin.websites.detail', ['id' => $site->id]) }}" wire:navigate class="font-bold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">
+                                                        {{ $site->site_name }}
+                                                    </a>
+                                                    <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400">ADSWS-{{ $site->id }}</span>
+                                                </div>
+                                                <div class="text-xs text-slate-400 dark:text-slate-500 font-medium">
+                                                    {{ parse_url($site->url, PHP_URL_HOST) ?: $site->url }}
+                                                </div>
+                                            </div>
                                         </div>
                                     </td>
                                     <td class="px-6 py-4 text-slate-600 dark:text-slate-300 font-semibold">{{ $site->hosting_provider ?: '—' }}</td>
@@ -763,6 +772,17 @@
                                     </td>
                                     <td class="px-6 py-4">
                                         <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">Online</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-right">
+                                        <button type="button"
+                                                @click="$dispatch('open-website-delete-modal', { id: {{ $site->id }} })"
+                                                title="Permanently Delete Website"
+                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white dark:hover:bg-rose-600 dark:hover:text-white text-xs font-bold transition-all duration-150 active:scale-95">
+                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                            <span>Delete</span>
+                                        </button>
                                     </td>
                                 </tr>
                             @endforeach
@@ -781,6 +801,7 @@
                             <tr class="border-b border-slate-200/50 dark:border-slate-800/50 bg-slate-50/50 dark:bg-slate-950/20 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                                 <th class="px-6 py-4">ID</th>
                                 <th class="px-6 py-4">Month</th>
+                                <th class="px-6 py-4">Website</th>
                                 <th class="px-6 py-4">Score</th>
                                 <th class="px-6 py-4">Status</th>
                                 <th class="px-6 py-4">Author</th>
@@ -795,6 +816,23 @@
                                         <a href="{{ route('admin.maintenance.view', $report->id) }}" class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">
                                             {{ $report->maintenance_month }}
                                         </a>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        @if ($report->website)
+                                            <div class="flex items-center gap-2.5">
+                                                <x-crm.site-favicon :url="$report->website->url" :name="$report->website->site_name" class="w-7 h-7 rounded-lg" />
+                                                <div class="min-w-0">
+                                                    <a href="{{ route('admin.websites.detail', ['id' => $report->website_id]) }}" wire:navigate class="font-bold text-slate-800 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline block truncate max-w-[180px]">
+                                                        {{ $report->website->site_name }}
+                                                    </a>
+                                                    <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-[180px]">
+                                                        {{ parse_url($report->website->url, PHP_URL_HOST) ?: $report->website->url }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        @else
+                                            <span class="text-xs text-slate-400 italic">Deleted Website</span>
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4 font-bold text-slate-700 dark:text-slate-350">{{ $report->health_score }}%</td>
                                     <td class="px-6 py-4">
@@ -1000,44 +1038,52 @@
             </div>
 
         @elseif ($activeTab === 'integrations')
-            <!-- Website Selection Dropdown -->
-            <div class="mb-6 flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-50/50 dark:bg-slate-900/30 border border-slate-200/40 dark:border-slate-800/40 rounded-2xl">
-                <div>
-                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Manage Integrations</h3>
-                    <p class="text-xs text-slate-500">Select a specific website to manage its third-party connection credentials.</p>
-                </div>
-                <div class="w-full sm:w-64">
-                    <select wire:model.live="selectedWebsiteId" class="w-full text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-750 dark:text-slate-300 py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
-                        @if($clientWebsites->isEmpty())
-                            <option value="">No websites registered</option>
-                        @else
-                            @foreach($clientWebsites as $site)
-                                <option value="{{ $site->id }}">{{ $site->site_name }} ({{ parse_url($site->url, PHP_URL_HOST) ?? $site->url }})</option>
-                            @endforeach
-                        @endif
-                    </select>
-                </div>
-            </div>
-
-            @if(!$selectedWebsiteId)
-                <div class="border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center bg-slate-50/20 dark:bg-slate-950/10">
-                    <svg class="w-12 h-12 text-slate-350 dark:text-slate-700 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" />
-                    </svg>
-                    <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm mb-1">No Website Selected</h4>
-                    <p class="text-xs text-slate-450 dark:text-slate-550">Please register or select a website from the list above to configure its third-party app integrations.</p>
-                </div>
-            @else
-                <div x-data="{ showAllIntegrations: false }">
-                    <div class="mb-4 flex justify-end" x-show="!showAllIntegrations">
-                        <button type="button" x-on:click="showAllIntegrations = true" class="flex items-center gap-2 py-2 px-4 rounded-xl font-bold text-xs bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
-                            </svg>
-                            Add New Integration
-                        </button>
+            <div x-data="{ showAllIntegrations: false }" wire:key="admin-integrations-panel-{{ $selectedWebsiteId ?? 0 }}">
+                <!-- Website Selection & Add Integration Header -->
+                <div class="mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 bg-slate-50/50 dark:bg-slate-900/30 border border-slate-200/40 dark:border-slate-800/40 rounded-2xl">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Manage Integrations</h3>
+                        <p class="text-xs text-slate-500">Select a specific website to manage its third-party connection credentials.</p>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fadeIn">
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+                        <x-crm.website-selector
+                            :websites="$clientWebsites"
+                            :selected-id="$selectedWebsiteId"
+                            wire:key="admin-website-selector-{{ $clientDetails->id ?? 0 }}-{{ $selectedWebsiteId ?? 0 }}" />
+                        @if($selectedWebsiteId)
+                            <button type="button" x-show="!showAllIntegrations" x-on:click="showAllIntegrations = true" class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl font-bold text-xs bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors whitespace-nowrap shrink-0">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                                Add New Integration
+                            </button>
+                        @endif
+                    </div>
+                </div>
+
+                @if(!$selectedWebsiteId)
+                    <div class="border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center bg-slate-50/20 dark:bg-slate-950/10">
+                        <svg class="w-12 h-12 text-slate-350 dark:text-slate-700 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" />
+                        </svg>
+                        <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm mb-1">No Website Selected</h4>
+                        <p class="text-xs text-slate-450 dark:text-slate-550">Please register or select a website from the list above to configure its third-party app integrations.</p>
+                    </div>
+                @else
+                    @php
+                        $hasVisibleIntegrationsByDefault = collect($clientIntegrations)->contains(function ($item) {
+                            $itemNotConfigured = in_array($item['status'], ['not_configured', 'disconnected'], true);
+                            $itemConnected = $item['status'] === 'connected';
+                            $itemTestMode = !$itemConnected && !empty($item['use_test_data']);
+
+                            return !$itemNotConfigured || $itemTestMode;
+                        });
+                    @endphp
+                    @if(!$hasVisibleIntegrationsByDefault)
+                        <x-crm.no-integrations-empty />
+                    @endif
+                    <div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fadeIn">
                         @foreach ($clientIntegrations as $integration)
                             @php
                                 $isNotConfigured = in_array($integration['status'], ['not_configured', 'disconnected'], true);
@@ -1045,7 +1091,7 @@
                                 $isConnected = $integration['status'] === 'connected';
                                 $isDegraded = $integration['status'] === 'degraded';
                                 $isTestMode = !$isConnected && !empty($integration['use_test_data']);
-                                $showCardByDefault = !$isNotConfigured || !empty($integration['can_use_test_data']) || $isTestMode;
+                                $showCardByDefault = !$isNotConfigured || $isTestMode;
                                 $isInactiveAppearance = $isNotConfigured && !$isTestMode;
 
                             $cardTheme = match($integration['id']) {
@@ -1099,7 +1145,7 @@
                                 ]
                             };
                         @endphp
-                        <div x-show="showAllIntegrations || {{ json_encode($showCardByDefault) }}" x-transition.opacity.duration.300ms wire:key="integration-card-{{ $integration['id'] }}" class="relative overflow-hidden border rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:hover:shadow-none {{ $isTestMode ? 'border-indigo-300/80 dark:border-indigo-500/40 bg-gradient-to-b from-indigo-50/35 via-white to-white dark:from-indigo-950/20 dark:via-slate-900 dark:to-slate-900' : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800/80 ' . $cardTheme['hoverBorder'] . ' ' . $cardTheme['hoverShadow'] }} {{ $isInactiveAppearance ? 'opacity-70 bg-slate-50/20 dark:bg-slate-950/10' : '' }}" style="display: {{ $showCardByDefault ? 'flex' : 'none' }};">
+                        <div x-show="showAllIntegrations || {{ json_encode($showCardByDefault) }}" x-transition.opacity.duration.300ms wire:key="integration-card-{{ $selectedWebsiteId }}-{{ $integration['id'] }}" class="relative overflow-hidden border rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:hover:shadow-none {{ $isTestMode ? 'border-indigo-300/80 dark:border-indigo-500/40 bg-gradient-to-b from-indigo-50/35 via-white to-white dark:from-indigo-950/20 dark:via-slate-900 dark:to-slate-900' : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800/80 ' . $cardTheme['hoverBorder'] . ' ' . $cardTheme['hoverShadow'] }} {{ $isInactiveAppearance ? 'opacity-70 bg-slate-50/20 dark:bg-slate-950/10' : '' }}" style="display: {{ $showCardByDefault ? 'flex' : 'none' }};">
                             @if ($isTestMode)
                                 <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400"></div>
                             @endif
@@ -1163,20 +1209,9 @@
                                 </div>
                             @if ($integration['id'] === 'ga4' && $isConnected)
                                 @if (!$integration['property_id'])
-                                    <div class="mt-4 p-3 bg-indigo-50/30 dark:bg-indigo-950/10 rounded-xl border border-indigo-100/30 dark:border-indigo-900/20 mb-4">
-                                        <span class="text-[10px] font-bold text-indigo-650 dark:text-indigo-400 block mb-1.5 uppercase tracking-wider">Select GA4 Property</span>
-                                        <div class="flex gap-2 items-center" x-data="{ hasVal: false }">
-                                            <select wire:model="selectedPropertyId" x-on:change="hasVal = $event.target.value !== ''" wire:key="property-select-{{ $integration['id'] }}" class="flex-1 min-w-0 py-2 text-[11px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 px-3 focus:outline-none focus:ring-1 focus:ring-indigo-500 shadow-sm">
-                                                <option value="">Select Property...</option>
-                                                @foreach ($this->getGA4Properties() as $prop)
-                                                    <option value="{{ $prop['id'] }}">{{ $prop['name'] }}</option>
-                                                @endforeach
-                                            </select>
-                                            <button type="button" x-show="hasVal" style="display: none;" wire:click="saveGA4Property" class="py-2 px-4 border border-transparent bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-[11px] rounded-lg transition-all shrink-0 active:scale-95 shadow-sm">
-                                                <span>Save</span>
-                                            </button>
-                                        </div>
-                                    </div>
+                                    <x-crm.ga4-property-selector
+                                        :properties="$this->getGA4Properties()"
+                                        wire:key="ga4-selector-admin-{{ $selectedWebsiteId }}" />
                                 @else
                                     <div class="mt-3 flex items-center justify-between text-xs p-2.5 bg-slate-50/50 dark:bg-slate-900/30 rounded-2xl border border-slate-200/50 dark:border-slate-850/50 mb-4">
                                         <span class="text-slate-455 dark:text-slate-550 font-medium">GA4 Property ID</span>
@@ -1550,6 +1585,7 @@
                 </div>
                 </div>
             @endif
+            </div>
 
             <!-- Credentials Upload Modal -->
             @if ($showConfigModal)
@@ -3460,7 +3496,6 @@
                                 </th>
                                 <th class="px-3 py-3.5">Client Details</th>
                                 <th class="px-3 py-3.5">Company Name</th>
-                                <th class="px-3 py-3.5">Assigned Staff</th>
                                 <th class="px-3 py-3.5">Plans</th>
                                 <th class="px-3 py-3.5 text-center cursor-pointer select-none" wire:click="sortBy('websites_count')">
                                     <div class="inline-flex items-center gap-1 justify-center">
@@ -3515,44 +3550,6 @@
                                         <div class="truncate max-w-[150px] sm:max-w-none">
                                             {{ $client->company_name ?: '—' }}
                                         </div>
-                                    </td>
-                                    <td class="px-3 py-3.5">
-                                        @if($client->assignedStaff->isNotEmpty())
-                                            <div class="flex items-center -space-x-1.5 overflow-hidden">
-                                                @foreach($client->assignedStaff->take(3) as $staff)
-                                                    @php
-                                                        $sImg = $staff->profile_image;
-                                                        $sImgUrl = $sImg ? (Str::startsWith($sImg, 'http') ? $sImg : asset('storage/' . $sImg)) : null;
-                                                        $sRole = $staff->designations->pluck('name')->implode(', ') ?: 'Staff';
-                                                    @endphp
-                                                    @if($sImgUrl)
-                                                        <img class="inline-block h-6 w-6 rounded-full ring-2 ring-white dark:ring-slate-900 object-cover"
-                                                             src="{{ $sImgUrl }}"
-                                                             alt="{{ $staff->user->name ?? 'Staff' }}"
-                                                             title="{{ $staff->user->name ?? 'Staff' }} ({{ $sRole }})"
-                                                             onerror="this.outerHTML=`<div class='inline-flex items-center justify-center h-6 w-6 rounded-full ring-2 ring-white dark:ring-slate-900 bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-bold text-[9px]'>{{ $staff->getInitials() }}</div>`" />
-                                                    @else
-                                                        <div class="inline-flex items-center justify-center h-6 w-6 rounded-full ring-2 ring-white dark:ring-slate-900 bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-bold text-[9px]"
-                                                             title="{{ $staff->user->name ?? 'Staff' }} ({{ $sRole }})">
-                                                            {{ $staff->getInitials() }}
-                                                        </div>
-                                                    @endif
-                                                @endforeach
-                                                @if($client->assignedStaff->count() > 3)
-                                                    <span class="inline-flex items-center justify-center h-6 w-6 rounded-full ring-2 ring-white dark:ring-slate-900 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-[9px]"
-                                                          title="{{ $client->assignedStaff->pluck('user.name')->implode(', ') }}">
-                                                        +{{ $client->assignedStaff->count() - 3 }}
-                                                    </span>
-                                                @endif
-                                            </div>
-                                            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate max-w-[130px] mt-0.5" title="{{ $client->assignedStaff->pluck('user.name')->implode(', ') }}">
-                                                {{ $client->assignedStaff->pluck('user.name')->implode(', ') }}
-                                            </div>
-                                        @else
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
-                                                Unassigned
-                                            </span>
-                                        @endif
                                     </td>
                                     <td class="px-3 py-3.5">
                                         @if($client->plans->isNotEmpty())
@@ -3622,41 +3619,8 @@
                                             'assigned_staff_id' => $client->assignedStaff->first()?->id,
                                             'assigned_staff_ids' => $client->assignedStaff->pluck('id')->toArray(),
                                         ];
-
-                                        $clickUpFolderIds = $client->clickUpFolders->pluck('id')->map(fn($id) => (string)$id)->toArray();
-                                    @endphp
-                                    @php
-                                        $clientMappingData = [
-                                            'id' => $client->id,
-                                            'name' => $client->user->name ?? 'Client',
-                                            'email' => $client->user->email ?? '',
-                                            'company_name' => $client->company_name ?? '',
-                                            'initials' => $client->getInitials(),
-                                        ];
                                     @endphp
                                     <div class="inline-flex items-center justify-center gap-1.5 shrink-0">
-                                        @if(!empty($clickUpFolderIds))
-                                            <button type="button"
-                                                    wire:click="disconnectClickUpMapping({{ $client->id }})"
-                                                    wire:confirm="Are you sure you want to disconnect ClickUp from {{ $client->company_name ?: ($client->user->name ?? 'this client') }}?"
-                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-800/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 shadow-sm transition-all duration-150 active:scale-95 shrink-0"
-                                                    title="Disconnect ClickUp from {{ $client->user->name ?? 'Client' }}">
-                                                <span class="hidden 2xl:inline">Disconnect</span>
-                                                <img src="{{ asset('aspire-hub-clickup-logo.svg') }}" alt="ClickUp Logo" class="h-4 w-auto shrink-0 dark:brightness-200" />
-                                            </button>
-                                        @else
-                                            <button type="button" 
-                                                    @click="
-                                                        $dispatch('open-clickup-modal', { client: {{ Js::from($clientMappingData) }}, folderIds: {{ Js::from($clickUpFolderIds) }} });
-                                                        $dispatch('open-modal', { name: 'clickup-client-mapping-modal' });
-                                                    "
-                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-sm transition-all duration-150 active:scale-95 shrink-0"
-                                                    title="Map ClickUp Folders to this Client">
-                                                    <span class="hidden 2xl:inline">Map With</span>
-                                                <img src="{{ asset('aspire-hub-clickup-logo.svg') }}" alt="ClickUp Logo" class="h-4 w-auto shrink-0 dark:brightness-200" />
-                                            </button>
-                                        @endif
-
                                         @if($client->user_id)
                                             @php
                                                 $clientInitials = $client->getInitials();
@@ -3670,6 +3634,8 @@
                                                         company: '{{ addslashes($client->company_name ?? '') }}',
                                                         initials: '{{ $clientInitials }}',
                                                         role: 'client',
+                                                        hasClient: true,
+                                                        hasStaff: {{ $client->user?->staff ? 'true' : 'false' }},
                                                         url: '{{ route('impersonate.start', $client->user_id) }}'
                                                     })">
                                                 <img src="{{ asset('aspire-hub-staff-switch.svg') }}" class="w-6 h-6 shrink-0 opacity-80 hover:opacity-100 transition-opacity" alt="Switch Account" />
@@ -4732,4 +4698,545 @@
             </div>
         </div>
     </x-admin.modal>
+
+    <!-- Permanent Website Deletion Multi-Step Modal (Pure Alpine client-side wizard; single Livewire request only on final submit) -->
+    @if ($selectedClientDetailId && $activeTab === 'websites')
+        <div wire:key="website-delete-modal-{{ $selectedClientDetailId }}"
+             x-data="{
+                 summaries: {{ Js::from($websiteDeleteSummaries ?? []) }},
+                 open: false,
+                 step: 1,
+                 submitting: false,
+                 errorMessage: '',
+                 site: null,
+                 options: {
+                     deleteMaintenanceReports: false,
+                     deleteSupportTickets: false,
+                     deleteDocuments: false,
+                     deleteClickUpFolders: false,
+                 },
+                 acknowledge: false,
+                 keyword: '',
+                 siteCode: '',
+                 openModal(id) {
+                     const payload = this.summaries[id] ?? null;
+                     if (!payload) return;
+                     this.site = payload;
+                     this.step = 1;
+                     this.submitting = false;
+                     this.errorMessage = '';
+                     this.options = {
+                         deleteMaintenanceReports: false,
+                         deleteSupportTickets: false,
+                         deleteDocuments: false,
+                         deleteClickUpFolders: false,
+                     };
+                     this.acknowledge = false;
+                     this.keyword = '';
+                     this.siteCode = '';
+                     this.open = true;
+                 },
+                 closeModal() {
+                     if (this.submitting) return;
+                     this.open = false;
+                     this.errorMessage = '';
+                 },
+                 get expectedCode() {
+                     return this.site ? this.site.code : '';
+                 },
+                 get canSubmit() {
+                     return !this.submitting
+                         && this.acknowledge
+                         && this.keyword.trim() === 'DELETE'
+                         && this.siteCode.trim() === this.expectedCode;
+                 },
+                 blockBeforeInput(e) {
+                     if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop') {
+                         e.preventDefault();
+                     }
+                 },
+                 blockPasteShortcut(e) {
+                     if (((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === 'v') || (e.shiftKey && e.key === 'Insert')) {
+                         e.preventDefault();
+                     }
+                 },
+                 async submitDelete() {
+                     if (!this.canSubmit || !this.site) return;
+                     this.submitting = true;
+                     this.errorMessage = '';
+                     try {
+                         const res = await this.$wire.confirmDeleteWebsite(
+                             this.site.id,
+                             this.options,
+                             this.acknowledge,
+                             this.keyword,
+                             this.siteCode
+                         );
+                         if (res && res.ok) {
+                             this.open = false;
+                         } else if (res && res.error) {
+                             this.errorMessage = res.error;
+                         }
+                     } catch (err) {
+                         this.errorMessage = 'Failed to delete website. Please try again.';
+                     } finally {
+                         this.submitting = false;
+                     }
+                 }
+             }"
+             x-show="open"
+             x-on:open-website-delete-modal.window="openModal($event.detail.id)"
+             x-on:close-website-delete-modal.window="open = false; submitting = false;"
+             x-on:keydown.escape.window="if (open) closeModal()"
+             style="display: none;"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+
+            <!-- Backdrop -->
+            <div class="fixed inset-0 bg-[#0f172a]/80 backdrop-blur-[6px]" @click="closeModal()"></div>
+
+            <!-- Dialog -->
+            <div x-show="site !== null" class="relative w-full max-w-2xl max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] z-10 border border-gray-400 dark:border-slate-800/90 overflow-hidden">
+
+                <!-- Brand Header (Matching Admin Modals) -->
+                <div class="flex items-center justify-between px-6 pt-5 pb-4 border-b border-gray-400 dark:border-slate-800/60 shrink-0 text-white" style="background: linear-gradient(90deg, #105166 0%, #529daa 100%);">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-1.5 h-6 rounded bg-white shrink-0"></div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="text-base sm:text-lg font-medium tracking-tight text-white">Permanent Site Deletion</h3>
+                                <span class="px-2 py-0.5 rounded-md bg-white/20 text-[11px] font-extrabold tracking-wide text-white" x-text="expectedCode"></span>
+                            </div>
+                            <p class="text-xs text-teal-50/90 truncate">
+                                <span x-text="site?.site_name"></span>
+                                <template x-if="site?.url">
+                                    <span> &bull; <span x-text="site.url"></span></span>
+                                </template>
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button" @click="closeModal()" class="p-1.5 text-white hover:text-slate-600 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Step Indicator -->
+                <div class="px-6 py-3 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-[11px] font-bold">
+                    <div class="flex items-center gap-2" :class="step >= 1 ? 'text-[#105166] dark:text-[#529daa]' : 'text-slate-400'">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center" :class="step === 1 ? 'bg-[#105166] text-white' : 'bg-emerald-600 text-white'">1</span>
+                        <span>Relations &amp; Checkboxes</span>
+                    </div>
+                    <div class="h-px flex-1 mx-3 bg-slate-200 dark:bg-slate-800"></div>
+                    <div class="flex items-center gap-2" :class="step >= 2 ? 'text-[#105166] dark:text-[#529daa]' : 'text-slate-400'">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center" :class="step === 2 ? 'bg-[#105166] text-white' : (step > 2 ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-500')">2</span>
+                        <span>Confirm #1 (Impact)</span>
+                    </div>
+                    <div class="h-px flex-1 mx-3 bg-slate-200 dark:bg-slate-800"></div>
+                    <div class="flex items-center gap-2" :class="step === 3 ? 'text-[#105166] dark:text-[#529daa]' : 'text-slate-400'">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center" :class="step === 3 ? 'bg-[#105166] text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'">3</span>
+                        <span>Confirm #2 (Type ID)</span>
+                    </div>
+                </div>
+
+                <!-- Scrollable Body -->
+                <div class="p-6 overflow-y-auto flex-1 space-y-5">
+
+                    <!-- Step 1: Full Relation Inspection & Checkboxes -->
+                    <div x-show="step === 1" class="space-y-5">
+                        <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+                            <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <div>
+                                <span class="font-bold">Full Relation Inspection:</span> Everything linked to <strong x-text="site?.site_name"></strong> (<code class="font-mono font-bold" x-text="expectedCode"></code>). Check any optional records to permanently delete along with the site; unchecked items stay preserved and detached.
+                            </div>
+                        </div>
+
+                        <!-- Integrations -->
+                        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-4">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">Connected Integrations</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                                          :class="(site?.integrations?.count ?? 0) > 0 ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
+                                          x-text="site?.integrations?.count ?? 0"></span>
+                                </div>
+                                <span x-show="(site?.integrations?.count ?? 0) > 0" class="text-[11px] font-bold text-rose-600 dark:text-rose-400">Removed with site (required)</span>
+                            </div>
+
+                            <p x-show="(site?.integrations?.count ?? 0) === 0" class="text-xs text-slate-400">No integrations configured for this website.</p>
+                            <div x-show="(site?.integrations?.count ?? 0) > 0" class="flex flex-wrap gap-2 mt-2">
+                                <template x-for="item in (site?.integrations?.items ?? [])" :key="item.id">
+                                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-xs">
+                                        <span class="w-2 h-2 rounded-full" :class="item.status === 'connected' ? 'bg-emerald-500' : (item.use_test_data ? 'bg-amber-500' : 'bg-slate-400')"></span>
+                                        <span class="font-bold text-slate-800 dark:text-slate-200" x-text="item.label"></span>
+                                        <span x-show="item.use_test_data && item.status !== 'connected'" class="text-[10px] font-semibold text-amber-600 dark:text-amber-400">(Sandbox)</span>
+                                        <span x-show="!(item.use_test_data && item.status !== 'connected') && item.identifier" class="text-[10px] font-mono text-slate-500" x-text="item.identifier"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Selectable Relations -->
+                        <div class="space-y-3">
+                            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                Choose Relations to Remove Alongside Site
+                            </div>
+
+                            <!-- Maintenance Reports -->
+                            <label class="block rounded-xl border p-4 transition"
+                                   :class="[options.deleteMaintenanceReports ? 'border-rose-400 bg-rose-50/40 dark:bg-rose-950/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50', (site?.maintenance_reports?.count ?? 0) > 0 ? 'cursor-pointer' : 'opacity-75']">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="flex items-start gap-3">
+                                        <input type="checkbox"
+                                               x-model="options.deleteMaintenanceReports"
+                                               :disabled="(site?.maintenance_reports?.count ?? 0) === 0"
+                                               class="mt-0.5 w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500/30">
+                                        <div>
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100">Maintenance Reports</span>
+                                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                                    <span x-text="site?.maintenance_reports?.count ?? 0"></span>
+                                                    <span x-text="(site?.maintenance_reports?.count ?? 0) === 1 ? 'report' : 'reports'"></span>
+                                                    <span x-show="(site?.maintenance_reports?.attachment_count ?? 0) > 0">
+                                                        &bull; <span x-text="site?.maintenance_reports?.attachment_count"></span> attachment(s)
+                                                    </span>
+                                                </span>
+                                            </div>
+                                            <p x-show="(site?.maintenance_reports?.count ?? 0) === 0" class="text-xs text-slate-400 mt-0.5">No maintenance reports linked.</p>
+                                            <div x-show="(site?.maintenance_reports?.count ?? 0) > 0" class="flex flex-wrap gap-1.5 mt-2">
+                                                <template x-for="rep in (site?.maintenance_reports?.items ?? [])" :key="rep.id">
+                                                    <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+                                                        #<span x-text="rep.id"></span> &bull; <span x-text="rep.month"></span>
+                                                        <span x-show="rep.health_score !== null"> (<span x-text="rep.health_score"></span>%)</span>
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span x-show="(site?.maintenance_reports?.count ?? 0) > 0"
+                                          class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase"
+                                          :class="options.deleteMaintenanceReports ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'"
+                                          x-text="options.deleteMaintenanceReports ? 'Delete' : 'Preserve'"></span>
+                                </div>
+                            </label>
+
+                            <!-- Support Tickets -->
+                            <label class="block rounded-xl border p-4 transition"
+                                   :class="[options.deleteSupportTickets ? 'border-rose-400 bg-rose-50/40 dark:bg-rose-950/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50', (site?.support_tickets?.count ?? 0) > 0 ? 'cursor-pointer' : 'opacity-75']">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="flex items-start gap-3">
+                                        <input type="checkbox"
+                                               x-model="options.deleteSupportTickets"
+                                               :disabled="(site?.support_tickets?.count ?? 0) === 0"
+                                               class="mt-0.5 w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500/30">
+                                        <div>
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100">Support Tickets</span>
+                                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                                    <span x-text="site?.support_tickets?.count ?? 0"></span>
+                                                    <span x-text="(site?.support_tickets?.count ?? 0) === 1 ? 'ticket' : 'tickets'"></span>
+                                                </span>
+                                            </div>
+                                            <p x-show="(site?.support_tickets?.count ?? 0) === 0" class="text-xs text-slate-400 mt-0.5">No support tickets linked.</p>
+                                            <div x-show="(site?.support_tickets?.count ?? 0) > 0" class="flex flex-wrap gap-1.5 mt-2">
+                                                <template x-for="tkt in (site?.support_tickets?.items ?? [])" :key="tkt.id">
+                                                    <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+                                                        <span x-text="tkt.ticket_number"></span>: <span x-text="tkt.subject"></span>
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span x-show="(site?.support_tickets?.count ?? 0) > 0"
+                                          class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase"
+                                          :class="options.deleteSupportTickets ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'"
+                                          x-text="options.deleteSupportTickets ? 'Delete' : 'Preserve'"></span>
+                                </div>
+                            </label>
+
+                            <!-- Documents -->
+                            <label class="block rounded-xl border p-4 transition"
+                                   :class="[options.deleteDocuments ? 'border-rose-400 bg-rose-50/40 dark:bg-rose-950/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50', (site?.documents?.count ?? 0) > 0 ? 'cursor-pointer' : 'opacity-75']">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="flex items-start gap-3">
+                                        <input type="checkbox"
+                                               x-model="options.deleteDocuments"
+                                               :disabled="(site?.documents?.count ?? 0) === 0"
+                                               class="mt-0.5 w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500/30">
+                                        <div>
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100">Documents &amp; Resources</span>
+                                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                                    <span x-text="site?.documents?.count ?? 0"></span>
+                                                    <span x-text="(site?.documents?.count ?? 0) === 1 ? 'document' : 'documents'"></span>
+                                                </span>
+                                            </div>
+                                            <p x-show="(site?.documents?.count ?? 0) === 0" class="text-xs text-slate-400 mt-0.5">No documents linked.</p>
+                                            <div x-show="(site?.documents?.count ?? 0) > 0" class="flex flex-wrap gap-1.5 mt-2">
+                                                <template x-for="doc in (site?.documents?.items ?? [])" :key="doc.id">
+                                                    <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300" x-text="doc.title"></span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span x-show="(site?.documents?.count ?? 0) > 0"
+                                          class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase"
+                                          :class="options.deleteDocuments ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'"
+                                          x-text="options.deleteDocuments ? 'Delete' : 'Preserve'"></span>
+                                </div>
+                            </label>
+
+                            <!-- ClickUp Folders -->
+                            <label class="block rounded-xl border p-4 transition"
+                                   :class="[options.deleteClickUpFolders ? 'border-rose-400 bg-rose-50/40 dark:bg-rose-950/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50', (site?.clickup_folders?.count ?? 0) > 0 ? 'cursor-pointer' : 'opacity-75']">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="flex items-start gap-3">
+                                        <input type="checkbox"
+                                               x-model="options.deleteClickUpFolders"
+                                               :disabled="(site?.clickup_folders?.count ?? 0) === 0"
+                                               class="mt-0.5 w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500/30">
+                                        <div>
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100">ClickUp Folder Mappings</span>
+                                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                                    <span x-text="site?.clickup_folders?.count ?? 0"></span>
+                                                    <span x-text="(site?.clickup_folders?.count ?? 0) === 1 ? 'folder' : 'folders'"></span>
+                                                </span>
+                                            </div>
+                                            <p x-show="(site?.clickup_folders?.count ?? 0) === 0" class="text-xs text-slate-400 mt-0.5">No ClickUp folders mapped to this site.</p>
+                                            <div x-show="(site?.clickup_folders?.count ?? 0) > 0" class="flex flex-wrap gap-1.5 mt-2">
+                                                <template x-for="fld in (site?.clickup_folders?.items ?? [])" :key="fld.id">
+                                                    <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+                                                        <span x-text="fld.name"></span> (<span x-text="fld.task_count"></span> tasks)
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span x-show="(site?.clickup_folders?.count ?? 0) > 0"
+                                          class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase"
+                                          :class="options.deleteClickUpFolders ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'"
+                                          x-text="options.deleteClickUpFolders ? 'Delete' : 'Preserve'"></span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <!-- Tags / Plans / Logs Overview -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800">
+                                <div class="font-bold text-slate-500 uppercase text-[10px] tracking-wider mb-1">
+                                    Service Types (<span x-text="site?.service_types?.count ?? 0"></span>)
+                                </div>
+                                <div class="font-semibold text-slate-700 dark:text-slate-300"
+                                     x-text="(site?.service_types?.count ?? 0) > 0 ? site.service_types.names.join(', ') : 'None'"></div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800">
+                                <div class="font-bold text-slate-500 uppercase text-[10px] tracking-wider mb-1">
+                                    Assigned Plans (<span x-text="site?.plans?.count ?? 0"></span>)
+                                </div>
+                                <div class="font-semibold text-slate-700 dark:text-slate-300"
+                                     x-text="(site?.plans?.count ?? 0) > 0 ? site.plans.names.join(', ') : 'None'"></div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800">
+                                <div class="font-bold text-slate-500 uppercase text-[10px] tracking-wider mb-1">Activity History</div>
+                                <div class="font-semibold text-slate-700 dark:text-slate-300">
+                                    <span x-text="site?.activity_logs_count ?? 0"></span> past logs + new delete log
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Confirmation #1 (Impact Summary) -->
+                    <div x-show="step === 2" class="space-y-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4">
+                                <div class="text-xs font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-400 mb-3">
+                                    Will Be Permanently Deleted
+                                </div>
+                                <ul class="space-y-2 text-xs text-rose-900 dark:text-rose-200">
+                                    <li class="flex items-center gap-2 font-bold">
+                                        <span>&times;</span>
+                                        <span>Website: <span x-text="site?.site_name"></span> (<span x-text="expectedCode"></span>)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <span>&times;</span>
+                                        <span>Integrations: <span x-text="site?.integrations?.count ?? 0"></span></span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <span>&times;</span>
+                                        <span>Site-to-Plan / Service links (<span x-text="(site?.plans?.count ?? 0) + (site?.service_types?.count ?? 0)"></span>)</span>
+                                    </li>
+                                    <li x-show="options.deleteMaintenanceReports && (site?.maintenance_reports?.count ?? 0) > 0" class="flex items-center gap-2 font-semibold">
+                                        <span>&times;</span>
+                                        <span>Maintenance Reports: <span x-text="site?.maintenance_reports?.count"></span></span>
+                                    </li>
+                                    <li x-show="options.deleteSupportTickets && (site?.support_tickets?.count ?? 0) > 0" class="flex items-center gap-2 font-semibold">
+                                        <span>&times;</span>
+                                        <span>Support Tickets: <span x-text="site?.support_tickets?.count"></span></span>
+                                    </li>
+                                    <li x-show="options.deleteDocuments && (site?.documents?.count ?? 0) > 0" class="flex items-center gap-2 font-semibold">
+                                        <span>&times;</span>
+                                        <span>Documents: <span x-text="site?.documents?.count"></span></span>
+                                    </li>
+                                    <li x-show="options.deleteClickUpFolders && (site?.clickup_folders?.count ?? 0) > 0" class="flex items-center gap-2 font-semibold">
+                                        <span>&times;</span>
+                                        <span>ClickUp Folder Mappings: <span x-text="site?.clickup_folders?.count"></span></span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4">
+                                <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-3">
+                                    Will Be Preserved Safely
+                                </div>
+                                <ul class="space-y-2 text-xs text-emerald-900 dark:text-emerald-200">
+                                    <li x-show="!options.deleteMaintenanceReports && (site?.maintenance_reports?.count ?? 0) > 0" class="flex items-center gap-2">
+                                        <span>&#10003;</span>
+                                        <span>Maintenance Reports (<span x-text="site?.maintenance_reports?.count"></span>) &mdash; kept under client</span>
+                                    </li>
+                                    <li x-show="!options.deleteSupportTickets && (site?.support_tickets?.count ?? 0) > 0" class="flex items-center gap-2">
+                                        <span>&#10003;</span>
+                                        <span>Support Tickets (<span x-text="site?.support_tickets?.count"></span>) &mdash; kept under client</span>
+                                    </li>
+                                    <li x-show="!options.deleteDocuments && (site?.documents?.count ?? 0) > 0" class="flex items-center gap-2">
+                                        <span>&#10003;</span>
+                                        <span>Documents (<span x-text="site?.documents?.count"></span>) &mdash; kept under client</span>
+                                    </li>
+                                    <li x-show="!options.deleteClickUpFolders && (site?.clickup_folders?.count ?? 0) > 0" class="flex items-center gap-2">
+                                        <span>&#10003;</span>
+                                        <span>ClickUp Folders (<span x-text="site?.clickup_folders?.count"></span>) &mdash; kept under client</span>
+                                    </li>
+                                    <li class="flex items-center gap-2"><span>&#10003;</span><span>Master Plans &amp; Service Types</span></li>
+                                    <li class="flex items-center gap-2"><span>&#10003;</span><span>Activity Log audit entry will be recorded</span></li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <label class="flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition"
+                               :class="acknowledge ? 'border-rose-500 bg-rose-50/60 dark:bg-rose-950/30' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40'">
+                            <input type="checkbox"
+                                   x-model="acknowledge"
+                                   class="mt-0.5 w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500/30">
+                            <span class="text-xs font-bold text-slate-800 dark:text-slate-200 leading-relaxed">
+                                Confirmation #1: I have reviewed all relations and understand that permanently deleting
+                                <span class="text-rose-600 dark:text-rose-400"><span x-text="site?.site_name"></span> (<span x-text="expectedCode"></span>)</span>
+                                and checked items cannot be undone.
+                            </span>
+                        </label>
+                    </div>
+
+                    <!-- Step 3: Confirmation #2 (Strict No-Paste Typed Verification) -->
+                    <div x-show="step === 3" class="space-y-4">
+                        <div class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-xs text-rose-900 dark:text-rose-200 space-y-1">
+                            <div class="font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+                                Final Confirmation Required (Confirmation #2)
+                            </div>
+                            <p>
+                                To permanently delete <strong x-text="site?.site_name"></strong> (<code class="font-mono font-bold" x-text="expectedCode"></code>), manually type both values below. <strong>Copy-paste and drag-drop are disabled.</strong>
+                            </p>
+                        </div>
+
+                        <div x-show="errorMessage" class="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 text-xs font-bold text-red-700 dark:text-red-300" x-text="errorMessage"></div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                    Type <code class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-mono font-extrabold">DELETE</code>
+                                </label>
+                                <span x-show="keyword.trim() === 'DELETE'" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">&#10003; Matched</span>
+                            </div>
+                            <input type="text"
+                                   x-model="keyword"
+                                   placeholder="Type DELETE manually"
+                                   autocomplete="off"
+                                   autocorrect="off"
+                                   autocapitalize="off"
+                                   spellcheck="false"
+                                   onpaste="return false;"
+                                   ondrop="return false;"
+                                   oncontextmenu="return false;"
+                                   @paste.prevent
+                                   @drop.prevent
+                                   @beforeinput="blockBeforeInput($event)"
+                                   @keydown="blockPasteShortcut($event)"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition" />
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                    Type this Site ID: <code class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-mono font-extrabold" x-text="expectedCode"></code>
+                                </label>
+                                <span x-show="siteCode.trim() === expectedCode" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">&#10003; Matched</span>
+                            </div>
+                            <input type="text"
+                                   x-model="siteCode"
+                                   :placeholder="'Type ' + expectedCode + ' manually'"
+                                   autocomplete="off"
+                                   autocorrect="off"
+                                   autocapitalize="off"
+                                   spellcheck="false"
+                                   onpaste="return false;"
+                                   ondrop="return false;"
+                                   oncontextmenu="return false;"
+                                   @paste.prevent
+                                   @drop.prevent
+                                   @beforeinput="blockBeforeInput($event)"
+                                   @keydown="blockPasteShortcut($event)"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="px-6 py-4 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+                    <div>
+                        <button type="button"
+                                x-show="step > 1"
+                                @click="if (step === 3) { keyword = ''; siteCode = ''; errorMessage = ''; step = 2; } else if (step === 2) { acknowledge = false; step = 1; }"
+                                :disabled="submitting"
+                                class="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 rounded-xl transition disabled:opacity-40">
+                            &larr; Back
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <button type="button"
+                                @click="closeModal()"
+                                :disabled="submitting"
+                                class="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 rounded-xl transition disabled:opacity-40">
+                            Cancel
+                        </button>
+
+                        <button type="button"
+                                x-show="step === 1"
+                                @click="step = 2; acknowledge = false;"
+                                style="background: linear-gradient(90deg, #105166 0%, #529daa 100%);"
+                                class="px-5 py-2 text-white text-xs font-bold rounded-xl shadow-md transition active:scale-95">
+                            Review Impact &rarr;
+                        </button>
+
+                        <button type="button"
+                                x-show="step === 2"
+                                @click="if (acknowledge) { keyword = ''; siteCode = ''; errorMessage = ''; step = 3; }"
+                                :disabled="!acknowledge"
+                                style="background: linear-gradient(90deg, #105166 0%, #529daa 100%);"
+                                class="px-5 py-2 text-white text-xs font-bold rounded-xl shadow-md transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+                            Confirm &amp; Continue &rarr;
+                        </button>
+
+                        <button type="button"
+                                x-show="step === 3"
+                                @click="submitDelete()"
+                                :disabled="!canSubmit"
+                                class="inline-flex items-center gap-2 px-5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow-md transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+                            <span x-show="submitting" class="animate-spin inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full"></span>
+                            <span x-text="submitting ? 'Deleting...' : 'Permanently Delete Site'"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

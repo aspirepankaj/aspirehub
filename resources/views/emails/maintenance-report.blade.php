@@ -301,14 +301,14 @@
             <div class="card-header">
                 <div class="header-badge">Monthly Maintenance Report</div>
                 <h1>{{ $report->maintenance_month }}</h1>
-                <p class="site-name">{{ $report->website->site_name }} &bull; {{ $report->website->url }}</p>
+                <p class="site-name">{{ $report->website?->site_name ?? 'Website' }}@if(!empty($report->website?->url)) &bull; {{ $report->website->url }}@endif</p>
             </div>
 
             <!-- Card Body -->
             <div class="card-body">
                 <p class="greeting">Hello {{ $report->client->user->name }},</p>
                 <p class="body-text">
-                    We have successfully completed the website maintenance cycle for <strong>{{ $report->website->site_name }}</strong> for <strong>{{ $report->maintenance_month }}</strong>. All core modules, PHP environments, database configurations, and active plugins have been audited and updated. Here is your performance summary:
+                    We have successfully completed the website maintenance cycle for <strong>{{ $report->website?->site_name ?? 'your website' }}</strong> for <strong>{{ $report->maintenance_month }}</strong>. All core modules, PHP environments, database configurations, and active plugins have been audited and updated. Here is your performance summary:
                 </p>
 
                 <!-- Score Grid -->
@@ -376,9 +376,11 @@
                 <div class="divider"></div>
 
                 <!-- CTA -->
-                <div class="btn-wrapper">
-                    <a href="{{ $report->website->url }}" class="btn" target="_blank">Visit Your Website &rarr;</a>
-                </div>
+                @if(!empty($report->website?->url))
+                    <div class="btn-wrapper">
+                        <a href="{{ $report->website->url }}" class="btn" target="_blank">Visit Your Website &rarr;</a>
+                    </div>
+                @endif
                 <p class="btn-sub">You can also view this report in your <a href="{{ url('/client/maintenance') }}" style="color:#6366f1; text-decoration:none; font-weight:700;">Client Portal</a></p>
             </div>
 

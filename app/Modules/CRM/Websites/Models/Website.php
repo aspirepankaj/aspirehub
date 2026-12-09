@@ -96,6 +96,21 @@ class Website extends Model
         return $this->belongsToMany(\App\Modules\CRM\Clients\Models\Plan::class, 'adspv_website_plan', 'website_id', 'plan_id')->withTimestamps();
     }
 
+    public function documents(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Modules\CRM\Documents\Models\Document::class, 'website_id');
+    }
+
+    public function supportTickets(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Modules\Support\Models\SupportTicket::class, 'website_id');
+    }
+
+    public function clickUpFolders(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Modules\CRM\ClickUp\Models\ClickUpFolder::class, 'website_id');
+    }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class, 'client_id');
@@ -109,6 +124,37 @@ class Website extends Model
     public function editedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'edited_by');
+    }
+
+    /**
+     * Resolve the default website ID from a collection, preferring websites
+     * with an active or sandbox-enabled integration over unconfigured ones.
+     */
+    public static function resolveDefaultWebsiteId(\Illuminate\Support\Collection $websites): ?int
+    {
+        if ($websites->isEmpty()) {
+            return null;
+        }
+
+        $websiteIds = $websites->pluck('id')->all();
+
+        $effectiveWebsiteId = WebsiteIntegration::whereIn('website_id', $websiteIds)
+            ->effective()
+            ->orderByRaw("CASE WHEN status = 'connected' THEN 0 ELSE 1 END")
+            ->orderByDesc('updated_at')
+            ->value('website_id');
+
+        if ($effectiveWebsiteId) {
+            return (int) $effectiveWebsiteId;
+        }
+
+        $anyIntegrationWebsiteId = WebsiteIntegration::whereIn('website_id', $websiteIds)
+            ->orderByDesc('updated_at')
+            ->value('website_id');
+
+        return $anyIntegrationWebsiteId
+            ? (int) $anyIntegrationWebsiteId
+            : (int) $websites->first()->id;
     }
 
     protected function getActivityDescription(string $action): string

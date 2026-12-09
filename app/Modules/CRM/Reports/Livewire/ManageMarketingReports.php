@@ -59,6 +59,15 @@ class ManageMarketingReports extends Component
         if (empty($this->clientId)) {
             $this->compareDateFrom = '';
             $this->compareDateTo = '';
+        } elseif (empty($this->websiteId)) {
+            $clientWebsites = Website::where('client_id', $this->clientId)
+                ->where('status', 'active')
+                ->whereHas('integrations')
+                ->get();
+            $defaultWebsiteId = Website::resolveDefaultWebsiteId($clientWebsites);
+            if ($defaultWebsiteId) {
+                $this->websiteId = $defaultWebsiteId;
+            }
         }
 
         $tab = request()->query('tab');
@@ -138,9 +147,10 @@ class ManageMarketingReports extends Component
         $this->activeTab = null;
         
         if ($value) {
-            $firstWebsite = Website::where('client_id', $value)->where('status', 'active')->whereHas('integrations')->first();
-            if ($firstWebsite) {
-                $this->websiteId = $firstWebsite->id;
+            $clientWebsites = Website::where('client_id', $value)->where('status', 'active')->whereHas('integrations')->get();
+            $defaultWebsiteId = Website::resolveDefaultWebsiteId($clientWebsites);
+            if ($defaultWebsiteId) {
+                $this->websiteId = $defaultWebsiteId;
                 $this->js("
                     let u = new URL(window.location.href); 
                     u.searchParams.set('clientId', '{$value}');

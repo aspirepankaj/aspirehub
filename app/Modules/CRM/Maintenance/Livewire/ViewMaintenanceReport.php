@@ -36,7 +36,7 @@ class ViewMaintenanceReport extends Component
             \App\Modules\Core\Activity\Models\EmailLog::create([
                 'sender_id' => auth()->id(),
                 'recipient_email' => $report->client->user->email,
-                'subject' => 'Website Maintenance Report - ' . $report->maintenance_month . ' - ' . $report->website->site_name,
+                'subject' => 'Website Maintenance Report - ' . $report->maintenance_month . ' - ' . ($report->website?->site_name ?? 'Website'),
                 'status' => 'sent',
                 'report_id' => $report->id,
             ]);
@@ -56,7 +56,7 @@ class ViewMaintenanceReport extends Component
             \App\Modules\Core\Activity\Models\EmailLog::create([
                 'sender_id' => auth()->id(),
                 'recipient_email' => $report->client->user->email,
-                'subject' => 'Website Maintenance Report - ' . $report->maintenance_month . ' - ' . $report->website->site_name,
+                'subject' => 'Website Maintenance Report - ' . $report->maintenance_month . ' - ' . ($report->website?->site_name ?? 'Website'),
                 'status' => 'failed',
                 'error_message' => $e->getMessage(),
                 'report_id' => $report->id,

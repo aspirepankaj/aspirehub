@@ -48,7 +48,7 @@ class AdminClientMarketingTab extends Component
             ->get();
 
         if ($websites->isNotEmpty()) {
-            $this->selectedWebsiteId = $websites->first()->id;
+            $this->selectedWebsiteId = Website::resolveDefaultWebsiteId($websites);
         }
 
         $tab = request()->query('tab');

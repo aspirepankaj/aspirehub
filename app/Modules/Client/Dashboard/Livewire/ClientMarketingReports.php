@@ -111,7 +111,7 @@ class ClientMarketingReports extends Component
             ->get();
 
         if ($this->websites->isNotEmpty()) {
-            $this->selectedWebsiteId = $this->websites->first()->id;
+            $this->selectedWebsiteId = Website::resolveDefaultWebsiteId($this->websites);
             $this->websiteId = $this->selectedWebsiteId;
             
             $tab = request()->query('tab');

@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 class ImpersonateController extends Controller
 {
-    public function start($userId)
+    public function start(Request $request, $userId)
     {
         $currentUser = auth()->user();
 
@@ -20,18 +20,29 @@ class ImpersonateController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $targetUser = User::findOrFail($userId);
+        $targetUser = User::with(['client', 'staff', 'admin'])->findOrFail($userId);
 
         // Prevent self-impersonation
         if ($currentUser->id === $targetUser->id) {
             return redirect()->back()->with('error', 'You cannot impersonate yourself.');
         }
 
-        $targetRoleName = match (true) {
-            $targetUser->staff !== null => 'Staff Member',
-            $targetUser->client !== null => 'Client Portal',
-            $targetUser->admin !== null => 'Administrator',
-            default => 'User',
+        $requestedPortal = strtolower((string) $request->query('portal', ''));
+        $selectedPortal = match (true) {
+            $requestedPortal === 'staff' && $targetUser->staff !== null => 'staff',
+            $requestedPortal === 'client' && $targetUser->client !== null => 'client',
+            $requestedPortal === 'admin' && $targetUser->admin !== null => 'admin',
+            $targetUser->client !== null => 'client',
+            $targetUser->staff !== null => 'staff',
+            $targetUser->admin !== null => 'admin',
+            default => 'user',
+        };
+
+        $targetRoleName = match ($selectedPortal) {
+            'staff'  => 'Staff Member',
+            'client' => 'Client Portal',
+            'admin'  => 'Administrator',
+            default  => 'User',
         };
 
         // Record Activity Log BEFORE changing session
@@ -57,8 +68,9 @@ class ImpersonateController extends Controller
             $targetUser->forceFill(['email_verified_at' => now()])->save();
         }
 
-        // Store the original admin/staff ID in the session
+        // Store the original admin/staff ID and target portal in the session
         session()->put('impersonator_id', $currentUser->id);
+        session()->put('impersonated_portal', $selectedPortal);
 
         // Log in as target user
         auth()->login($targetUser);
@@ -71,14 +83,14 @@ class ImpersonateController extends Controller
             $targetUser->staff->update(['last_login_at' => now()]);
         }
 
-        // Redirect directly to the appropriate dashboard
-        if ($targetUser->client) {
+        // Redirect directly to the selected portal dashboard
+        if ($selectedPortal === 'client') {
             return redirect()->route('client.dashboard')->with('success', "Logged in as {$targetUser->name}");
         }
-        if ($targetUser->staff) {
+        if ($selectedPortal === 'staff') {
             return redirect()->route('staff.dashboard')->with('success', "Logged in as {$targetUser->name}");
         }
-        if ($targetUser->admin) {
+        if ($selectedPortal === 'admin') {
             return redirect()->route('admin.dashboard')->with('success', "Logged in as {$targetUser->name}");
         }
 
@@ -90,14 +102,20 @@ class ImpersonateController extends Controller
         if (session()->has('impersonator_id')) {
             $originalId = session()->get('impersonator_id');
             $impersonatedUser = auth()->user();
+            $impersonatedPortal = session()->pull('impersonated_portal');
             session()->forget('impersonator_id');
 
             $originalAdmin = User::findOrFail($originalId);
 
-            $impersonatedRoleName = match (true) {
-                $impersonatedUser?->staff !== null => 'Staff Member',
-                $impersonatedUser?->client !== null => 'Client Portal',
-                default => 'User',
+            $impersonatedRoleName = match ($impersonatedPortal) {
+                'staff'  => 'Staff Member',
+                'client' => 'Client Portal',
+                'admin'  => 'Administrator',
+                default  => match (true) {
+                    $impersonatedUser?->staff !== null => 'Staff Member',
+                    $impersonatedUser?->client !== null => 'Client Portal',
+                    default => 'User',
+                },
             };
 
             // Record Activity Log for switching back

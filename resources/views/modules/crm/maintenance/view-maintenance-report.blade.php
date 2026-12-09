@@ -71,7 +71,7 @@
                 </div>
                 <div>
                     <h5 class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Website</h5>
-                    <p class="text-sm font-bold text-slate-800 dark:text-slate-200 mt-1">{{ $report->website->site_name }}</p>
+                    <p class="text-sm font-bold text-slate-800 dark:text-slate-200 mt-1">{{ $report->website->site_name ?? 'Deleted Website' }}</p>
                     <p class="text-[13px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline mt-0.5">
                         @php
                             $websiteUrl = $report->website->url ?? '';

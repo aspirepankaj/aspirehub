@@ -7,13 +7,26 @@
         currentInitials: '{{ auth()->user() ? auth()->user()->getInitials() : 'AD' }}',
         currentRole: '{{ auth()->user() && auth()->user()->staff ? 'Staff' : 'Admin' }}',
         targetRole: 'client',
+        hasClient: false,
+        hasStaff: false,
         url: '',
+        get hasMultiplePortals() {
+            return this.hasClient && this.hasStaff;
+        },
+        get loginUrl() {
+            if (!this.url || this.url === '#') return '#';
+            if (!this.hasMultiplePortals) return this.url;
+            const sep = this.url.includes('?') ? '&' : '?';
+            return `${this.url}${sep}portal=${encodeURIComponent(this.targetRole)}`;
+        },
         open(detail) {
             this.name = detail.name || '';
             this.email = detail.email || '';
             this.company = detail.company || '';
             this.initials = detail.initials || (this.name ? this.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() : 'CL');
             this.targetRole = detail.role || 'client';
+            this.hasClient = Boolean(detail.hasClient);
+            this.hasStaff = Boolean(detail.hasStaff);
             this.url = detail.url || '#';
             this.show = true;
             document.body.classList.add('overflow-hidden');
@@ -106,6 +119,42 @@
                 </div>
             </div>
 
+            <!-- Dual-Role Portal Selector (shown when user has both Client & Staff accounts) -->
+            <div x-show="hasMultiplePortals" style="display: none;" class="mt-4">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 text-center">
+                    Choose Portal to Access
+                </p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button"
+                            @click="targetRole = 'client'"
+                            :class="targetRole === 'client' ? 'border-[#1b6b7a] bg-[#e3f4f6]/60 dark:bg-teal-950/40 ring-2 ring-[#1b6b7a]/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300'"
+                            class="p-3 rounded-xl border text-left transition-all">
+                        <div class="flex items-center justify-between gap-1.5 mb-1">
+                            <span class="text-xs font-bold" :class="targetRole === 'client' ? 'text-[#1b6b7a] dark:text-teal-300' : 'text-slate-800 dark:text-slate-200'">Client Portal</span>
+                            <span class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
+                                  :class="targetRole === 'client' ? 'border-[#1b6b7a] bg-[#1b6b7a]' : 'border-slate-300 dark:border-slate-600'">
+                                <span x-show="targetRole === 'client'" class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                            </span>
+                        </div>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">Sites, marketing &amp; reports</p>
+                    </button>
+
+                    <button type="button"
+                            @click="targetRole = 'staff'"
+                            :class="targetRole === 'staff' ? 'border-[#1b6b7a] bg-[#e3f4f6]/60 dark:bg-teal-950/40 ring-2 ring-[#1b6b7a]/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300'"
+                            class="p-3 rounded-xl border text-left transition-all">
+                        <div class="flex items-center justify-between gap-1.5 mb-1">
+                            <span class="text-xs font-bold" :class="targetRole === 'staff' ? 'text-[#1b6b7a] dark:text-teal-300' : 'text-slate-800 dark:text-slate-200'">Staff Portal</span>
+                            <span class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
+                                  :class="targetRole === 'staff' ? 'border-[#1b6b7a] bg-[#1b6b7a]' : 'border-slate-300 dark:border-slate-600'">
+                                <span x-show="targetRole === 'staff'" class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                            </span>
+                        </div>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">Assigned clients &amp; workspace</p>
+                    </button>
+                </div>
+            </div>
+
             <!-- Question and subtext -->
             <div class="text-center mt-5">
                 <h3 class="text-base sm:text-[17px] font-bold text-slate-900 dark:text-white">
@@ -124,7 +173,7 @@
                     Cancel
                 </button>
 
-                <a :href="url"
+                <a :href="loginUrl"
                    class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#1b6b7a] hover:bg-[#165662] active:bg-[#11434c] shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-1.5 text-center">
                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />

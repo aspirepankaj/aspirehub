@@ -24,7 +24,7 @@ class MaintenanceReportMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Website Maintenance Report - ' . $this->report->maintenance_month . ' - ' . $this->report->website->site_name,
+            subject: 'Website Maintenance Report - ' . $this->report->maintenance_month . ' - ' . ($this->report->website?->site_name ?? 'Website'),
         );
     }
 

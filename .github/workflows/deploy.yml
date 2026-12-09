@@ -56,7 +56,7 @@ jobs:
       - name: Sync files to cPanel (/home/aspirehubcp/public_html)
         id: sync
         run: |
-          rsync -rlz --stats --delete --no-perms --no-owner --no-group --omit-dir-times \
+          rsync -rlzc --itemize-changes --stats --delete --no-perms --no-owner --no-group --omit-dir-times \
             -e "ssh -i ~/.ssh/id_deploy -p ${{ secrets.SSH_PORT }} -o IdentitiesOnly=yes" \
             --exclude='/.env' \
             --exclude='/.env.*' \

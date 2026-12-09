@@ -35,8 +35,10 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
                 <div>
                     <h5 class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Website</h5>
-                    <p class="font-bold text-slate-800 dark:text-white mt-1">{{ $report->website->site_name }}</p>
-                    <a href="{{ $report->website->url }}" target="_blank" class="text-xs text-indigo-500 hover:underline mt-1 block">{{ $report->website->url }}</a>
+                    <p class="font-bold text-slate-800 dark:text-white mt-1">{{ $report->website->site_name ?? 'Archived Website' }}</p>
+                    @if(!empty($report->website?->url))
+                        <a href="{{ $report->website->url }}" target="_blank" class="text-xs text-indigo-500 hover:underline mt-1 block">{{ $report->website->url }}</a>
+                    @endif
                 </div>
                 <div>
                     <h5 class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Maintenance Month</h5>

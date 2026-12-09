@@ -6,7 +6,9 @@ use App\Models\User;
 use App\Modules\CRM\Clients\Models\Client;
 use App\Modules\CRM\ClickUp\Models\ClickUpFolder;
 use App\Modules\CRM\ClickUp\Models\ClickUpSpace;
+use App\Modules\CRM\Websites\Models\Website;
 use App\Services\ClickUpService;
+use App\Services\WebsiteDeletionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Component;
@@ -4228,32 +4230,7 @@ class ManageClients extends Component
             return [];
         }
 
-        try {
-            $http = \Illuminate\Support\Facades\Http::withToken($accessToken)->timeout(10);
-            if (app()->environment('local')) {
-                $http = $http->withoutVerifying();
-            }
-            $response = $http->get('https://analyticsadmin.googleapis.com/v1beta/accountSummaries');
-
-            if ($response->successful()) {
-                $summaries = $response->json()['accountSummaries'] ?? [];
-                $propertiesList = [];
-                foreach ($summaries as $account) {
-                    $propertySummaries = $account['propertySummaries'] ?? [];
-                    foreach ($propertySummaries as $property) {
-                        $propertiesList[] = [
-                            'id' => str_replace('properties/', '', $property['property']),
-                            'name' => $property['displayName'] ?? 'Property',
-                        ];
-                    }
-                }
-                return $propertiesList;
-            }
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('GA4 Properties API Exception: ' . $e->getMessage());
-        }
-
-        return [];
+        return app(\App\Services\GoogleAnalyticsService::class)->fetchAccountProperties($accessToken);
     }
 
     public function getYoutubeChannels(): array
@@ -4703,6 +4680,7 @@ class ManageClients extends Component
     {
         $clientDetails = null;
         $clientWebsites = collect();
+        $websiteDeleteSummaries = [];
         $clientMaintenanceReports = collect();
         $clientDocuments = collect();
         $clientActivityLogs = collect();
@@ -4717,7 +4695,7 @@ class ManageClients extends Component
             $pageIds = [];
 
             // 1. Basic Client Details (header & overview)
-            $clientDetails = Client::with(['user', 'phones', 'plans', 'assignedStaff.user', 'assignedStaff.designations'])->findOrFail($this->selectedClientDetailId);
+            $clientDetails = Client::with(['user.staff', 'phones', 'plans', 'assignedStaff.user', 'assignedStaff.designations'])->findOrFail($this->selectedClientDetailId);
             
             // 2. Strict Tab-Based Data Loading (Only load what the active tab needs!)
             if ($this->activeTab === 'websites' || $this->activeTab === 'integrations') {
@@ -4728,7 +4706,11 @@ class ManageClients extends Component
                     ->get();
 
                 if (!$this->selectedWebsiteId && $clientWebsites->isNotEmpty()) {
-                    $this->selectedWebsiteId = $clientWebsites->first()->id;
+                    $this->selectedWebsiteId = Website::resolveDefaultWebsiteId($clientWebsites);
+                }
+
+                if ($this->activeTab === 'websites' && $clientWebsites->isNotEmpty()) {
+                    $websiteDeleteSummaries = app(WebsiteDeletionService::class)->inspectMany($clientWebsites);
                 }
             }
 
@@ -4811,7 +4793,7 @@ class ManageClients extends Component
 
             if ($this->activeTab === 'integrations') {
                 if ((!$this->selectedWebsiteId || !$clientWebsites->pluck('id')->contains($this->selectedWebsiteId)) && $clientWebsites->isNotEmpty()) {
-                    $this->selectedWebsiteId = $clientWebsites->first()->id;
+                    $this->selectedWebsiteId = Website::resolveDefaultWebsiteId($clientWebsites);
                 }
 
                 if ($this->selectedWebsiteId) {
@@ -4911,7 +4893,7 @@ class ManageClients extends Component
             }
         } else {
             $query = $this->getClientsBaseQuery()
-                ->with(['user', 'phones', 'plans', 'assignedStaff.user', 'assignedStaff.designations', 'clickUpFolders'])
+                ->with(['user.staff', 'phones', 'plans', 'assignedStaff.user', 'assignedStaff.designations', 'clickUpFolders'])
                 ->withCount('websites');
 
             if ($this->sortField === 'websites_count') {
@@ -5016,6 +4998,7 @@ class ManageClients extends Component
             'pageIds'                  => $pageIds,
             'clientDetails'            => $clientDetails,
             'clientWebsites'           => $clientWebsites,
+            'websiteDeleteSummaries'   => $websiteDeleteSummaries,
             'clientMaintenanceReports' => $clientMaintenanceReports,
             'clientDocuments'          => $clientDocuments,
             'clientActivityLogs'       => $clientActivityLogs,
@@ -5108,6 +5091,65 @@ class ManageClients extends Component
             return;
         }
         // $this->saveGtmContainer();
+    }
+
+    /**
+     * Validate final confirmation and permanently delete a client's website with activity logging.
+     */
+    public function confirmDeleteWebsite(
+        int $websiteId,
+        array $options,
+        bool $acknowledged,
+        string $keyword,
+        string $siteCode,
+        WebsiteDeletionService $deletionService
+    ): array {
+        if (!$this->selectedClientDetailId) {
+            return ['ok' => false, 'error' => 'No client selected.'];
+        }
+
+        $website = Website::where('id', $websiteId)
+            ->where('client_id', $this->selectedClientDetailId)
+            ->first();
+
+        if (!$website) {
+            $this->dispatch('close-website-delete-modal');
+            session()->flash('error', 'Website could not be found or was already removed.');
+            return ['ok' => false, 'error' => 'Website not found for this client.'];
+        }
+
+        if (!$acknowledged) {
+            return ['ok' => false, 'error' => 'Please complete Confirmation #1 before deleting.'];
+        }
+
+        $expectedCode = 'ADSWS-' . $website->id;
+        if (trim($keyword) !== 'DELETE') {
+            return ['ok' => false, 'error' => 'You must type DELETE in all caps.'];
+        }
+
+        if (trim($siteCode) !== $expectedCode) {
+            return ['ok' => false, 'error' => "You must type exact Site ID: {$expectedCode}."];
+        }
+
+        $deletedId = $website->id;
+        $summary = $deletionService->permanentlyDelete($website, [
+            'delete_maintenance_reports' => (bool) ($options['deleteMaintenanceReports'] ?? false),
+            'delete_support_tickets'     => (bool) ($options['deleteSupportTickets'] ?? false),
+            'delete_documents'           => (bool) ($options['deleteDocuments'] ?? false),
+            'delete_clickup_folders'     => (bool) ($options['deleteClickUpFolders'] ?? false),
+        ], auth()->id());
+
+        if ($this->selectedWebsiteId === $deletedId) {
+            $this->selectedWebsiteId = null;
+        }
+
+        $this->dispatch('close-website-delete-modal');
+        session()->flash(
+            'success',
+            "Website '{$summary['site_name']}' ({$summary['website_code']}) was permanently deleted and logged in Activity Log."
+        );
+
+        return ['ok' => true];
     }
 
 }

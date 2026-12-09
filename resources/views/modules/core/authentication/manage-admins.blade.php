@@ -204,6 +204,8 @@
                                                 company: 'Aspire Admin',
                                                 initials: '{{ $adminInitials }}',
                                                 role: 'admin',
+                                                hasClient: {{ $admin->user?->client ? 'true' : 'false' }},
+                                                hasStaff: {{ $admin->user?->staff ? 'true' : 'false' }},
                                                 url: '{{ route('impersonate.start', $admin->user_id) }}'
                                            })">
                                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

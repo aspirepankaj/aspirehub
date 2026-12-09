@@ -310,7 +310,7 @@ class StaffClients extends Component
                     ->get();
 
                 if (!$this->selectedWebsiteId && $clientWebsites->isNotEmpty()) {
-                    $this->selectedWebsiteId = $clientWebsites->first()->id;
+                    $this->selectedWebsiteId = \App\Modules\CRM\Websites\Models\Website::resolveDefaultWebsiteId($clientWebsites);
                 }
 
                 if ($this->selectedWebsiteId) {
@@ -3940,32 +3940,7 @@ class StaffClients extends Component
             return [];
         }
 
-        try {
-            $http = \Illuminate\Support\Facades\Http::withToken($accessToken)->timeout(10);
-            if (app()->environment('local')) {
-                $http = $http->withoutVerifying();
-            }
-            $response = $http->get('https://analyticsadmin.googleapis.com/v1beta/accountSummaries');
-
-            if ($response->successful()) {
-                $summaries = $response->json()['accountSummaries'] ?? [];
-                $propertiesList = [];
-                foreach ($summaries as $account) {
-                    $propertySummaries = $account['propertySummaries'] ?? [];
-                    foreach ($propertySummaries as $property) {
-                        $propertiesList[] = [
-                            'id' => str_replace('properties/', '', $property['property']),
-                            'name' => $property['displayName'] ?? 'Property',
-                        ];
-                    }
-                }
-                return $propertiesList;
-            }
-        } catch (\Exception $e) {
-            // Ignore
-        }
-
-        return [];
+        return app(\App\Services\GoogleAnalyticsService::class)->fetchAccountProperties($accessToken);
     }
 
     public function getLinkedInPages(): array
