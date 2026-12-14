@@ -3324,7 +3324,7 @@
         <!-- 2. Charts Row (Line Chart & Donut) -->
         <div class="ga4-charts-row flex flex-col {{ count($reportSets) > 1 && !$isStacked ? 'gap-6' : 'lg:flex-row gap-5 ga4-charts-row-split' }} items-stretch mb-6 w-full">
             <!-- Users & New Users Chart -->
-            <div wire:key="line-chart-outer-{{ $idx }}-{{ md5(json_encode($activeReportData)) }}" class="ga4-line-chart-card w-full {{ count($reportSets) > 1 && !$isStacked ? '' : 'lg:w-[60%]' }} bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-0 rounded-2xl shadow-xs hover:border-[#b0cbd6] transition-all relative overflow-hidden" style="display: flex !important; flex-direction: column !important; justify-content: space-between !important;" x-data="{
+            <div wire:key="line-chart-outer-{{ $idx }}-{{ md5(json_encode($activeReportData)) }}" class="ga4-line-chart-card w-full {{ count($reportSets) > 1 && !$isStacked ? '' : 'lg:w-[60%]' }} bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-0 rounded-2xl shadow-xs hover:border-[#b0cbd6] transition-all relative overflow-visible" style="display: flex !important; flex-direction: column !important; justify-content: space-between !important;" x-data="{
                 chartInstance: null,
                 metric: 'users',
                 traffic: [],
@@ -3449,10 +3449,11 @@
                                     bodyColor: '#475569', 
                                     borderColor: '#e2e8f0', 
                                     borderWidth: 1, 
-                                    padding: 12, 
+                                    padding: 10, 
                                     cornerRadius: 8, 
-                                    titleFont: { size: 13, weight: 'bold' },
-                                    bodyFont: { size: 12.5, weight: '600' },
+                                    titleFont: { size: 12, weight: 'bold' },
+                                    bodyFont: { size: 11.5, weight: '600' },
+                                    boxPadding: 4,
                                     usePointStyle: true,
                                     callbacks: {
                                         afterBody: (items) => {
