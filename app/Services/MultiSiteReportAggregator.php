@@ -136,6 +136,7 @@ class MultiSiteReportAggregator
         ];
 
         foreach ($valid as $item) {
+            $siteName = $item['website']->site_name ?? ('Site #' . ($item['website']->id ?? ''));
             $rows = $item['data'][$dailyKey] ?? [];
             if (!is_array($rows)) {
                 continue;
@@ -153,9 +154,22 @@ class MultiSiteReportAggregator
                     : $rawDate;
 
                 if (!isset($byDate[$date])) {
-                    $byDate[$date] = ['date' => $date];
+                    $byDate[$date] = ['date' => $date, '_sites' => []];
                     $sessionWeights[$date] = ['sessions' => 0, 'bounce_sum' => 0.0, 'dur_sum' => 0.0];
                     $impressionWeights[$date] = ['impressions' => 0, 'pos_sum' => 0.0];
+                }
+
+                if ($siteName !== '') {
+                    $byDate[$date]['_sites'][] = [
+                        'name' => $siteName,
+                        'users' => (int) round((float) ($row['users'] ?? 0)),
+                        'new_users' => (int) round((float) ($row['new_users'] ?? 0)),
+                        'sessions' => (int) round((float) ($row['sessions'] ?? 0)),
+                        'engaged_sessions' => (int) round((float) ($row['engaged_sessions'] ?? 0)),
+                        'pageviews' => (int) round((float) ($row['pageviews'] ?? $row['screenPageViews'] ?? 0)),
+                        'bounce_rate' => isset($row['bounce_rate']) && is_numeric($row['bounce_rate']) ? round((float) $row['bounce_rate'], 1) : null,
+                        'avg_session_duration' => isset($row['avg_session_duration']) && is_numeric($row['avg_session_duration']) ? round((float) $row['avg_session_duration'], 1) : null,
+                    ];
                 }
 
                 foreach ($sumFields as $f) {

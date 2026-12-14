@@ -3452,8 +3452,34 @@
                                     padding: 12, 
                                     cornerRadius: 8, 
                                     titleFont: { size: 13, weight: 'bold' },
-                                    bodyFont: { size: 14, weight: 'bold' },
+                                    bodyFont: { size: 12.5, weight: '600' },
                                     usePointStyle: true,
+                                    callbacks: {
+                                        afterBody: (items) => {
+                                            if (!items || !items.length) return [];
+                                            const idx = items[0].dataIndex;
+                                            const row = this.traffic[idx];
+                                            if (!row || !Array.isArray(row._sites) || row._sites.length <= 1) return [];
+                                            const lines = ['───────────────', 'By Property:'];
+                                            const sorted = [...row._sites].sort((a, b) => Number(b[this.metric] ?? b.users ?? 0) - Number(a[this.metric] ?? a.users ?? 0));
+                                            for (const s of sorted) {
+                                                let val = s[this.metric] ?? 0;
+                                                if (this.metric === 'users') {
+                                                    val = `${Number(s.users || 0).toLocaleString()} (${Number(s.new_users || 0).toLocaleString()} new)`;
+                                                } else if (this.metric === 'sessions') {
+                                                    val = `${Number(s.sessions || 0).toLocaleString()} (${Number(s.engaged_sessions || 0).toLocaleString()} engaged)`;
+                                                } else if (this.metric === 'bounce_rate') {
+                                                    val = s.bounce_rate !== null && s.bounce_rate !== undefined ? `${s.bounce_rate}%` : '—';
+                                                } else if (this.metric === 'avg_session_duration') {
+                                                    val = s.avg_session_duration !== null && s.avg_session_duration !== undefined ? `${s.avg_session_duration}s` : '—';
+                                                } else {
+                                                    val = Number(val || 0).toLocaleString();
+                                                }
+                                                lines.push(`• ${s.name}: ${val}`);
+                                            }
+                                            return lines;
+                                        }
+                                    }
                                 }
                             },
                             scales: {
