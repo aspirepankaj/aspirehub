@@ -95,7 +95,8 @@
             'instagram': 'Instagram Performance Report',
             'meta_ads': 'Meta Ads Performance Report',
             'linkedin': 'LinkedIn Analytics Report',
-            'gtm': 'Google Tag Manager Report'
+            'gtm': 'Google Tag Manager Report',
+            'local_grid': 'Local Map Grid Report'
         };
 
         let reportTitle = intTitles[integration] || (integration && integration !== 'overview' ? (integration.toUpperCase() + ' Report') : 'Monthly SEO & Marketing Report');

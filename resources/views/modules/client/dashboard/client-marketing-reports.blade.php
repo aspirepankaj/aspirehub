@@ -1,4 +1,4 @@
-<div class="client-marketing-view">
+<div class="client-marketing-view w-full min-w-0 max-w-full overflow-x-hidden">
     <style>
         /* Top-left corner badges */
         .metric-corner-badge {
@@ -286,6 +286,7 @@
         $isInstagramConnected = isset($integrations['instagram']);
         $isMetaAdsConnected = isset($integrations['meta_ads']);
         $isLinkedinConnected = isset($integrations['linkedin']);
+        $isLocalGridConnected = isset($integrations['local_grid']);
 
         $hasGa4 = !empty($ga4Data) && !isset($ga4Data['error']);
         $hasGsc = !empty($gscData) && !isset($gscData['error']);
@@ -350,6 +351,8 @@
                             <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.79M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
                         @elseif($activeReportIntegrationId === 'gtm')
                             <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
+                        @elseif($activeReportIntegrationId === 'local_grid')
+                            <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                         @else
                             <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7">
                                 <rect x="3" y="15" width="4.5" height="10" rx="1" />
@@ -373,6 +376,7 @@
                         @elseif($activeReportIntegrationId === 'gbp') Google Business Profile
                         @elseif($activeReportIntegrationId === 'youtube') YouTube Performance
                         @elseif($activeReportIntegrationId === 'gtm') Google Tag Manager
+                        @elseif($activeReportIntegrationId === 'local_grid') Local Map Grid
                         @else Marketing Reports
                         @endif
                     </span>
@@ -391,6 +395,7 @@
                     @elseif($activeReportIntegrationId === 'keyword') Monitor tracked keyword positions, search volumes, and ranking shifts.
                     @elseif($activeReportIntegrationId === 'gbp') Track search and map interactions, calls, and customer engagement.
                     @elseif($activeReportIntegrationId === 'youtube') Track video views, watch time, subscribers, and top videos.
+                    @elseif($activeReportIntegrationId === 'local_grid') Track your Google Maps Local Pack rankings across key neighborhood coordinates.
                     @else Performance analytics and reports across connected integrations.
                     @endif
                 </p>
@@ -398,7 +403,7 @@
 
             <!-- Right Side: Date Picker (Left) & Website Filter (Right) -->
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                @if(!in_array($activeReportIntegrationId, ['overview', 'seo', 'social']))
+                @if(!in_array($activeReportIntegrationId, ['overview', 'seo', 'social', 'local_grid']))
                     <!-- Date Range Picker (Calendar) -->
                     <div class="shrink-0" wire:key="dp-top-box-{{ $activeReportIntegrationId }}-{{ $selectedWebsiteId }}">
                         @php
@@ -527,7 +532,7 @@
             </div>
 
             <div wire:loading.remove wire:target="selectIntegration('overview'), selectIntegration('seo'), selectIntegration('social'), selectedWebsiteId" class="animate-fadeIn w-full">
-            @if(!($isGa4Connected || $isGscConnected || $isYoutubeConnected || $isKeywordConnected || $isGbpConnected || $isGadsConnected || $isGtmConnected || $isFacebookConnected || $isInstagramConnected || $isLinkedinConnected))
+            @if(!($isGa4Connected || $isGscConnected || $isYoutubeConnected || $isKeywordConnected || $isGbpConnected || $isGadsConnected || $isGtmConnected || $isFacebookConnected || $isInstagramConnected || $isLinkedinConnected || $isLocalGridConnected))
                 {{-- Data not found / No Integrations --}}
                 <div class="flex flex-col items-center justify-center py-20 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm">
                     <div class="w-20 h-20 mb-4 rounded-full bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
@@ -545,6 +550,7 @@
                         if ($activeReportIntegrationId === 'seo') {
                             if ($isKeywordConnected) $connectedTypesList[] = 'keyword';
                             if ($isGscConnected) $connectedTypesList[] = 'gsc';
+                            if ($isLocalGridConnected) $connectedTypesList[] = 'local_grid';
                         } elseif ($activeReportIntegrationId === 'social') {
                             if ($isFacebookConnected) $connectedTypesList[] = 'facebook';
                             if ($isInstagramConnected) $connectedTypesList[] = 'instagram';
@@ -560,6 +566,7 @@
                             if ($isLinkedinConnected) $connectedTypesList[] = 'linkedin';
                             if ($isKeywordConnected) $connectedTypesList[] = 'keyword';
                             if ($isGbpConnected) $connectedTypesList[] = 'gbp';
+                            if ($isLocalGridConnected) $connectedTypesList[] = 'local_grid';
                             if ($isYoutubeConnected) $connectedTypesList[] = 'youtube';
                             if ($isGtmConnected) $connectedTypesList[] = 'gtm';
                         }
@@ -631,6 +638,12 @@
                                     'description' => 'Container & Tags',
                                     'tab'         => 'gtm',
                                 ],
+                                'local_grid' => [
+                                    'key'         => 'local_grid',
+                                    'name'        => 'Local Map Grid',
+                                    'description' => 'Local Pack & Geo-Grid',
+                                    'tab'         => 'local_grid',
+                                ],
                             ];
 
                             $gridPlatforms = [];
@@ -675,6 +688,8 @@
                                         <svg width="45" height="45" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" class="text-white"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
                                     @elseif($platform['key'] === 'gbp')
                                         <svg width="45" height="45" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" class="text-white"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 012 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                    @elseif($platform['key'] === 'local_grid')
+                                        <svg width="45" height="45" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" class="text-white"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                                     @else
                                         <i data-lucide="globe" style="width:36px;height:36px;color:#ffffff;"></i>
                                     @endif
@@ -703,9 +718,9 @@
             </div> {{-- closes wire:loading.remove wire:target="selectIntegration('overview')" --}}
         @else
             {{-- Single Integration View --}}
-            <div wire:key="integration-view-single-{{ $activeReportIntegrationId }}-{{ $selectedWebsiteId }}" class="client-integration-theme">
+            <div wire:key="integration-view-single-{{ $activeReportIntegrationId }}-{{ $selectedWebsiteId }}" class="{{ $activeReportIntegrationId === 'local_grid' ? 'w-full min-w-0 max-w-full' : 'client-integration-theme' }}">
                 {{-- Skeleton Loader for Single Integration matching actual data layout --}}
-                <div wire:loading wire:target="selectIntegration('ga4'), selectIntegration('gsc'), selectIntegration('youtube'), selectIntegration('keyword'), selectIntegration('gtm'), selectIntegration('gbp'), selectIntegration('gads'), selectIntegration('facebook'), selectIntegration('instagram'), selectIntegration('meta_ads'), selectIntegration('linkedin'), applyDateFilter, selectedWebsiteId" class="w-full font-sans pb-8 animate-pulse relative">
+                <div wire:loading wire:target="selectIntegration('ga4'), selectIntegration('gsc'), selectIntegration('youtube'), selectIntegration('keyword'), selectIntegration('gtm'), selectIntegration('gbp'), selectIntegration('local_grid'), selectIntegration('gads'), selectIntegration('facebook'), selectIntegration('instagram'), selectIntegration('meta_ads'), selectIntegration('linkedin'), applyDateFilter, selectedWebsiteId" class="w-full font-sans pb-8 animate-pulse relative">
                     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 space-y-6">
                         
                         @if($activeReportIntegrationId === 'gads' || $activeReportIntegrationId === 'meta_ads')
@@ -864,19 +879,27 @@
                 </div>
 
                 {{-- Real Single Integration Report --}}
-                <div wire:loading.remove wire:target="selectIntegration('ga4'), selectIntegration('gsc'), selectIntegration('youtube'), selectIntegration('keyword'), selectIntegration('gtm'), selectIntegration('gbp'), selectIntegration('gads'), selectIntegration('facebook'), selectIntegration('instagram'), selectIntegration('meta_ads'), selectIntegration('linkedin'), applyDateFilter, selectedWebsiteId">
-                    @include('modules.crm.clients.client-report', [
-                        'hideHeader' => true, 
-                        'hideToolbar' => true,
-                        'activeReportData' => $activeReportData,
-                        'dateFrom' => $dateFrom,
-                        'dateTo' => $dateTo,
-                        'compareDateFrom' => $compareDateFrom,
-                        'compareDateTo' => $compareDateTo,
-                        'compareFormat' => $compareFormat ?? 'percentage',
-                        'compareStacked' => true,
-                        'isClientPortal' => true
-                    ])
+                <div wire:loading.remove wire:target="selectIntegration('ga4'), selectIntegration('gsc'), selectIntegration('youtube'), selectIntegration('keyword'), selectIntegration('gtm'), selectIntegration('gbp'), selectIntegration('local_grid'), selectIntegration('gads'), selectIntegration('facebook'), selectIntegration('instagram'), selectIntegration('meta_ads'), selectIntegration('linkedin'), applyDateFilter, selectedWebsiteId">
+                    @if($activeReportIntegrationId === 'local_grid')
+                        @livewire('local-grid-manager', [
+                            'websiteId' => $selectedWebsiteId,
+                            'clientId' => $clientId ?? 0,
+                            'readOnly' => true,
+                        ], key('client-local-grid-' . $selectedWebsiteId))
+                    @else
+                        @include('modules.crm.clients.client-report', [
+                            'hideHeader' => true, 
+                            'hideToolbar' => true,
+                            'activeReportData' => $activeReportData,
+                            'dateFrom' => $dateFrom,
+                            'dateTo' => $dateTo,
+                            'compareDateFrom' => $compareDateFrom,
+                            'compareDateTo' => $compareDateTo,
+                            'compareFormat' => $compareFormat ?? 'percentage',
+                            'compareStacked' => true,
+                            'isClientPortal' => true
+                        ])
+                    @endif
                 </div>
             </div>
         @endif

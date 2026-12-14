@@ -369,6 +369,7 @@ class StaffClients extends Component
                                 'property_id' => $dbRecord->auth_credentials['property_id'] ?? null,
                                 'property_name' => $dbRecord->auth_credentials['property_name'] ?? null,
                                 'followers' => $dbRecord->auth_credentials['followers'] ?? 1195,
+                                'dfs_balance' => $dbRecord->auth_credentials['dfs_balance'] ?? null,
                                 'config_prefill' => match ($typeId) {
                                     'local_grid' => [
                                         'dfs_login' => (string) ($dbRecord->api_credentials['dfs_login'] ?? ''),
@@ -663,6 +664,14 @@ class StaffClients extends Component
                 'gmapsKey' => 'required|string',
             ]);
 
+            $authCreds = [];
+            try {
+                $bal = (new \App\Services\LocalGrid\DataForSeoClient(trim($this->dfsLogin), trim($this->dfsPassword)))->balance();
+                $authCreds['dfs_balance'] = round($bal, 2);
+            } catch (\Throwable $e) {
+                // Allow saving even if balance lookup fails
+            }
+
             \App\Modules\CRM\Websites\Models\WebsiteIntegration::updateOrCreate(
                 [
                     'website_id' => $this->selectedWebsiteId,
@@ -674,6 +683,7 @@ class StaffClients extends Component
                         'dfs_password' => trim($this->dfsPassword),
                         'gmaps_key' => trim($this->gmapsKey),
                     ],
+                    'auth_credentials' => $authCreds,
                     'status' => 'connected',
                     'use_test_data' => false,
                     'account_identifier' => trim($this->dfsLogin),
@@ -1081,8 +1091,12 @@ class StaffClients extends Component
         if ($integrationId === 'local_grid') {
             try {
                 $balance = \App\Services\LocalGrid\DataForSeoClient::forWebsite($this->selectedWebsiteId)->balance();
-                $integration->update(['last_sync_at' => now()]);
-                session()->flash('success', 'Local Map Grid verified! DataForSEO Balance: $' . number_format($balance, 2));
+                $authCreds = $integration->auth_credentials ?? [];
+                $authCreds['dfs_balance'] = round($balance, 2);
+                $integration->update([
+                    'auth_credentials' => $authCreds,
+                    'last_sync_at' => now(),
+                ]);
             } catch (\Throwable $e) {
                 session()->flash('error', 'Local Map Grid verification failed: ' . $e->getMessage());
             }

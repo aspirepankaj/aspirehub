@@ -134,6 +134,13 @@ class ClientDashboard extends Component
                 'tab'         => 'gbp',
                 'wave_color'  => '#e0f2fe',
             ],
+            'local_grid' => [
+                'key'         => 'local_grid',
+                'name'        => 'Local Map Grid',
+                'description' => 'Local Pack & Geo-Grid',
+                'tab'         => 'local_grid',
+                'wave_color'  => '#ccfbf1',
+            ],
         ];
 
         // Filter: ONLY show integrations that are actually connected!

@@ -215,7 +215,7 @@ class ClientMarketingReports extends Component
         $this->integrations = $integrationsCollection;
 
         // Custom Alphabetical Order by visible Label (A to Z):
-        $alphabeticalOrder = ['gads', 'ga4', 'gbp', 'instagram', 'keyword', 'linkedin', 'facebook', 'meta_ads', 'gsc', 'gtm', 'youtube'];
+        $alphabeticalOrder = ['gads', 'ga4', 'gbp', 'instagram', 'keyword', 'linkedin', 'local_grid', 'facebook', 'meta_ads', 'gsc', 'gtm', 'youtube'];
         
         $orderedIntegrations = [];
         foreach ($alphabeticalOrder as $key) {
@@ -299,7 +299,7 @@ class ClientMarketingReports extends Component
                 $connected = array_keys($this->integrations);
 
                 $allowedIntegrations = match($this->activeReportIntegrationId) {
-                    'seo' => ['gsc', 'keyword'],
+                    'seo' => ['gsc', 'keyword', 'local_grid'],
                     'social' => ['facebook', 'instagram', 'linkedin', 'youtube'],
                     default => $connected,
                 };
@@ -340,7 +340,7 @@ class ClientMarketingReports extends Component
                 $this->activeReportData = [];
             } else {
                 $tab = $this->activeReportIntegrationId;
-                
+
                 // Reset all other integrations data to keep Livewire state lightweight and fast
                 $this->ga4Data = [];
                 $this->gscData = [];
@@ -353,6 +353,11 @@ class ClientMarketingReports extends Component
                 $this->metaAdsData = [];
                 $this->linkedinData = [];
                 $this->gtmData = [];
+
+                if ($tab === 'local_grid') {
+                    $this->activeReportData = [];
+                    return;
+                }
 
                 $hasCompareDates = !empty($this->compareDateFrom) && !empty($this->compareDateTo);
                 $activeData = $this->loadIntegrationJsonData($clientFolder, $websiteFolder, $tab, $this->dateFrom, $this->dateTo, true);

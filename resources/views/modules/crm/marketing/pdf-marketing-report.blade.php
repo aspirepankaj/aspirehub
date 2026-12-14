@@ -426,7 +426,8 @@
 
     // Dynamically count total report pages based ONLY on connected integrations
     $dynamicCount = !empty($dynamicIntegrations) ? count($dynamicIntegrations) : 0;
-    $totalPages = ($hasGa4 ? 1 : 0) + ($hasGsc ? 1 : 0) + ($hasKeyword ? 1 : 0) + ($hasGbp ? 1 : 0) + ($hasGads ? 1 : 0) + ($hasFacebook ? 1 : 0) + ($hasMetaAds ? 1 : 0) + ($hasLinkedin ? 1 : 0) + ($hasYoutube ? 1 : 0) + $dynamicCount;
+    $localGridCount = (!empty($hasLocalGrid) && !empty($localGridData)) ? count($localGridData) : 0;
+    $totalPages = ($hasGa4 ? 1 : 0) + ($hasGsc ? 1 : 0) + ($hasKeyword ? 1 : 0) + ($hasGbp ? 1 : 0) + ($hasGads ? 1 : 0) + ($hasFacebook ? 1 : 0) + ($hasMetaAds ? 1 : 0) + ($hasLinkedin ? 1 : 0) + ($hasYoutube ? 1 : 0) + $localGridCount + $dynamicCount;
     if ($totalPages === 0) $totalPages = 1;
     $currentPageNum = 1;
 @endphp
@@ -3893,6 +3894,393 @@
     @if($isExplicitCompare)
     </tr></table>
     @endif
+</div>
+@endforeach
+@endif
+
+{{-- ========================================================================= --}}
+{{-- LOCAL MAP GRID PAGES                                                      --}}
+{{-- ========================================================================= --}}
+@if(!empty($hasLocalGrid) && !empty($localGridData))
+@foreach($localGridData as $lgItem)
+@php
+    $lgCfg = $lgItem['config'];
+    $lgRun = $lgItem['run'];
+    $lgPins = $lgItem['pins'] ?? [];
+    $lgComps = $lgItem['competitors'] ?? [];
+    $lgMapUri = $lgItem['mapDataUri'] ?? null;
+    $lgTotalPins = max(1, (int) ($lgRun->total_pins ?: count($lgPins) ?: 25));
+
+    // Rank distribution breakdown from pins
+    $lgDist = ['top3' => 0, 'mid' => 0, 'low' => 0, 'unranked' => 0];
+    $lgCenterIdx = null;
+    $lgBestDist = PHP_FLOAT_MAX;
+    foreach ($lgPins as $pIdx => $p) {
+        $rk = $p['rank'] ?? null;
+        if ($rk !== null && $rk <= 3) {
+            $lgDist['top3']++;
+        } elseif ($rk !== null && $rk <= 10) {
+            $lgDist['mid']++;
+        } elseif ($rk !== null && $rk <= 20) {
+            $lgDist['low']++;
+        } else {
+            $lgDist['unranked']++;
+        }
+        $dCenter = hypot(((float) ($p['px'] ?? 320)) - 320, ((float) ($p['py'] ?? 320)) - 320);
+        if ($dCenter < $lgBestDist) {
+            $lgBestDist = $dCenter;
+            $lgCenterIdx = $pIdx;
+        }
+    }
+
+    // Build 2x-supersampled composite PNG with GD so DomPDF renders crisp, centered pins
+    $lgCompositeUri = $lgMapUri;
+    if (function_exists('imagecreatetruecolor')) {
+        $scale = 2;
+        $size = 640 * $scale;
+        $canvas = imagecreatetruecolor($size, $size);
+        imagealphablending($canvas, true);
+        imagesavealpha($canvas, true);
+
+        $bgLight = imagecolorallocate($canvas, 241, 245, 249);
+        imagefill($canvas, 0, 0, $bgLight);
+
+        if ($lgMapUri && str_starts_with($lgMapUri, 'data:image/')) {
+            $commaPos = strpos($lgMapUri, ',');
+            if ($commaPos !== false) {
+                $rawMap = base64_decode(substr($lgMapUri, $commaPos + 1), true);
+                if ($rawMap !== false) {
+                    $srcImg = @imagecreatefromstring($rawMap);
+                    if ($srcImg !== false) {
+                        imagecopyresampled($canvas, $srcImg, 0, 0, 0, 0, $size, $size, imagesx($srcImg), imagesy($srcImg));
+                        imagedestroy($srcImg);
+                    }
+                }
+            }
+        } else {
+            // Fallback subtle grid lines if static map image unavailable
+            $gridCol = imagecolorallocate($canvas, 226, 232, 240);
+            for ($g = 128; $g < $size; $g += 128) {
+                imageline($canvas, $g, 0, $g, $size, $gridCol);
+                imageline($canvas, 0, $g, $size, $g, $gridCol);
+            }
+        }
+
+        $fontPath = base_path('vendor/dompdf/dompdf/lib/fonts/DejaVuSans-Bold.ttf');
+        $hasTtf = is_file($fontPath) && function_exists('imagettftext');
+
+        $colWhite  = imagecolorallocate($canvas, 255, 255, 255);
+        $colShadow = imagecolorallocatealpha($canvas, 15, 23, 42, 95);
+        $colTeal   = imagecolorallocate($canvas, 12, 74, 96);
+        $colGreen  = imagecolorallocate($canvas, 16, 185, 129);
+        $colAmber  = imagecolorallocate($canvas, 245, 158, 11);
+        $colOrange = imagecolorallocate($canvas, 249, 115, 22);
+        $colRose   = imagecolorallocate($canvas, 225, 29, 72);
+
+        foreach ($lgPins as $pIdx => $pin) {
+            $rk = $pin['rank'] ?? null;
+            $cx = (int) round(max(24, min(616, (float) ($pin['px'] ?? 320))) * $scale);
+            $cy = (int) round(max(24, min(616, (float) ($pin['py'] ?? 320))) * $scale);
+            $isCenter = ($pIdx === $lgCenterIdx);
+
+            $pinCol = match (true) {
+                $rk !== null && $rk <= 3 => $colGreen,
+                $rk !== null && $rk <= 10 => $colAmber,
+                $rk !== null && $rk <= 20 => $colOrange,
+                default => $colRose,
+            };
+
+            $rOuter = $isCenter ? 50 : 42;
+            imagefilledellipse($canvas, $cx, $cy + 4, $rOuter + 4, $rOuter + 4, $colShadow);
+            if ($isCenter) {
+                imagefilledellipse($canvas, $cx, $cy, $rOuter + 10, $rOuter + 10, $colTeal);
+            }
+            imagefilledellipse($canvas, $cx, $cy, $rOuter, $rOuter, $colWhite);
+            imagefilledellipse($canvas, $cx, $cy, $rOuter - 8, $rOuter - 8, $pinCol);
+
+            $label = $rk !== null ? (string) $rk : '20+';
+            if ($hasTtf) {
+                $fontSize = strlen($label) >= 3 ? 13 : (strlen($label) === 2 ? 15 : 17);
+                $bbox = imagettfbbox($fontSize, 0, $fontPath, $label);
+                $tw = abs($bbox[2] - $bbox[0]);
+                $th = abs($bbox[7] - $bbox[1]);
+                $tx = (int) round($cx - ($tw / 2) - $bbox[0]);
+                $ty = (int) round($cy + ($th / 2));
+                imagettftext($canvas, $fontSize, 0, $tx, $ty, $colWhite, $fontPath, $label);
+            } else {
+                $fw = imagefontwidth(5) * strlen($label);
+                $fh = imagefontheight(5);
+                imagestring($canvas, 5, (int) ($cx - $fw / 2), (int) ($cy - $fh / 2), $label, $colWhite);
+            }
+        }
+
+        ob_start();
+        imagepng($canvas);
+        $pngBytes = ob_get_clean();
+        imagedestroy($canvas);
+        if ($pngBytes !== false) {
+            $lgCompositeUri = 'data:image/png;base64,' . base64_encode($pngBytes);
+        }
+    }
+
+    $lgBadgeSolv = $renderKpiBadge(48, '#d1fae5', '#a7f3d0', 24, 24, '<path fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"/>');
+    $lgBadgeArp  = $renderKpiBadge(48, '#d0e7ec', '#cce5ec', 24, 24, '<path fill="none" stroke="#135266" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3" fill="none" stroke="#135266" stroke-width="2"/>');
+    $lgBadgeAtrp = $renderKpiBadge(48, '#e0f2fe', '#bae6fd', 24, 24, '<line x1="18" y1="20" x2="18" y2="10" stroke="#0369a1" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="20" x2="12" y2="4" stroke="#0369a1" stroke-width="2" stroke-linecap="round"/><line x1="6" y1="20" x2="6" y2="14" stroke="#0369a1" stroke-width="2" stroke-linecap="round"/>');
+    $lgBadgeTop1 = $renderKpiBadge(48, '#fef3c7', '#fde68a', 24, 24, '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>');
+@endphp
+<div class="page">
+    {{-- Header Banner matching AspireHub Report Theme --}}
+    <div class="header-banner">
+        <table class="header-table">
+            <tr>
+                <td style="width: 65%;">
+                    @if(!empty($logoBase64))
+                        <img src="{{ $logoBase64 }}" class="logo-img" alt="Aspire" />
+                    @else
+                        <div style="font-size: 18px; font-weight: 900; color: #ffffff;">ASPIRE DIGITAL</div>
+                    @endif
+                    <div>
+                        <span class="header-title-white">LOCAL MAP </span><span class="header-title-cyan">GRID</span>
+                    </div>
+                    <div class="header-divider"></div>
+                    <div class="header-subtitle">Google Maps Local Pack &bull; {{ $lgCfg->title }} &bull; &ldquo;{{ $lgCfg->keyword }}&rdquo; ({{ $lgCfg->location }})</div>
+                </td>
+                <td style="width: 35%; text-align: right; vertical-align: middle;">
+                    <span class="filter-pill">Scanned: {{ ($lgRun->completed_at ?? $lgRun->scan_date)?->format('M d, Y') }}</span>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="content-body">
+        {{-- 4 Modern KPI Summary Cards --}}
+        <table style="width: 100%; border-collapse: separate; border-spacing: 10px 0; margin-bottom: 18px;">
+            <tr>
+                <td style="width: 25%; padding: 0;">
+                    <div class="modern-kpi-card">
+                        <table class="modern-kpi-card-table">
+                            <tr>
+                                <td style="width: 52px; vertical-align: top;">
+                                    <img src="{{ $lgBadgeSolv }}" width="48" height="48" style="display: block;" alt="SoLV" />
+                                </td>
+                                <td style="vertical-align: top; padding-left: 10px;">
+                                    <div class="modern-kpi-title">SoLV % (Top 3)</div>
+                                    <div class="modern-kpi-val" style="color: #047857;">{{ number_format((float) $lgRun->solv_pct, 1) }}%</div>
+                                    <div class="modern-kpi-sub">{{ $lgDist['top3'] }} of {{ $lgTotalPins }} pins in 3-Pack</div>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </td>
+                <td style="width: 25%; padding: 0;">
+                    <div class="modern-kpi-card">
+                        <table class="modern-kpi-card-table">
+                            <tr>
+                                <td style="width: 52px; vertical-align: top;">
+                                    <img src="{{ $lgBadgeArp }}" width="48" height="48" style="display: block;" alt="ARP" />
+                                </td>
+                                <td style="vertical-align: top; padding-left: 10px;">
+                                    <div class="modern-kpi-title">ARP (Avg Rank)</div>
+                                    <div class="modern-kpi-val">{{ $lgRun->arp !== null ? number_format((float) $lgRun->arp, 2) : '—' }}</div>
+                                    <div class="modern-kpi-sub">Average across ranked pins</div>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </td>
+                <td style="width: 25%; padding: 0;">
+                    <div class="modern-kpi-card">
+                        <table class="modern-kpi-card-table">
+                            <tr>
+                                <td style="width: 52px; vertical-align: top;">
+                                    <img src="{{ $lgBadgeAtrp }}" width="48" height="48" style="display: block;" alt="ATRP" />
+                                </td>
+                                <td style="vertical-align: top; padding-left: 10px;">
+                                    <div class="modern-kpi-title">ATRP (All Pins)</div>
+                                    <div class="modern-kpi-val" style="color: #0369a1;">{{ number_format((float) $lgRun->atrp, 2) }}</div>
+                                    <div class="modern-kpi-sub">Includes unranked (21+)</div>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </td>
+                <td style="width: 25%; padding: 0;">
+                    <div class="modern-kpi-card">
+                        <table class="modern-kpi-card-table">
+                            <tr>
+                                <td style="width: 52px; vertical-align: top;">
+                                    <img src="{{ $lgBadgeTop1 }}" width="48" height="48" style="display: block;" alt="#1" />
+                                </td>
+                                <td style="vertical-align: top; padding-left: 10px;">
+                                    <div class="modern-kpi-title">#1 Rankings</div>
+                                    <div class="modern-kpi-val" style="color: #b45309;">{{ $lgRun->top1_count }} / {{ $lgTotalPins }}</div>
+                                    <div class="modern-kpi-sub">{{ $lgCfg->rows }}&times;{{ $lgCfg->cols }} Grid &bull; {{ $lgCfg->spacing_mi }} mi</div>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        {{-- Row 2: Map Grid Visual (Left) + Grid Metadata & Rank Distribution (Right) --}}
+        <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 18px; border-collapse: collapse;">
+            <tr>
+                <td width="53%" style="vertical-align: top; padding-right: 16px;">
+                    <div class="chart-box-card">
+                        <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 10px;">
+                            <tr>
+                                <td style="vertical-align: middle;">
+                                    <div class="chart-box-header" style="margin-bottom: 0;">Map Rank Grid</div>
+                                </td>
+                                <td style="text-align: right; vertical-align: middle; font-size: 10.5px; font-weight: 700; color: #475569;">
+                                    <span style="color: #10b981;">&#9679; 1&ndash;3</span> &nbsp;
+                                    <span style="color: #f59e0b;">&#9679; 4&ndash;10</span> &nbsp;
+                                    <span style="color: #f97316;">&#9679; 11&ndash;20</span> &nbsp;
+                                    <span style="color: #e11d48;">&#9679; 20+</span>
+                                </td>
+                            </tr>
+                        </table>
+                        @if($lgCompositeUri)
+                            <img src="{{ $lgCompositeUri }}" style="width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid #cbd5e1;" alt="Local Map Grid">
+                        @endif
+                        <div style="margin-top: 8px; font-size: 10.5px; color: #64748b; text-align: center;">
+                            Teal outer ring highlights the center target location &bull; {{ $lgTotalPins }} coordinates analyzed
+                        </div>
+                    </div>
+                </td>
+                <td width="47%" style="vertical-align: top;">
+                    {{-- Grid Configuration Summary Card --}}
+                    <div class="chart-box-card" style="margin-bottom: 14px;">
+                        <div class="chart-box-header">Grid Configuration &amp; Target</div>
+                        <table class="clean-report-table">
+                            <tr>
+                                <td style="color: #64748b; font-weight: 700; width: 38%;">Target Business</td>
+                                <td style="font-weight: 800; color: #0f172a;">{{ $lgCfg->title }}</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #64748b; font-weight: 700;">Search Keyword</td>
+                                <td style="font-weight: 800; color: #0c4a60;">&ldquo;{{ $lgCfg->keyword }}&rdquo;</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #64748b; font-weight: 700;">Target Location</td>
+                                <td>{{ $lgCfg->location }}</td>
+                            </tr>
+                            @if(!empty($lgCfg->street_address))
+                            <tr>
+                                <td style="color: #64748b; font-weight: 700;">Street Address</td>
+                                <td>{{ $lgCfg->street_address }}</td>
+                            </tr>
+                            @endif
+                            <tr>
+                                <td style="color: #64748b; font-weight: 700;">Grid Coverage</td>
+                                <td>{{ $lgCfg->rows }} &times; {{ $lgCfg->cols }} ({{ $lgTotalPins }} pins) &bull; {{ $lgCfg->spacing_mi }} mi spacing</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #64748b; font-weight: 700;">Scan Date</td>
+                                <td>{{ ($lgRun->completed_at ?? $lgRun->scan_date)?->format('M d, Y · h:i A') }}</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    {{-- Rank Distribution Breakdown Card --}}
+                    <div class="chart-box-card">
+                        <div class="chart-box-header">Rank Distribution Breakdown</div>
+                        @php
+                            $distRows = [
+                                ['label' => 'Top 3 (Local Pack)', 'count' => $lgDist['top3'], 'color' => '#10b981', 'bg' => '#ecfdf5', 'text' => '#047857'],
+                                ['label' => 'Positions 4 – 10', 'count' => $lgDist['mid'], 'color' => '#f59e0b', 'bg' => '#fffbeb', 'text' => '#b45309'],
+                                ['label' => 'Positions 11 – 20', 'count' => $lgDist['low'], 'color' => '#f97316', 'bg' => '#fff7ed', 'text' => '#c2410c'],
+                                ['label' => '20+ / Unranked', 'count' => $lgDist['unranked'], 'color' => '#e11d48', 'bg' => '#fff1f2', 'text' => '#be123c'],
+                            ];
+                        @endphp
+                        <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse: collapse;">
+                            @foreach($distRows as $dRow)
+                                @php $dPct = round(($dRow['count'] / $lgTotalPins) * 100, 1); @endphp
+                                <tr>
+                                    <td style="padding: 8px 0; border-bottom: {{ !$loop->last ? '1px solid #f1f5f9' : 'none' }};">
+                                        <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 4px;">
+                                            <tr>
+                                                <td style="font-size: 11.5px; font-weight: 700; color: #334155;">{{ $dRow['label'] }}</td>
+                                                <td style="text-align: right; font-size: 11.5px; font-weight: 800; color: {{ $dRow['text'] }};">
+                                                    {{ $dRow['count'] }} pins ({{ $dPct }}%)
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <div style="width: 100%; height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
+                                            <div style="width: {{ max(0, min(100, $dPct)) }}%; height: 8px; background: {{ $dRow['color'] }}; border-radius: 4px;"></div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </table>
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        {{-- Row 3: Full-Width Top Local Competitors Table --}}
+        <div class="section-badge" style="margin-top: 4px; margin-bottom: 10px;">Top Local Competitors</div>
+        <div class="table-box-card">
+            <table class="report-table" style="margin-top: 0;">
+                <thead>
+                    <tr>
+                        <th style="width: 5%; text-align: center;">#</th>
+                        <th style="width: 34%;">Business Name</th>
+                        <th style="width: 11%; text-align: right;">Avg Rank</th>
+                        <th style="width: 18%;">3-Pack Coverage</th>
+                        <th style="width: 10%; text-align: right;">SoLV %</th>
+                        <th style="width: 9%; text-align: right;">#1 Pins</th>
+                        <th style="width: 13%; text-align: right;">Miles from Target</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($lgComps as $cIdx => $c)
+                        @php
+                            $cTop3 = isset($c['top3']) ? (int) $c['top3'] : (int) round(((float) ($c['solv'] ?? 0) / 100) * $lgTotalPins);
+                            $cSolv = isset($c['solv']) ? (float) $c['solv'] : round(($cTop3 / $lgTotalPins) * 100, 1);
+                            $cMiles = !empty($c['target']) ? 0.0 : round((float) ($c['dist'] ?? 0), 1);
+                            $isTarget = !empty($c['target']);
+                        @endphp
+                        <tr style="{{ $isTarget ? 'background-color: #ecfdf5;' : '' }}">
+                            <td style="text-align: center; font-weight: 800; color: #64748b;">{{ $cIdx + 1 }}</td>
+                            <td style="font-weight: {{ $isTarget ? '800' : '600' }}; color: #0f172a; word-break: normal;">
+                                {{ \Illuminate\Support\Str::limit($c['name'] ?? '', 48) }}
+                                @if($isTarget)
+                                    <span style="background: #059669; color: #ffffff; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 800; margin-left: 4px;">TARGET</span>
+                                @endif
+                            </td>
+                            <td style="text-align: right; font-weight: 800; color: #135266;">{{ number_format((float) ($c['atrp'] ?? 0), 2) }}</td>
+                            <td>
+                                <table width="100%" cellspacing="0" cellpadding="0">
+                                    <tr>
+                                        <td style="width: 44px; font-weight: 700; font-size: 11px; color: #334155; border: none; padding: 0;">{{ $cTop3 }}/{{ $lgTotalPins }}</td>
+                                        <td style="border: none; padding: 0 0 0 6px;">
+                                            <div style="width: 100%; height: 7px; background: #e2e8f0; border-radius: 4px; overflow: hidden;">
+                                                <div style="width: {{ max(0, min(100, $cSolv)) }}%; height: 7px; background: {{ $isTarget ? '#059669' : '#4ea6b7' }}; border-radius: 4px;"></div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                            <td style="text-align: right; font-weight: 700; color: #047857;">{{ number_format($cSolv, 1) }}%</td>
+                            <td style="text-align: right; font-weight: 700;">{{ $c['top1'] ?? 0 }}</td>
+                            <td style="text-align: right; color: #475569;">{{ $isTarget ? '0.0 mi' : ($cMiles . ' mi') }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 18px; color: #64748b;">No competitor data available for this scan.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="page-footer">
+        <span class="page-footer-left">{{ $website->site_name }} &bull; Aspire Digital Solutions</span>
+        <span class="page-footer-right">Monthly SEO &amp; Marketing Report &bull; Page {{ $currentPageNum++ }} of {{ $totalPages }}</span>
+    </div>
 </div>
 @endforeach
 @endif

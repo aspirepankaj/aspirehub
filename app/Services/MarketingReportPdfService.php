@@ -91,6 +91,7 @@ class MarketingReportPdfService
                 'meta_ads' => 'Meta Ads',
                 'linkedin' => 'LinkedIn',
                 'gtm' => 'Google Tag Manager',
+                'local_grid' => 'Local Map Grid',
             ];
             $singlePlatformTitle = $platformNames[$normalizedTarget] ?? ucwords(str_replace(['_', '-'], ' ', $normalizedTarget));
         }
@@ -107,6 +108,7 @@ class MarketingReportPdfService
         $hasFacebook = ($integrations->has('facebook') || $integrations->has('instagram')) && (!$isSingleTarget || in_array($normTarget, ['facebook', 'instagram'], true));
         $hasMetaAds = ($integrations->has('meta_ads') || $integrations->has('facebook')) && (!$isSingleTarget || $normTarget === 'meta_ads');
         $hasLinkedin = $integrations->has('linkedin') && (!$isSingleTarget || $normTarget === 'linkedin');
+        $hasLocalGrid = $integrations->has('local_grid') && (!$isSingleTarget || $normTarget === 'local_grid');
 
         // Dynamically load data for connected integrations
         $knownTypes = ['ga4', 'gsc', 'keyword', 'youtube', 'gbp', 'gads', 'facebook', 'meta_ads', 'linkedin'];
@@ -122,6 +124,57 @@ class MarketingReportPdfService
         $facebookData = $hasFacebook ? $this->loadIntegrationJsonData($clientFolder, $websiteFolder, 'facebook', $dateFrom, $dateTo) : [];
         $metaAdsData = $hasMetaAds ? $this->loadIntegrationJsonData($clientFolder, $websiteFolder, 'meta_ads', $dateFrom, $dateTo) : [];
         $linkedinData = $hasLinkedin ? $this->loadIntegrationJsonData($clientFolder, $websiteFolder, 'linkedin', $dateFrom, $dateTo) : [];
+
+        $localGridData = [];
+        if ($hasLocalGrid) {
+            $scanner = app(\App\Services\LocalGrid\LocalGridScannerService::class);
+            $gridConfigs = \App\Modules\CRM\LocalGrid\Models\LocalGridConfig::where('website_id', $website->id)
+                ->where('is_active', true)
+                ->orderBy('title')
+                ->get();
+
+            foreach ($gridConfigs as $gCfg) {
+                $latestRun = \App\Modules\CRM\LocalGrid\Models\LocalGridRun::where('grid_config_id', $gCfg->id)
+                    ->where('status', 'completed')
+                    ->orderByDesc('scan_date')
+                    ->orderByDesc('id')
+                    ->first();
+
+                if (!$latestRun) {
+                    continue;
+                }
+
+                $payload = $latestRun->readReportJson();
+                $mapZoom = $scanner->chooseMapZoom($gCfg);
+                $projectedPins = [];
+                foreach ($payload['pins'] ?? [] as $pin) {
+                    $pt = $scanner->projectPoint(
+                        (float) $pin['lat'],
+                        (float) $pin['lng'],
+                        (float) $gCfg->center_lat,
+                        (float) $gCfg->center_lng,
+                        $mapZoom
+                    );
+                    $pin['px'] = $pt['x'];
+                    $pin['py'] = $pt['y'];
+                    $projectedPins[] = $pin;
+                }
+
+                $mapDataUri = null;
+                if (!empty($latestRun->map_image_path) && \Illuminate\Support\Facades\Storage::disk('public')->exists($latestRun->map_image_path)) {
+                    $bytes = \Illuminate\Support\Facades\Storage::disk('public')->get($latestRun->map_image_path);
+                    $mapDataUri = 'data:image/png;base64,' . base64_encode($bytes);
+                }
+
+                $localGridData[] = [
+                    'config' => $gCfg,
+                    'run' => $latestRun,
+                    'pins' => $projectedPins,
+                    'competitors' => array_slice($payload['competitors'] ?? [], 0, 8),
+                    'mapDataUri' => $mapDataUri,
+                ];
+            }
+        }
 
         // Comparison Data (MoM / previous period)
         $compareGa4 = [];
@@ -412,7 +465,7 @@ class MarketingReportPdfService
             'formattedCompareRange' => $formattedCompareRange,
             'targetIntegration' => $targetIntegration,
             'singlePlatformTitle' => $singlePlatformTitle,
-            'hasGa4' => $hasGa4 || (empty($targetIntegration) && !$hasGsc && !$hasKeyword && !$hasGbp),
+            'hasGa4' => $hasGa4 || (empty($targetIntegration) && !$hasGsc && !$hasKeyword && !$hasGbp && !$hasLocalGrid),
             'hasGsc' => $hasGsc,
             'hasKeyword' => $hasKeyword,
             'hasYoutube' => $hasYoutube,
@@ -421,6 +474,7 @@ class MarketingReportPdfService
             'hasFacebook' => $hasFacebook,
             'hasMetaAds' => $hasMetaAds,
             'hasLinkedin' => $hasLinkedin,
+            'hasLocalGrid' => $hasLocalGrid,
             'ga4Data' => $ga4Data,
             'gscData' => $gscData,
             'keywordData' => $keywordData,
@@ -430,6 +484,7 @@ class MarketingReportPdfService
             'facebookData' => $facebookData,
             'metaAdsData' => $metaAdsData,
             'linkedinData' => $linkedinData,
+            'localGridData' => $localGridData,
             'compareGa4' => $compareGa4,
             'compareGsc' => $compareGsc,
             'compareKeyword' => $compareKeyword,

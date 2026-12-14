@@ -16,6 +16,7 @@ class LocalGridManager extends Component
 {
     public int $websiteId = 0;
     public int $clientId = 0;
+    public bool $readOnly = false;
 
     public ?int $selectedConfigId = null;
     public ?int $selectedRunId = null;
@@ -57,10 +58,11 @@ class LocalGridManager extends Component
     // Scan Trigger State
     public string $scanDate = '';
 
-    public function mount(int $websiteId, int $clientId = 0): void
+    public function mount(int $websiteId, int $clientId = 0, bool $readOnly = false): void
     {
         $this->websiteId = $websiteId;
         $this->clientId = $clientId;
+        $this->readOnly = $readOnly;
         $this->scanDate = date('Y-m-d');
         $this->selectDefaultConfigAndRun();
     }
@@ -94,12 +96,18 @@ class LocalGridManager extends Component
 
     public function openCreateConfigModal(): void
     {
+        if ($this->readOnly) {
+            return;
+        }
         $this->resetConfigForm();
         $this->showConfigModal = true;
     }
 
     public function openEditConfigModal(int $configId): void
     {
+        if ($this->readOnly) {
+            return;
+        }
         $cfg = LocalGridConfig::where('website_id', $this->websiteId)->find($configId);
         if (!$cfg) {
             return;
@@ -140,6 +148,9 @@ class LocalGridManager extends Component
 
     public function lookupBusiness(): void
     {
+        if ($this->readOnly) {
+            return;
+        }
         $this->lookupError = null;
         $this->lookupResults = [];
 
@@ -186,6 +197,9 @@ class LocalGridManager extends Component
 
     public function applyLookupResult(int $index): void
     {
+        if ($this->readOnly) {
+            return;
+        }
         $item = $this->lookupResults[$index] ?? null;
         if (!$item) {
             return;
@@ -216,6 +230,9 @@ class LocalGridManager extends Component
 
     public function saveConfig(): void
     {
+        if ($this->readOnly) {
+            return;
+        }
         $this->validate([
             'title' => 'required|string|max:160',
             'location' => 'required|string|max:160',
@@ -275,6 +292,9 @@ class LocalGridManager extends Component
 
     public function deleteConfig(int $configId): void
     {
+        if ($this->readOnly) {
+            return;
+        }
         $cfg = LocalGridConfig::where('website_id', $this->websiteId)->find($configId);
         if (!$cfg) {
             return;
@@ -293,7 +313,7 @@ class LocalGridManager extends Component
 
     public function runScan(LocalGridScannerService $scanner): void
     {
-        if (!$this->selectedConfigId) {
+        if ($this->readOnly || !$this->selectedConfigId) {
             return;
         }
 

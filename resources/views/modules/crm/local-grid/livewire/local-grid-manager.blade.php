@@ -80,7 +80,7 @@
         }
     }"
     x-on:local-grid-modal-close.window="modalOpen = false"
-    class="space-y-6"
+    class="space-y-6 w-full min-w-0 max-w-full"
 >
     {{-- Flash Messages --}}
     @if (session()->has('success'))
@@ -106,21 +106,27 @@
                 </h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Predetermined location & keyword grids saved for month-to-month tracking.</p>
             </div>
+            @if(!$readOnly)
             <button type="button" x-on:click="openCreate()"
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#135266] hover:bg-[#0e3f4f] text-white text-xs font-bold shadow-sm transition active:scale-95 shrink-0">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
                 Add Grid View
             </button>
+            @endif
         </div>
 
         @if($configs->isEmpty())
             <div class="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 p-8 text-center">
                 <p class="text-sm font-bold text-slate-700 dark:text-slate-300">No predetermined grid views yet</p>
+                @if(!$readOnly)
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">Add one or more keyword + location grids (e.g. different cities or search terms) to start tracking monthly rankings.</p>
                 <button type="button" x-on:click="openCreate()"
                         class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">
                     + Create First Grid View
                 </button>
+                @else
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Your team hasn't configured any map grid views for this website yet.</p>
+                @endif
             </div>
         @else
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -201,6 +207,7 @@
                         @endif
                     @endif
 
+                    @if(!$readOnly)
                     <button type="button" wire:click="runScan" wire:loading.attr="disabled" wire:target="runScan"
                             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition active:scale-95">
                         <svg wire:loading.class="animate-spin" wire:target="runScan" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
@@ -218,6 +225,7 @@
                             class="px-3 py-2 rounded-xl border border-red-200/80 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-bold text-red-600 dark:text-red-400 transition">
                         Delete
                     </button>
+                    @endif
                 </div>
             </div>
         </div>
@@ -226,7 +234,9 @@
         @if(!$activeRun)
             <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-10 text-center">
                 <p class="text-sm font-bold text-slate-700 dark:text-slate-300">No scans recorded for "{{ $selectedConfig->title }}" yet.</p>
+                @if(!$readOnly)
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">Click <strong>Run Monthly Scan</strong> above to capture this month's {{ $selectedConfig->rows }}x{{ $selectedConfig->cols }} Google Maps grid.</p>
+                @endif
             </div>
         @elseif($activeRun->status !== 'completed')
             @php
@@ -318,23 +328,6 @@
                 @endif
             </div>
         @else
-            {{-- Completed Report Timestamp Banner --}}
-            @php
-                $completedAt = $activeRun->completed_at ?? $activeRun->updated_at;
-                $durationSec = ($activeRun->started_at && $activeRun->completed_at)
-                    ? max(1, $activeRun->started_at->diffInSeconds($activeRun->completed_at))
-                    : null;
-            @endphp
-            <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/40 text-xs">
-                <div class="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span>Report Generated: <strong>{{ $completedAt?->timezone(config('app.timezone'))->format('M d, Y · h:i A') }}</strong></span>
-                    @if($durationSec !== null)
-                        <span class="text-emerald-600 dark:text-emerald-400">({{ $durationSec }}s)</span>
-                    @endif
-                </div>
-                <span class="text-[11px] font-semibold text-emerald-700/80 dark:text-emerald-300/80">{{ $activeRun->total_pins }} pins analyzed</span>
-            </div>
             {{-- KPI Cards --}}
             @php
                 $solvDelta = $compareRun ? round((float) $activeRun->solv_pct - (float) $compareRun->solv_pct, 1) : null;
@@ -394,7 +387,7 @@
             {{-- Map Grid + Selected Pin Inspector --}}
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 {{-- Visual Map Grid --}}
-                <div x-data="{ showCompetitors: false }" class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
+                <div x-data="{ showCompetitors: false }" class="lg:col-span-5 min-w-0 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
                     <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
                         <div class="flex items-center gap-2 min-w-0">
                             <h5 class="text-sm font-bold text-slate-900 dark:text-white">Map Rank Grid</h5>
@@ -500,7 +493,8 @@
                             <div class="p-2.5 rounded-xl border text-xs {{ $isTarget ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30' : 'border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30' }}">
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="flex items-start gap-2 min-w-0">
-                                        <span class="w-6 h-6 rounded-lg font-extrabold text-[11px] flex items-center justify-center shrink-0 {{ $isTarget ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200' }}">
+                                        <span class="w-6 h-6 rounded-lg font-extrabold text-[11px] flex items-center justify-center shrink-0"
+                                              style="{{ $isTarget ? 'background-color: #059669; color: #ffffff;' : 'background-color: #e2e8f0; color: #334155;' }}">
                                             {{ $row['r'] }}
                                         </span>
                                         <div class="min-w-0">
@@ -624,6 +618,7 @@
     @endif
 
     {{-- Add / Edit Predetermined Grid Modal (Pure Alpine open/close = zero network roundtrip) --}}
+    @if(!$readOnly)
     <div x-show="modalOpen"
          x-transition.opacity.duration.150ms
          style="display: none;"
@@ -807,4 +802,5 @@
             </form>
         </div>
     </div>
+    @endif
 </div>

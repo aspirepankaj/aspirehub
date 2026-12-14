@@ -1237,6 +1237,15 @@
                                         </span>
                                     </div>
                                 </div>
+                            @if ($integration['id'] === 'local_grid' && $isConnected)
+                                <div class="mt-3 flex items-center justify-between text-xs p-2.5 bg-slate-50/50 dark:bg-slate-900/30 rounded-2xl border border-slate-200/50 dark:border-slate-850/50 mb-4">
+                                    <span class="text-slate-455 dark:text-slate-550 font-medium">DataForSEO Balance</span>
+                                    <span class="font-bold text-emerald-600 dark:text-emerald-400">
+                                        {{ isset($integration['dfs_balance']) && $integration['dfs_balance'] !== null ? '$' . number_format((float) $integration['dfs_balance'], 2) : 'Click Refresh' }}
+                                    </span>
+                                </div>
+                            @endif
+
                             @if ($integration['id'] === 'ga4' && $isConnected)
                                 @if (!$integration['property_id'])
                                     <x-crm.ga4-property-selector

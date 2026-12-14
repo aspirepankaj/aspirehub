@@ -96,6 +96,7 @@
                 $activeTab = request()->query('tab');
                 $isGa4Active = $isMarketingActive && $activeTab === 'ga4';
                 $isSeoActive = $isMarketingActive && in_array($activeTab, ['seo', 'gsc', 'keyword']);
+                $isLocalGridActive = $isMarketingActive && $activeTab === 'local_grid';
                 $isGadsActive = $isMarketingActive && $activeTab === 'gads';
                 $isSocialActive = $isMarketingActive && in_array($activeTab, ['social', 'facebook', 'instagram', 'linkedin', 'youtube']);
                 $isMetaAdsActive = $isMarketingActive && $activeTab === 'meta_ads';
@@ -129,11 +130,12 @@
                 }
                 $hasGa4Integ = in_array('ga4', $navConnectedTypes);
                 $hasSeoInteg = (bool) array_intersect(['gsc', 'keyword', 'gbp'], $navConnectedTypes);
+                $hasLocalGridInteg = in_array('local_grid', $navConnectedTypes);
                 $hasGadsInteg = in_array('gads', $navConnectedTypes);
                 $hasSocialInteg = (bool) array_intersect(['facebook', 'instagram', 'linkedin', 'youtube'], $navConnectedTypes);
                 // Meta Ads is only active if 'meta_ads' integration is explicitly connected, or if Facebook integration is connected
                 $hasMetaAdsInteg = in_array('meta_ads', $navConnectedTypes) || in_array('facebook', $navConnectedTypes);
-                $hasAnySubmenu = $hasGa4Integ || $hasSeoInteg || $hasGadsInteg || $hasSocialInteg || $hasMetaAdsInteg;
+                $hasAnySubmenu = $hasGa4Integ || $hasSeoInteg || $hasLocalGridInteg || $hasGadsInteg || $hasSocialInteg || $hasMetaAdsInteg;
                 $hasMarketingMenu = !empty($navConnectedTypes);
             @endphp
             @if($hasMarketingMenu)
@@ -161,6 +163,12 @@
                     <a href="{{ route('client.marketing') }}?tab=seo" class="portal-nav-item text-xs h-8 pl-3.5 {{ $isSeoActive ? 'active' : '' }}" data-label="SEO Reports">
                         <i data-lucide="search" style="width:14px;height:14px"></i>
                         <span>SEO Reports</span>
+                    </a>
+                    @endif
+                    @if($hasLocalGridInteg)
+                    <a href="{{ route('client.marketing') }}?tab=local_grid" class="portal-nav-item text-xs h-8 pl-3.5 {{ $isLocalGridActive ? 'active' : '' }}" data-label="Local Map Grid">
+                        <i data-lucide="map-pin" style="width:14px;height:14px"></i>
+                        <span>Local Map Grid</span>
                     </a>
                     @endif
                     @if($hasGadsInteg)

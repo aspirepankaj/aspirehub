@@ -171,6 +171,11 @@
                                     <rect x="2" y="8" width="10" height="50" rx="5" fill="#ffffff"/>
                                     <path d="m29 2-16 20 16 20h13L26 22 42 2Z" fill="#ffffff"/>
                                     </svg>
+                            @elseif($platform['key'] === 'local_grid')
+                                <svg width="44" height="44" fill="none" viewBox="0 0 24 24" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                    <path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
                             @else
                                 <i data-lucide="globe" style="width:36px;height:36px;color:#0284c7;"></i>
                             @endif
