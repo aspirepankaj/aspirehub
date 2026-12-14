@@ -120,6 +120,11 @@ class ManageClients extends Component
     public string $linkedinClientSecret = '';
     public string $linkedinScopes = 'openid profile email w_member_social r_basicprofile r_organization_social rw_organization_admin r_organization_followers';
 
+    // Local Map Grid (DataForSEO + Google Static Maps) Integration Fields
+    public string $dfsLogin = '';
+    public string $dfsPassword = '';
+    public string $gmapsKey = '';
+
     // Report Modal State
     public bool $showReportModal = false;
     public string $activeReportIntegrationId = '';
@@ -842,6 +847,16 @@ class ManageClients extends Component
             $this->linkedinScopes = $apiCreds['scopes'] ?? config('services.linkedin.scopes', 'openid profile email w_member_social r_basicprofile r_organization_social rw_organization_admin r_organization_followers');
         }
 
+        if ($integrationId === 'local_grid' && $this->selectedWebsiteId) {
+            $integ = \App\Modules\CRM\Websites\Models\WebsiteIntegration::where('website_id', $this->selectedWebsiteId)
+                ->where('integration_type', 'local_grid')
+                ->first();
+            $apiCreds = $integ ? ($integ->api_credentials ?? []) : [];
+            $this->dfsLogin = (string) ($apiCreds['dfs_login'] ?? '');
+            $this->dfsPassword = (string) ($apiCreds['dfs_password'] ?? '');
+            $this->gmapsKey = (string) ($apiCreds['gmaps_key'] ?? '');
+        }
+
         $this->showConfigModal = true;
     }
 
@@ -853,6 +868,10 @@ class ManageClients extends Component
         $this->linkedinClientId = '';
         $this->linkedinClientSecret = '';
         $this->linkedinScopes = 'openid profile email w_member_social r_basicprofile r_organization_social rw_organization_admin r_organization_followers';
+        $this->dfsLogin = '';
+        $this->dfsPassword = '';
+        $this->gmapsKey = '';
+        $this->dispatch('integration-config-modal-close');
     }
 
 
@@ -932,6 +951,36 @@ class ManageClients extends Component
     public function saveCredentials(): void
     {
         if (!$this->selectedWebsiteId || !$this->activeConfigIntegrationId) {
+            return;
+        }
+
+        if ($this->activeConfigIntegrationId === 'local_grid') {
+            $this->validate([
+                'dfsLogin' => 'required|string',
+                'dfsPassword' => 'required|string',
+                'gmapsKey' => 'required|string',
+            ]);
+
+            \App\Modules\CRM\Websites\Models\WebsiteIntegration::updateOrCreate(
+                [
+                    'website_id' => $this->selectedWebsiteId,
+                    'integration_type' => 'local_grid',
+                ],
+                [
+                    'api_credentials' => [
+                        'dfs_login' => trim($this->dfsLogin),
+                        'dfs_password' => trim($this->dfsPassword),
+                        'gmaps_key' => trim($this->gmapsKey),
+                    ],
+                    'status' => 'connected',
+                    'use_test_data' => false,
+                    'account_identifier' => trim($this->dfsLogin),
+                    'last_sync_at' => now(),
+                ]
+            );
+
+            session()->flash('success', 'Local Map Grid credentials saved and connected!');
+            $this->closeConfigModal();
             return;
         }
 
@@ -1364,6 +1413,17 @@ class ManageClients extends Component
 
         if (!$integration) {
             session()->flash('error', "Integration not configured yet.");
+            return;
+        }
+
+        if ($integrationId === 'local_grid') {
+            try {
+                $balance = \App\Services\LocalGrid\DataForSeoClient::forWebsite($this->selectedWebsiteId)->balance();
+                $integration->update(['last_sync_at' => now()]);
+                session()->flash('success', 'Local Map Grid verified! DataForSEO Balance: $' . number_format($balance, 2));
+            } catch (\Throwable $e) {
+                session()->flash('error', 'Local Map Grid verification failed: ' . $e->getMessage());
+            }
             return;
         }
 
@@ -4812,6 +4872,7 @@ class ManageClients extends Component
                         'gtm' => ['name' => 'Google Tag Manager', 'category' => 'Analytics'],
                         'facebook' => ['name' => 'Facebook', 'category' => 'Social Media'],
                         'linkedin' => ['name' => 'LinkedIn', 'category' => 'Social Media'],
+                        'local_grid' => ['name' => 'Local Map Grid', 'category' => 'Local SEO'],
                     ];
 
                     $websiteRecord = $clientWebsites->where('id', $this->selectedWebsiteId)->first();
@@ -4860,6 +4921,19 @@ class ManageClients extends Component
                                 'property_name' => $dbRecord->auth_credentials['property_name'] ?? null,
                                 'followers' => $dbRecord->auth_credentials['followers'] ?? 1195,
                                 'report_data' => $reportData,
+                                'config_prefill' => match ($typeId) {
+                                    'local_grid' => [
+                                        'dfs_login' => (string) ($dbRecord->api_credentials['dfs_login'] ?? ''),
+                                        'dfs_password' => (string) ($dbRecord->api_credentials['dfs_password'] ?? ''),
+                                        'gmaps_key' => (string) ($dbRecord->api_credentials['gmaps_key'] ?? ''),
+                                    ],
+                                    'linkedin' => [
+                                        'client_id' => (string) ($dbRecord->api_credentials['client_id'] ?? config('services.linkedin.client_id', '') ?? ''),
+                                        'client_secret' => (string) ($dbRecord->api_credentials['client_secret'] ?? config('services.linkedin.client_secret', '') ?? ''),
+                                        'scopes' => (string) ($dbRecord->api_credentials['scopes'] ?? 'openid profile email w_member_social r_basicprofile r_organization_social rw_organization_admin r_organization_followers'),
+                                    ],
+                                    default => [],
+                                },
                             ];
                         } else {
                             $clientIntegrations[] = [

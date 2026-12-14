@@ -15,6 +15,13 @@ class AdminClientMarketingTab extends Component
 {
     use LoadsMarketingReports;
 
+    public bool $overviewReady = false;
+
+    public function loadOverview(): void
+    {
+        $this->overviewReady = true;
+    }
+
     public int $clientId = 0;
     public ?int $selectedWebsiteId = null;
     public string $activeTab = 'overview';
@@ -52,7 +59,7 @@ class AdminClientMarketingTab extends Component
         }
 
         $tab = request()->query('tab');
-        if ($tab && $tab !== 'marketing' && in_array($tab, ['overview', 'ga4', 'gsc', 'youtube', 'keyword', 'gbp', 'gads', 'facebook', 'instagram', 'meta_ads', 'linkedin', 'gtm'])) {
+        if ($tab && $tab !== 'marketing' && in_array($tab, ['overview', 'ga4', 'gsc', 'youtube', 'keyword', 'gbp', 'gads', 'facebook', 'instagram', 'meta_ads', 'linkedin', 'gtm', 'local_grid'])) {
             $this->activeTab = $tab;
         } else {
             $this->activeTab = 'overview';
@@ -176,8 +183,8 @@ class AdminClientMarketingTab extends Component
             }
         }
 
-        // When activeTab is 'overview', load overview summary data for connected integrations
-        if ($this->activeTab === 'overview' && $website) {
+        // When activeTab is 'overview', load overview summary data asynchronously after initial render
+        if ($this->activeTab === 'overview' && $website && $this->overviewReady) {
             $client = Client::with('user')->find($this->clientId);
             if ($client) {
                 $userName = Str::slug(Str::lower($client->user->name ?? 'client'));

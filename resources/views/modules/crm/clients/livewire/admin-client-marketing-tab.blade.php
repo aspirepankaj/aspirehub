@@ -49,6 +49,7 @@
                 $isInstagramConnected = in_array('instagram', $connectedTypes);
                 $isMetaAdsConnected = in_array('meta_ads', $connectedTypes);
                 $isLinkedinConnected = in_array('linkedin', $connectedTypes);
+                $isLocalGridConnected = in_array('local_grid', $connectedTypes);
             @endphp
 
             {{-- Integrations Tabs (Flat List) --}}
@@ -56,6 +57,7 @@
                 $allTabs = [
                     'ga4' => ['connected' => $isGa4Connected, 'label' => 'Google Analytics 4'],
                     'gsc' => ['connected' => $isGscConnected, 'label' => 'Search Console'],
+                    'local_grid' => ['connected' => $isLocalGridConnected, 'label' => 'Local Map Grid'],
                     'keyword' => ['connected' => $isKeywordConnected, 'label' => 'Keyword.com'],
                     'gads' => ['connected' => $isGadsConnected, 'label' => 'Google Ads'],
                     'meta_ads' => ['connected' => $isMetaAdsConnected, 'label' => 'Meta Ads'],
@@ -109,6 +111,8 @@
                                 <svg class="w-4 h-4 {{ $isActive ? 'text-white' : 'text-blue-500' }} shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                             @elseif($intgId === 'gtm')
                                 <svg class="w-4 h-4 {{ $isActive ? 'text-white' : 'text-indigo-500' }} shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
+                            @elseif($intgId === 'local_grid')
+                                <svg class="w-4 h-4 {{ $isActive ? 'text-white' : 'text-teal-600' }} shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                             @else
                                 <svg class="w-4 h-4 {{ $isActive ? 'text-white' : 'text-indigo-500' }} shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                             @endif
@@ -142,8 +146,18 @@
                             @include('partials.marketing-report-send-modal', ['client' => $currClient, 'website' => $currWebsite, 'integration' => 'overview'])
                         </div>
 
-                        {{-- Render Overview Cards --}}
-                        <div class="space-y-6" wire:key="overview-dashboard-container">
+                        {{-- Render Overview Cards (deferred via wire:init so single-client page opens instantly) --}}
+                        <div class="space-y-6" wire:key="overview-dashboard-container" wire:init="loadOverview">
+                            @if(!$this->overviewReady)
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
+                                    @for($sk = 0; $sk < 4; $sk++)
+                                        <div class="bg-white/80 dark:bg-slate-900/80 rounded-2xl border border-slate-100 dark:border-slate-800 p-5 shadow-sm h-28 flex flex-col justify-center">
+                                            <div class="h-3 bg-slate-200/80 dark:bg-slate-700/80 rounded w-1/2 mb-2"></div>
+                                            <div class="h-7 bg-slate-200/80 dark:bg-slate-700/80 rounded w-3/4"></div>
+                                        </div>
+                                    @endfor
+                                </div>
+                            @else
                             @php
                                 $daysDiff = 30;
                                 if (!empty($dateFrom) && !empty($dateTo)) {
@@ -1087,7 +1101,13 @@
                                     </div>
                                 </div>
                             @endif
+                            @endif
                         </div>
+                    @elseif($activeTab === 'local_grid')
+                        @livewire('local-grid-manager', [
+                            'websiteId' => $selectedWebsiteId,
+                            'clientId' => $clientId,
+                        ], key('local-grid-mgr-'.$clientId.'-'.$selectedWebsiteId))
                     @else
                         {{-- Render Selected Single Integration Report --}}
                         @livewire('admin-client-report', [

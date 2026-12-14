@@ -56,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
 
         \Livewire\Livewire::component('admin-client-report', \App\Modules\CRM\Clients\Livewire\AdminClientReport::class);
         \Livewire\Livewire::component('admin-client-marketing-tab', \App\Modules\CRM\Clients\Livewire\AdminClientMarketingTab::class);
+        \Livewire\Livewire::component('local-grid-manager', \App\Modules\CRM\LocalGrid\Livewire\LocalGridManager::class);
 
         \Livewire\Livewire::component('client-dashboard', \App\Modules\Client\Dashboard\Livewire\ClientDashboard::class);
         \Livewire\Livewire::component('client-websites', \App\Modules\Client\Dashboard\Livewire\ClientMyWebsites::class);
