@@ -462,13 +462,18 @@
                     </button>
                 </div>
                 @foreach($connectedWebsitesForActiveIntegration as $cw)
-                    @php $isChecked = in_array((int) $cw->id, array_map('intval', $selectedWebsiteIds ?? []), true); @endphp
-                    <label wire:key="ms-site-chk-{{ $cw->id }}"
-                           class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition select-none {{ $isChecked ? 'bg-[#135266]/10 dark:bg-teal-950/40 border-[#135266]/40 text-[#135266] dark:text-[#5eead4]' : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300' }}">
+                    @php
+                        $isChecked = in_array((int) $cw->id, array_map('intval', $selectedWebsiteIds ?? []), true);
+                        $isLastChecked = $isChecked && $selectedCount <= 1;
+                    @endphp
+                    <label wire:key="ms-site-chk-{{ $cw->id }}-{{ $isLastChecked ? 'locked' : 'free' }}"
+                           @if($isLastChecked) title="At least one property must remain selected" @endif
+                           class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition select-none {{ $isLastChecked ? 'cursor-not-allowed' : 'cursor-pointer' }} {{ $isChecked ? 'bg-[#135266]/10 dark:bg-teal-950/40 border-[#135266]/40 text-[#135266] dark:text-[#5eead4]' : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300' }}">
                         <input type="checkbox"
-                               wire:click="toggleWebsiteSelection({{ $cw->id }})"
+                               @if(!$isLastChecked) wire:click="toggleWebsiteSelection({{ $cw->id }})" @endif
                                @checked($isChecked)
-                               class="w-3.5 h-3.5 rounded border-slate-300 text-[#135266] focus:ring-[#135266] cursor-pointer" />
+                               @disabled($isLastChecked)
+                               class="w-3.5 h-3.5 rounded border-slate-300 text-[#135266] focus:ring-[#135266] {{ $isLastChecked ? 'cursor-not-allowed opacity-80' : 'cursor-pointer' }}" />
                         <span>{{ $cw->site_name }}</span>
                     </label>
                 @endforeach
