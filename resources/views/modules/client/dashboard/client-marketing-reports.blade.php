@@ -440,6 +440,38 @@
                 </div>
             </div>
         </div>
+
+        {{-- Multi-Site Checkboxes (shown only when 2+ client websites have this integration connected) --}}
+        @if(!in_array($activeReportIntegrationId, ['overview', 'seo', 'social', 'local_grid']) && !empty($connectedWebsitesForActiveIntegration) && count($connectedWebsitesForActiveIntegration) > 1)
+            @php
+                $selectedCount = count($selectedWebsiteIds ?? []);
+                $totalConnectedCount = count($connectedWebsitesForActiveIntegration);
+                $allChecked = $selectedCount === $totalConnectedCount;
+            @endphp
+            <div class="mt-3 p-3 rounded-2xl bg-white/95 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-2 mr-1">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        Properties ({{ $selectedCount }}/{{ $totalConnectedCount }})
+                    </span>
+                    <button type="button"
+                            wire:click="selectAllConnectedWebsites"
+                            class="px-2 py-0.5 rounded-lg text-[10px] font-bold border transition cursor-pointer {{ $allChecked ? 'bg-[#135266] text-white border-[#135266]' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100' }}">
+                        {{ $allChecked ? 'Single Site' : 'Select All' }}
+                    </button>
+                </div>
+                @foreach($connectedWebsitesForActiveIntegration as $cw)
+                    @php $isChecked = in_array((int) $cw->id, array_map('intval', $selectedWebsiteIds ?? []), true); @endphp
+                    <label wire:key="ms-site-chk-{{ $cw->id }}"
+                           class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition select-none {{ $isChecked ? 'bg-[#135266]/10 dark:bg-teal-950/40 border-[#135266]/40 text-[#135266] dark:text-[#5eead4]' : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300' }}">
+                        <input type="checkbox"
+                               wire:click="toggleWebsiteSelection({{ $cw->id }})"
+                               @checked($isChecked)
+                               class="w-3.5 h-3.5 rounded border-slate-300 text-[#135266] focus:ring-[#135266] cursor-pointer" />
+                        <span>{{ $cw->site_name }}</span>
+                    </label>
+                @endforeach
+            </div>
+        @endif
     </div>
 
     @if($activeReportIntegrationId === 'overview' && isset($stats))
@@ -720,7 +752,7 @@
             {{-- Single Integration View --}}
             <div wire:key="integration-view-single-{{ $activeReportIntegrationId }}-{{ $selectedWebsiteId }}" class="{{ $activeReportIntegrationId === 'local_grid' ? 'w-full min-w-0 max-w-full' : 'client-integration-theme' }}">
                 {{-- Skeleton Loader for Single Integration matching actual data layout --}}
-                <div wire:loading wire:target="selectIntegration('ga4'), selectIntegration('gsc'), selectIntegration('youtube'), selectIntegration('keyword'), selectIntegration('gtm'), selectIntegration('gbp'), selectIntegration('local_grid'), selectIntegration('gads'), selectIntegration('facebook'), selectIntegration('instagram'), selectIntegration('meta_ads'), selectIntegration('linkedin'), applyDateFilter, selectedWebsiteId" class="w-full font-sans pb-8 animate-pulse relative">
+                <div wire:loading wire:target="selectIntegration('ga4'), selectIntegration('gsc'), selectIntegration('youtube'), selectIntegration('keyword'), selectIntegration('gtm'), selectIntegration('gbp'), selectIntegration('local_grid'), selectIntegration('gads'), selectIntegration('facebook'), selectIntegration('instagram'), selectIntegration('meta_ads'), selectIntegration('linkedin'), toggleWebsiteSelection, selectAllConnectedWebsites, applyDateFilter, selectedWebsiteId" class="w-full font-sans pb-8 animate-pulse relative">
                     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 space-y-6">
                         
                         @if($activeReportIntegrationId === 'gads' || $activeReportIntegrationId === 'meta_ads')
@@ -879,7 +911,7 @@
                 </div>
 
                 {{-- Real Single Integration Report --}}
-                <div wire:loading.remove wire:target="selectIntegration('ga4'), selectIntegration('gsc'), selectIntegration('youtube'), selectIntegration('keyword'), selectIntegration('gtm'), selectIntegration('gbp'), selectIntegration('local_grid'), selectIntegration('gads'), selectIntegration('facebook'), selectIntegration('instagram'), selectIntegration('meta_ads'), selectIntegration('linkedin'), applyDateFilter, selectedWebsiteId">
+                <div wire:loading.remove wire:target="selectIntegration('ga4'), selectIntegration('gsc'), selectIntegration('youtube'), selectIntegration('keyword'), selectIntegration('gtm'), selectIntegration('gbp'), selectIntegration('local_grid'), selectIntegration('gads'), selectIntegration('facebook'), selectIntegration('instagram'), selectIntegration('meta_ads'), selectIntegration('linkedin'), toggleWebsiteSelection, selectAllConnectedWebsites, applyDateFilter, selectedWebsiteId">
                     @if($activeReportIntegrationId === 'local_grid')
                         @livewire('local-grid-manager', [
                             'websiteId' => $selectedWebsiteId,

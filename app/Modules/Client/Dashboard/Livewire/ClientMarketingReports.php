@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
+use App\Services\MultiSiteReportAggregator;
 use App\Traits\LoadsMarketingReports;
 
 #[Layout('layouts.client-portal')]
@@ -22,6 +23,8 @@ class ClientMarketingReports extends Component
 
     public ?int $selectedWebsiteId = null;
     public ?int $websiteId = null;
+    public array $selectedWebsiteIds = [];
+    protected array $connectedWebsitesForActiveIntegration = [];
 
     public ?string $activeReportIntegrationId = 'overview';
     public ?string $activeReportPropertyId = null;
@@ -129,13 +132,112 @@ class ClientMarketingReports extends Component
     public function updatedSelectedWebsiteId()
     {
         $this->websiteId = $this->selectedWebsiteId;
+        $this->selectedWebsiteIds = $this->selectedWebsiteId ? [(int) $this->selectedWebsiteId] : [];
         $this->loadIntegrationsAndMonths();
     }
 
     public function updatedActiveReportIntegrationId()
     {
+        $this->syncSelectedWebsitesForActiveIntegration();
         $this->updateActivePropertyId();
         $this->loadReportData();
+    }
+
+    public function toggleWebsiteSelection(int $websiteId): void
+    {
+        $connected = $this->resolveConnectedWebsitesForIntegration((string) $this->activeReportIntegrationId);
+        $connectedIds = collect($connected)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (!in_array($websiteId, $connectedIds, true)) {
+            return;
+        }
+
+        $current = array_values(array_intersect(array_map('intval', $this->selectedWebsiteIds), $connectedIds));
+        if (in_array($websiteId, $current, true)) {
+            if (count($current) <= 1) {
+                return;
+            }
+            $current = array_values(array_diff($current, [$websiteId]));
+        } else {
+            $current[] = $websiteId;
+        }
+
+        $this->selectedWebsiteIds = $current;
+        $this->loadReportData();
+    }
+
+    public function selectAllConnectedWebsites(): void
+    {
+        $connected = $this->resolveConnectedWebsitesForIntegration((string) $this->activeReportIntegrationId);
+        $connectedIds = collect($connected)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (empty($connectedIds)) {
+            return;
+        }
+
+        $current = array_values(array_intersect(array_map('intval', $this->selectedWebsiteIds), $connectedIds));
+        if (count($current) === count($connectedIds)) {
+            $fallbackId = in_array((int) $this->selectedWebsiteId, $connectedIds, true)
+                ? (int) $this->selectedWebsiteId
+                : $connectedIds[0];
+            $this->selectedWebsiteIds = [$fallbackId];
+        } else {
+            $this->selectedWebsiteIds = $connectedIds;
+        }
+
+        $this->loadReportData();
+    }
+
+    protected function resolveConnectedWebsitesForIntegration(string $integrationType): array
+    {
+        if (in_array($integrationType, ['overview', 'seo', 'social', 'local_grid', ''], true)) {
+            return [];
+        }
+
+        $this->ensureWebsitesLoaded();
+        $sites = collect($this->websites);
+        if ($sites->isEmpty()) {
+            return [];
+        }
+
+        $typesToCheck = in_array($integrationType, ['instagram', 'meta_ads'], true)
+            ? [$integrationType, 'facebook']
+            : [$integrationType];
+
+        $matchingSiteIds = WebsiteIntegration::whereIn('website_id', $sites->pluck('id'))
+            ->whereIn('integration_type', $typesToCheck)
+            ->effective()
+            ->get()
+            ->filter(fn ($item) => $item->hasValidPropertyOrTestMode())
+            ->pluck('website_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->all();
+
+        return $sites->filter(fn ($site) => in_array((int) $site->id, $matchingSiteIds, true))
+            ->values()
+            ->all();
+    }
+
+    protected function syncSelectedWebsitesForActiveIntegration(): void
+    {
+        $tab = (string) $this->activeReportIntegrationId;
+        $connected = $this->resolveConnectedWebsitesForIntegration($tab);
+        $this->connectedWebsitesForActiveIntegration = $connected;
+
+        $connectedIds = collect($connected)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (empty($connectedIds)) {
+            $this->selectedWebsiteIds = $this->selectedWebsiteId ? [(int) $this->selectedWebsiteId] : [];
+            return;
+        }
+
+        $existing = array_values(array_intersect(array_map('intval', $this->selectedWebsiteIds), $connectedIds));
+        if (empty($existing)) {
+            $defaultId = in_array((int) $this->selectedWebsiteId, $connectedIds, true)
+                ? (int) $this->selectedWebsiteId
+                : $connectedIds[0];
+            $this->selectedWebsiteIds = [$defaultId];
+        } else {
+            $this->selectedWebsiteIds = $existing;
+        }
     }
 
     public function updatedDateFrom()
@@ -247,6 +349,7 @@ class ClientMarketingReports extends Component
             $this->activeReportIntegrationId = 'overview';
         }
 
+        $this->syncSelectedWebsitesForActiveIntegration();
         $this->updateActivePropertyId();
         $this->loadReportData();
     }
@@ -359,13 +462,41 @@ class ClientMarketingReports extends Component
                     return;
                 }
 
-                $hasCompareDates = !empty($this->compareDateFrom) && !empty($this->compareDateTo);
-                $activeData = $this->loadIntegrationJsonData($clientFolder, $websiteFolder, $tab, $this->dateFrom, $this->dateTo, true);
-
-                if ($hasCompareDates) {
-                    $compareData = $this->loadIntegrationJsonData($clientFolder, $websiteFolder, $tab, $this->compareDateFrom, $this->compareDateTo, false);
-                    $activeData['compare_data'] = $compareData;
+                $this->syncSelectedWebsitesForActiveIntegration();
+                $connectedSites = $this->connectedWebsitesForActiveIntegration;
+                $sitesToLoad = [];
+                if (!empty($connectedSites) && !empty($this->selectedWebsiteIds)) {
+                    $selectedMap = array_flip(array_map('intval', $this->selectedWebsiteIds));
+                    foreach ($connectedSites as $cs) {
+                        if (isset($selectedMap[(int) $cs->id])) {
+                            $sitesToLoad[] = $cs;
+                        }
+                    }
                 }
+                if (empty($sitesToLoad)) {
+                    $sitesToLoad = [$website];
+                }
+
+                $hasCompareDates = !empty($this->compareDateFrom) && !empty($this->compareDateTo);
+                $sitePayloads = [];
+                foreach ($sitesToLoad as $siteItem) {
+                    $siteFolder = Str::slug(Str::lower($siteItem->site_name));
+                    if (empty($siteFolder)) {
+                        $siteFolder = 'site-' . $siteItem->id;
+                    }
+                    $payload = $this->loadIntegrationJsonData($clientFolder, $siteFolder, $tab, $this->dateFrom, $this->dateTo, true);
+                    if ($hasCompareDates) {
+                        $payload['compare_data'] = $this->loadIntegrationJsonData($clientFolder, $siteFolder, $tab, $this->compareDateFrom, $this->compareDateTo, false);
+                    }
+                    $sitePayloads[] = [
+                        'website' => $siteItem,
+                        'data' => $payload,
+                    ];
+                }
+
+                $activeData = count($sitePayloads) > 1
+                    ? app(MultiSiteReportAggregator::class)->aggregate($tab, $sitePayloads)
+                    : ($sitePayloads[0]['data'] ?? []);
 
                 $this->activeReportData = $activeData;
 
@@ -676,6 +807,8 @@ class ClientMarketingReports extends Component
             'isEmbedded' => $this->isEmbedded,
             'clientId' => $this->clientId,
             'websites' => $this->websites,
+            'selectedWebsiteIds' => $this->selectedWebsiteIds,
+            'connectedWebsitesForActiveIntegration' => $this->connectedWebsitesForActiveIntegration,
             'stats' => $stats,
             'integrations' => $this->integrations,
             'activeReportIntegrationId' => $this->activeReportIntegrationId,
