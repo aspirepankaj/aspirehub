@@ -45,7 +45,7 @@ class MultiSiteReportAggregator
         }
 
         // 2. Merge daily time-series arrays (whichever key the integration uses)
-        foreach (['daily_trends', 'daily_stats', 'daily_data', 'daily', 'time_series', 'daily_metrics'] as $dailyKey) {
+        foreach (['daily_traffic', 'daily_performance', 'daily_analytics', 'daily_metrics', 'daily_trends', 'daily_stats', 'daily_data', 'daily', 'time_series'] as $dailyKey) {
             $hasKey = false;
             foreach ($valid as $item) {
                 if (!empty($item['data'][$dailyKey]) && is_array($item['data'][$dailyKey])) {
@@ -73,9 +73,9 @@ class MultiSiteReportAggregator
 
         // 5. Merge breakdown tables & lists
         $tableSpecs = [
-            'traffic_sources'     => ['channel', 'source', 'sessionDefaultChannelGroup', 'name'],
-            'pages_report'        => ['page', 'path', 'url', 'landingPage'],
-            'top_pages'           => ['page', 'path', 'url'],
+            'traffic_sources'     => ['source_medium', 'channel', 'source', 'sessionDefaultChannelGroup', 'name'],
+            'pages_report'        => ['page', 'page_path', 'path', 'url', 'landingPage'],
+            'top_pages'           => ['page', 'page_path', 'path', 'url'],
             'queries'             => ['query', 'keyword'],
             'top_queries'         => ['query', 'keyword'],
             'keywords'            => ['keyword', 'query'],
@@ -128,7 +128,7 @@ class MultiSiteReportAggregator
         $sumFields = [
             'users', 'active_users', 'new_users', 'returning_users', 'sessions',
             'engaged_sessions', 'pageviews', 'views', 'clicks', 'impressions',
-            'cost', 'spend', 'conversions', 'conversion_value', 'reach',
+            'cost', 'spend', 'conversions', 'conversion_value', 'key_events', 'reach',
             'interactions', 'followers', 'subscribers', 'watch_time', 'calls',
             'phone_calls', 'directions', 'direction_requests', 'website_clicks',
             'searches', 'likes', 'comments', 'shares', 'engagements',

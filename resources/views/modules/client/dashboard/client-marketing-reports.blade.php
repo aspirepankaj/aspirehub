@@ -414,7 +414,8 @@
                     </div>
                 @endif
 
-                <!-- Website Filter -->
+                <!-- Website Filter (hidden when multi-site checkboxes bar is shown) -->
+                @if(in_array($activeReportIntegrationId, ['overview', 'seo', 'social', 'local_grid']) || empty($connectedWebsitesForActiveIntegration) || count($connectedWebsitesForActiveIntegration) <= 1)
                 <div class="inline-flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl px-3 py-2 shadow-xs shrink-0">
                     <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">Website</span>
                     @if(count($websites) > 0)
@@ -438,6 +439,7 @@
                         <span class="text-xs text-slate-400 font-medium">No websites</span>
                     @endif
                 </div>
+                @endif
             </div>
         </div>
 
