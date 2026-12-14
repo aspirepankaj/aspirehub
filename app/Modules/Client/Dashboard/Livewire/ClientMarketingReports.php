@@ -175,10 +175,7 @@ class ClientMarketingReports extends Component
 
         $current = array_values(array_intersect(array_map('intval', $this->selectedWebsiteIds), $connectedIds));
         if (count($current) === count($connectedIds)) {
-            $fallbackId = in_array((int) $this->selectedWebsiteId, $connectedIds, true)
-                ? (int) $this->selectedWebsiteId
-                : $connectedIds[0];
-            $this->selectedWebsiteIds = [$fallbackId];
+            $this->selectedWebsiteIds = [$connectedIds[0]];
         } else {
             $this->selectedWebsiteIds = $connectedIds;
         }
@@ -231,10 +228,7 @@ class ClientMarketingReports extends Component
 
         $existing = array_values(array_intersect(array_map('intval', $this->selectedWebsiteIds), $connectedIds));
         if (empty($existing)) {
-            $defaultId = in_array((int) $this->selectedWebsiteId, $connectedIds, true)
-                ? (int) $this->selectedWebsiteId
-                : $connectedIds[0];
-            $this->selectedWebsiteIds = [$defaultId];
+            $this->selectedWebsiteIds = [$connectedIds[0]];
         } else {
             $this->selectedWebsiteIds = $existing;
         }
