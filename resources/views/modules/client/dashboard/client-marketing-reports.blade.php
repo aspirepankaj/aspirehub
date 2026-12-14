@@ -466,7 +466,7 @@
                         $isChecked = in_array((int) $cw->id, array_map('intval', $selectedWebsiteIds ?? []), true);
                         $isLastChecked = $isChecked && $selectedCount <= 1;
                     @endphp
-                    <label wire:key="ms-site-chk-{{ $cw->id }}-{{ $isLastChecked ? 'locked' : 'free' }}"
+                    <label wire:key="ms-site-chk-{{ $cw->id }}-{{ $isChecked ? '1' : '0' }}-{{ $isLastChecked ? 'locked' : 'free' }}"
                            @if($isLastChecked) title="At least one property must remain selected" @endif
                            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition select-none {{ $isLastChecked ? 'cursor-not-allowed' : 'cursor-pointer' }} {{ $isChecked ? 'bg-[#135266]/10 dark:bg-teal-950/40 border-[#135266]/40 text-[#135266] dark:text-[#5eead4]' : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300' }}">
                         <input type="checkbox"
