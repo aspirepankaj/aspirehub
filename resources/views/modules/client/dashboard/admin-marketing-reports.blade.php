@@ -290,8 +290,18 @@
             <div class="w-full md:w-auto">
                 <label class="block text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">Select Website</label>
                 @if(count($websites) > 0)
+                    @php
+                        $isMultiSelected = count($selectedWebsiteIds ?? []) > 1;
+                        $selectedSiteNames = collect($websites)
+                            ->filter(fn($s) => in_array((int) $s->id, array_map('intval', $selectedWebsiteIds ?? []), true))
+                            ->pluck('site_name')
+                            ->implode(', ');
+                    @endphp
                     <div class="relative w-full sm:w-64">
-                        <select wire:model.live="selectedWebsiteId" style="background-image: none;" class="appearance-none w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 pr-10 cursor-pointer">
+                        <select wire:key="admin-website-select-{{ $isMultiSelected ? 'multi-' . implode('-', $selectedWebsiteIds) : ($selectedWebsiteId ?? 0) }}" @if($isMultiSelected) x-init="$nextTick(() => { $el.value = ''; })" onchange="@this.set('selectedWebsiteId', this.value)" @else wire:model.live="selectedWebsiteId" @endif style="background-image: none;" class="appearance-none w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 pr-10 cursor-pointer">
+                            @if($isMultiSelected)
+                                <option value="" selected>{{ $selectedSiteNames ?: 'Multiple Websites (' . count($selectedWebsiteIds) . ')' }}</option>
+                            @endif
                             @foreach($websites as $site)
                                 <option value="{{ $site->id }}">
                                     {{ $site->site_name }}

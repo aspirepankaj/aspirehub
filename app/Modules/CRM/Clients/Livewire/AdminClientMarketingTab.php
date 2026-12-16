@@ -24,6 +24,7 @@ class AdminClientMarketingTab extends Component
 
     public int $clientId = 0;
     public ?int $selectedWebsiteId = null;
+    public array $selectedWebsiteIds = [];
     public string $activeTab = 'overview';
 
     // Overview data containers (protected to avoid bulky Livewire state)
@@ -56,6 +57,7 @@ class AdminClientMarketingTab extends Component
 
         if ($websites->isNotEmpty()) {
             $this->selectedWebsiteId = Website::resolveDefaultWebsiteId($websites);
+            $this->selectedWebsiteIds = $this->selectedWebsiteId ? [(int) $this->selectedWebsiteId] : [];
         }
 
         $tab = request()->query('tab');
@@ -69,11 +71,101 @@ class AdminClientMarketingTab extends Component
     public function updatedSelectedWebsiteId(): void
     {
         $this->activeTab = 'overview';
+        $this->selectedWebsiteIds = $this->selectedWebsiteId ? [(int) $this->selectedWebsiteId] : [];
+    }
+
+    public function toggleWebsiteSelection(int $websiteId): void
+    {
+        $connected = $this->resolveConnectedWebsitesForIntegration((string) $this->activeTab);
+        $connectedIds = collect($connected)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (!in_array($websiteId, $connectedIds, true)) {
+            return;
+        }
+
+        $current = array_values(array_intersect(array_map('intval', $this->selectedWebsiteIds), $connectedIds));
+        if (in_array($websiteId, $current, true)) {
+            if (count($current) <= 1) {
+                return;
+            }
+            $current = array_values(array_diff($current, [$websiteId]));
+        } else {
+            $current[] = $websiteId;
+        }
+
+        $this->selectedWebsiteIds = $current;
+    }
+
+    public function selectAllConnectedWebsites(): void
+    {
+        $connected = $this->resolveConnectedWebsitesForIntegration((string) $this->activeTab);
+        $connectedIds = collect($connected)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (empty($connectedIds)) {
+            return;
+        }
+
+        $current = array_values(array_intersect(array_map('intval', $this->selectedWebsiteIds), $connectedIds));
+        if (count($current) === count($connectedIds)) {
+            $this->selectedWebsiteIds = [$connectedIds[0]];
+        } else {
+            $this->selectedWebsiteIds = $connectedIds;
+        }
+    }
+
+    protected function resolveConnectedWebsitesForIntegration(string $integrationType): array
+    {
+        if (in_array($integrationType, ['overview', 'local_grid', ''], true)) {
+            return [];
+        }
+
+        $sites = Website::where('client_id', $this->clientId)
+            ->where('status', 'active')
+            ->orderBy('site_name')
+            ->get();
+
+        if ($sites->isEmpty()) {
+            return [];
+        }
+
+        $typesToCheck = in_array($integrationType, ['instagram', 'meta_ads'], true)
+            ? [$integrationType, 'facebook']
+            : [$integrationType];
+
+        $matchingSiteIds = WebsiteIntegration::whereIn('website_id', $sites->pluck('id'))
+            ->whereIn('integration_type', $typesToCheck)
+            ->effective()
+            ->get()
+            ->filter(fn ($item) => $item->hasValidPropertyOrTestMode())
+            ->pluck('website_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->all();
+
+        return $sites->filter(fn ($site) => in_array((int) $site->id, $matchingSiteIds, true))
+            ->values()
+            ->all();
+    }
+
+    protected function syncSelectedWebsitesForActiveIntegration(): void
+    {
+        $connected = $this->resolveConnectedWebsitesForIntegration((string) $this->activeTab);
+        $connectedIds = collect($connected)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (empty($connectedIds)) {
+            $this->selectedWebsiteIds = $this->selectedWebsiteId ? [(int) $this->selectedWebsiteId] : [];
+            return;
+        }
+
+        $existing = array_values(array_intersect(array_map('intval', $this->selectedWebsiteIds), $connectedIds));
+        if (empty($existing)) {
+            $this->selectedWebsiteIds = [$connectedIds[0]];
+        } else {
+            $this->selectedWebsiteIds = $existing;
+        }
     }
 
     public function switchTab(string $tab): void
     {
         $this->activeTab = $tab;
+        $this->syncSelectedWebsitesForActiveIntegration();
 
         $this->datePreset = 'last_28';
         $this->dateFrom = \Carbon\Carbon::now()->subDays(28)->format('Y-m-d');
@@ -235,9 +327,13 @@ class AdminClientMarketingTab extends Component
             }
         }
 
+        $connectedWebsitesForActiveIntegration = $this->resolveConnectedWebsitesForIntegration((string) $this->activeTab);
+
         return view('modules.crm.clients.livewire.admin-client-marketing-tab', [
             'clientId' => $this->clientId,
             'selectedWebsiteId' => $this->selectedWebsiteId,
+            'selectedWebsiteIds' => $this->selectedWebsiteIds,
+            'connectedWebsitesForActiveIntegration' => $connectedWebsitesForActiveIntegration,
             'activeTab' => $this->activeTab,
             'websites' => $websites,
             'integrations' => $integrations,

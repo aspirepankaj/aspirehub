@@ -7,6 +7,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use App\Modules\CRM\Clients\Models\Client;
 use App\Modules\CRM\Websites\Models\Website;
+use App\Services\MultiSiteReportAggregator;
 use App\Traits\LoadsMarketingReports;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +21,7 @@ class AdminClientReport extends Component
     public int $clientId = 0;
     #[Url]
     public int $websiteId = 0;
+    public array $selectedWebsiteIds = [];
     public string $integration = '';
 
     public array $activeReportData = [];
@@ -42,13 +44,15 @@ class AdminClientReport extends Component
         ?string $dateTo = null,
         ?string $compareDateFrom = null,
         ?string $compareDateTo = null,
-        bool $compareStacked = true
+        bool $compareStacked = true,
+        array $selectedWebsiteIds = []
     ): void
     {
         $this->clientId = $id;
         $this->integration = $integration;
         $this->activeReportIntegrationId = $integration;
         $this->websiteId = $websiteId ?? (int) request('website', 0);
+        $this->selectedWebsiteIds = array_values(array_unique(array_filter(array_map('intval', $selectedWebsiteIds))));
         $this->hideHeader = $hideHeader;
         $this->compareStacked = $compareStacked;
 
@@ -144,17 +148,43 @@ class AdminClientReport extends Component
             $emailPrefix = Str::slug(Str::lower($emailParts[0] ?? ''));
             $clientFolder = "{$userName}-{$emailPrefix}";
 
-            $websiteFolder = Str::slug(Str::lower($this->website->site_name ?? ''));
-            if (empty($websiteFolder)) {
-                $websiteFolder = 'site-' . $this->website->id;
+            $websiteIdsToLoad = !empty($this->selectedWebsiteIds)
+                ? $this->selectedWebsiteIds
+                : [$this->website->id];
+
+            $sitesToLoad = Website::where('client_id', $this->clientId)
+                ->whereIn('id', $websiteIdsToLoad)
+                ->get()
+                ->all();
+
+            if (empty($sitesToLoad)) {
+                $sitesToLoad = [$this->website];
             }
 
-            $this->activeReportData = $this->loadIntegrationJsonData($clientFolder, $websiteFolder, $this->integration, $this->dateFrom, $this->dateTo);
+            $hasCompareDates = !empty($this->compareDateFrom) && !empty($this->compareDateTo);
+            $sitePayloads = [];
+            foreach ($sitesToLoad as $siteItem) {
+                $siteFolder = Str::slug(Str::lower($siteItem->site_name ?? ''));
+                if (empty($siteFolder)) {
+                    $siteFolder = 'site-' . $siteItem->id;
+                }
+                $payload = $this->loadIntegrationJsonData($clientFolder, $siteFolder, $this->integration, $this->dateFrom, $this->dateTo, true);
+                if ($hasCompareDates) {
+                    $payload['compare_data'] = $this->loadIntegrationJsonData($clientFolder, $siteFolder, $this->integration, $this->compareDateFrom, $this->compareDateTo, false);
+                }
+                $sitePayloads[] = [
+                    'website' => $siteItem,
+                    'data' => $payload,
+                ];
+            }
 
-            if (!empty($this->compareDateFrom) && !empty($this->compareDateTo)) {
-                $compareData = $this->loadIntegrationJsonData($clientFolder, $websiteFolder, $this->integration, $this->compareDateFrom, $this->compareDateTo);
+            $this->activeReportData = count($sitePayloads) > 1
+                ? app(MultiSiteReportAggregator::class)->aggregate($this->integration, $sitePayloads)
+                : ($sitePayloads[0]['data'] ?? []);
+
+            if ($hasCompareDates && count($sitePayloads) === 1 && isset($this->activeReportData['compare_data'])) {
+                $compareData = $this->activeReportData['compare_data'];
                 $this->activeReportData['compare_summary'] = $compareData['overall_summary'] ?? ($compareData['summary'] ?? []);
-                $this->activeReportData['compare_data'] = $compareData;
             }
 
             $this->syncDefaultReportModalData();

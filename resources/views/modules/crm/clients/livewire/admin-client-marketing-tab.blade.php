@@ -1,5 +1,6 @@
 <div class="space-y-6">
-    {{-- Header Website Selector Card --}}
+    {{-- Header Website Selector Card (hidden when multi-site checkboxes bar is shown) --}}
+    @if(in_array($activeTab, ['overview', 'local_grid']) || empty($connectedWebsitesForActiveIntegration) || count($connectedWebsitesForActiveIntegration) <= 1)
     <div class="relative z-20 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-slate-100 dark:border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="w-full sm:w-auto">
@@ -22,6 +23,7 @@
             </div>
         </div>
     </div>
+    @endif
 
     {{-- Tabs & Report Body --}}
     @if($selectedWebsiteId)
@@ -122,9 +124,46 @@
                 </nav>
             </div>
 
+            {{-- Multi-Site Checkboxes (shown only when 2+ client websites have this integration connected) --}}
+            @if(!in_array($activeTab, ['overview', 'local_grid']) && !empty($connectedWebsitesForActiveIntegration) && count($connectedWebsitesForActiveIntegration) > 1)
+                @php
+                    $selectedCount = count($selectedWebsiteIds ?? []);
+                    $totalConnectedCount = count($connectedWebsitesForActiveIntegration);
+                    $allChecked = $selectedCount === $totalConnectedCount;
+                @endphp
+                <div class="p-3 rounded-2xl bg-white/95 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-2 mr-1">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                            Properties ({{ $selectedCount }}/{{ $totalConnectedCount }})
+                        </span>
+                        <button type="button"
+                                wire:click="selectAllConnectedWebsites"
+                                class="px-2 py-0.5 rounded-lg text-[10px] font-bold border transition cursor-pointer {{ $allChecked ? 'bg-[#135266] text-white border-[#135266]' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100' }}">
+                            {{ $allChecked ? 'Single Site' : 'Select All' }}
+                        </button>
+                    </div>
+                    @foreach($connectedWebsitesForActiveIntegration as $cw)
+                        @php
+                            $isChecked = in_array((int) $cw->id, array_map('intval', $selectedWebsiteIds ?? []), true);
+                            $isLastChecked = $isChecked && $selectedCount <= 1;
+                        @endphp
+                        <label wire:key="admin-ms-site-chk-{{ $cw->id }}-{{ $isChecked ? '1' : '0' }}-{{ $isLastChecked ? 'locked' : 'free' }}"
+                               @if($isLastChecked) title="At least one property must remain selected" @endif
+                               class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition select-none {{ $isLastChecked ? 'cursor-not-allowed' : 'cursor-pointer' }} {{ $isChecked ? 'bg-[#135266]/10 dark:bg-teal-950/40 border-[#135266]/40 text-[#135266] dark:text-[#5eead4]' : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300' }}">
+                            <input type="checkbox"
+                                   @if(!$isLastChecked) wire:click="toggleWebsiteSelection({{ $cw->id }})" @endif
+                                   @checked($isChecked)
+                                   @disabled($isLastChecked)
+                                   class="w-3.5 h-3.5 rounded border-slate-300 text-[#135266] focus:ring-[#135266] {{ $isLastChecked ? 'cursor-not-allowed opacity-80' : 'cursor-pointer' }}" />
+                            <span>{{ $cw->site_name }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            @endif
+
             {{-- Selected Integration Report / Overview Body --}}
             <div class="relative min-h-[400px]">
-                <div wire:loading wire:target="switchTab, selectedWebsiteId" class="w-full font-sans pb-8 animate-pulse mt-2">
+                <div wire:loading wire:target="switchTab, selectedWebsiteId, toggleWebsiteSelection, selectAllConnectedWebsites" class="w-full font-sans pb-8 animate-pulse mt-2">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                         @for($i = 0; $i < 4; $i++)
                             <div class="bg-white/80 dark:bg-slate-900/80 rounded-2xl border border-slate-100 dark:border-slate-800 p-5 shadow-sm h-28 flex flex-col justify-center">
@@ -1172,12 +1211,13 @@
                             'id' => $clientId, 
                             'integration' => $activeTab, 
                             'websiteId' => $selectedWebsiteId, 
+                            'selectedWebsiteIds' => $selectedWebsiteIds ?? [],
                             'hideHeader' => true,
                             'dateFrom' => $dateFrom,
                             'dateTo' => $dateTo,
                             'compareDateFrom' => $compareDateFrom,
                             'compareDateTo' => $compareDateTo
-                        ], key('admin-report-view-'.$clientId.'-'.$selectedWebsiteId.'-'.$activeTab.'-'.$dateFrom.'-'.$dateTo.'-'.$compareDateFrom.'-'.$compareDateTo))
+                        ], key('admin-report-view-'.$clientId.'-'.$selectedWebsiteId.'-'.implode(',', $selectedWebsiteIds ?? []).'-'.$activeTab.'-'.$dateFrom.'-'.$dateTo.'-'.$compareDateFrom.'-'.$compareDateTo))
                     @endif
                 </div>
             </div>
