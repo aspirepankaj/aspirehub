@@ -1269,7 +1269,7 @@
                 <div class="bg-white border border-slate-100 p-5 shadow-sm hover:shadow-md transition-all duration-300 w-full mb-6 rounded-2xl">
                     <div class="flex items-center justify-between mb-4">
                         <h3 class="text-[18px] !font-normal text-[#135266] dark:text-slate-100 tracking-tight flex gap-2 items-center mb-1">
-                            <div class="w-1.5 h-1.5 rounded-full bg-indigo-500"></div> Daily Traffic
+                            <div class="w-1.5 h-1.5 rounded-full bg-indigo-500"></div> Daily Organic Traffic
                             <template x-if="hasActiveFilter">
                                 <span class="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200">Filtered View</span>
                             </template>
@@ -1281,7 +1281,7 @@
                 </div>
 
                 {{-- Queries and URLs --}}
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="grid grid-cols-1 gap-6 mb-6">
                     <!-- Top Search Queries -->
                     <div class="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-5 border border-slate-200/50 dark:border-slate-800/50 flex flex-col">
                         <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">

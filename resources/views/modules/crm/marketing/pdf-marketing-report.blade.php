@@ -724,7 +724,7 @@
                     <td style="width: 50%; padding: 0; vertical-align: top;">
                         <div class="table-box-card" style="min-height: 245px;">
                             <div class="chart-box-header" style="margin-bottom: 8px;">Top Landing Pages</div>
-                            <table class="clean-report-table">
+                            <table class="clean-report-table" style="font-size: 9.5px; line-height: 1.2;">
                                 <thead>
                                     <tr>
                                         <th style="width: 18px;">#</th>
@@ -768,7 +768,7 @@
                     <td style="width: 50%; padding: 0; vertical-align: top;">
                         <div class="table-box-card" style="min-height: 245px;">
                             <div class="chart-box-header" style="margin-bottom: 8px;">Top Countries</div>
-                            <table class="clean-report-table">
+                            <table class="clean-report-table" style="font-size: 9.5px; line-height: 1.2;">
                                 <thead>
                                     <tr>
                                         <th style="width: 18px;">#</th>
@@ -1362,7 +1362,7 @@
                 &#9679; Daily Search Traffic
             </div>
             @if(!empty($gSet['lineChartSvg']))
-                <img src="{{ $gSet['lineChartSvg'] }}" width="100%" height="200" alt="Daily Traffic Line Chart" style="display: block;" />
+                <img src="{{ $gSet['lineChartSvg'] }}" width="100%" height="130" alt="Daily Traffic Line Chart" style="display: block;" />
             @endif
             <div style="text-align: right; font-size: 9.5px; color: #64748b; margin-top: 4px;">
                 <span style="display: inline-block; width: 10px; height: 10px; background-color: #4f46e5; border-radius: 2px; vertical-align: middle; margin-right: 3px;"></span> Clicks
@@ -1370,16 +1370,16 @@
             </div>
         </div>
 
-        {{-- 2 Columns: Top Search Queries & Top Ranking Pages --}}
-        <table style="width: 100%; border-collapse: separate; border-spacing: 12px 0;">
+        {{-- Full Width: Top Search Queries & Top Ranking Pages --}}
+        <table style="width: 100%; border-collapse: collapse;">
             <tr>
-                {{-- Column 1: Top Search Queries --}}
-                <td style="width: 50%; padding: 0; vertical-align: top;">
-                    <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
-                        <div style="font-size: 11px; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+                {{-- Row 1: Top Search Queries --}}
+                <td style="width: 100%; padding: 0 0 8px 0; vertical-align: top;">
+                    <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                        <div style="font-size: 11px; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px;">
                             Top Search Queries
                         </div>
-                        <table class="clean-report-table">
+                        <table class="clean-report-table" style="font-size: 9.5px; line-height: 1.2;">
                             <thead>
                                 <tr>
                                     <th style="width: 60%;">Query</th>
@@ -1408,14 +1408,15 @@
                         </table>
                     </div>
                 </td>
-
-                {{-- Column 2: Top Ranking URLs --}}
-                <td style="width: 50%; padding: 0; vertical-align: top;">
-                    <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
-                        <div style="font-size: 11px; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+            </tr>
+            <tr>
+                {{-- Row 2: Top Ranking URLs --}}
+                <td style="width: 100%; padding: 0; vertical-align: top;">
+                    <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                        <div style="font-size: 11px; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px;">
                             Top Ranking URLs
                         </div>
-                        <table class="clean-report-table">
+                        <table class="clean-report-table" style="font-size: 9.5px; line-height: 1.2;">
                             <thead>
                                 <tr>
                                     <th style="width: 60%;">URL</th>
@@ -3398,7 +3399,7 @@
                         <div style="font-size: 18px; font-weight: 800; color: #1e293b; margin-bottom: 8px;">
                             Summary of how your keywords are performing
                         </div>
-                        <table class="clean-report-table">
+                        <table class="clean-report-table" style="font-size: 9.5px; line-height: 1.2;">
                             <thead>
                                 <tr style="border-bottom: 2px solid #1a73e8;">
                                     <th style="width: 46%;">Keyword</th>
@@ -4153,7 +4154,7 @@
                     {{-- Grid Configuration Summary Card --}}
                     <div class="chart-box-card" style="margin-bottom: 14px;">
                         <div class="chart-box-header">Grid Configuration &amp; Target</div>
-                        <table class="clean-report-table">
+                        <table class="clean-report-table" style="font-size: 9.5px; line-height: 1.2;">
                             <tr>
                                 <td style="color: #64748b; font-weight: 700; width: 38%;">Target Business</td>
                                 <td style="font-weight: 800; color: #0f172a;">{{ $lgCfg->title }}</td>
