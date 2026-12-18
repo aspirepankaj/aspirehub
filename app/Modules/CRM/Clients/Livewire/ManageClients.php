@@ -1921,9 +1921,12 @@ class ManageClients extends Component
             }
         } elseif ($apiKey && $propertyId && $integrationId === 'keyword') {
             try {
+                $parsedKwProp = \App\Services\KeywordComHelper::parsePropertyId((string) $propertyId);
+                $actualGroupId = $parsedKwProp['group_id'];
+                $selectedTagId = $parsedKwProp['tag_id'];
+
                 // Find actual group ID (string) if numeric project_id is saved
-                $actualGroupId = $propertyId;
-                if (is_numeric($propertyId)) {
+                if (is_numeric($actualGroupId)) {
                     $httpGroups = \Illuminate\Support\Facades\Http::withToken($apiKey)->timeout(10);
                     if (app()->environment('local')) {
                         $httpGroups = $httpGroups->withoutVerifying();
@@ -1932,8 +1935,8 @@ class ManageClients extends Component
                     if ($groupsResponse->successful()) {
                         $groups = $groupsResponse->json()['data'] ?? ($groupsResponse->json() ?? []);
                         foreach ($groups as $g) {
-                            if (isset($g['attributes']['project_id']) && $g['attributes']['project_id'] == $propertyId) {
-                                $actualGroupId = $g['id'] ?? $propertyId;
+                            if (isset($g['attributes']['project_id']) && $g['attributes']['project_id'] == $actualGroupId) {
+                                $actualGroupId = $g['id'] ?? $actualGroupId;
                                 break;
                             }
                         }
@@ -1951,6 +1954,7 @@ class ManageClients extends Component
                 if ($response->successful()) {
                     $json = $response->json();
                     $items = isset($json['data']) ? $json['data'] : $json;
+                    $items = \App\Services\KeywordComHelper::filterItemsByTag($items, $selectedTagId);
                     
                     $totalKeywords = count($items);
                     $top3 = 0;
@@ -4445,10 +4449,7 @@ class ManageClients extends Component
             if ($response->successful()) {
                 $projects = $response->json() ?? []; 
                 $projects = isset($projects['data']) ? $projects['data'] : $projects;
-                return collect($projects)->map(fn($p) => [
-                    'id' => $p['id'] ?? uniqid(),
-                    'name' => $p['attributes']['name'] ?? $p['id'] ?? 'Unknown Project',
-                ])->toArray();
+                return \App\Services\KeywordComHelper::extractProjectsWithTags($projects);
             } else {
                 \Illuminate\Support\Facades\Log::warning('Keyword.com getKeywordProjects failed: ' . $response->body());
             }
