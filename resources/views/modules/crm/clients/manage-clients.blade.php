@@ -3740,6 +3740,21 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                             </svg>
                                         </button>
+                                        @if($client->user && $client->user->email)
+                                            <button type="button"
+                                                    @click="$dispatch('open-client-access-modal', {
+                                                        clientId: {{ $client->id }},
+                                                        name: {{ Js::from($client->user->name ?? 'Client') }},
+                                                        company: {{ Js::from($client->company_name ?? '') }},
+                                                        email: {{ Js::from($client->user->email ?? '') }}
+                                                    })"
+                                                    class="inline-flex items-center gap-1.5 p-2 rounded-xl text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-700 dark:bg-teal-500/10 dark:hover:bg-teal-500/20 dark:text-teal-300 transition-all duration-150 active:scale-95 shrink-0 cursor-pointer"
+                                                    title="Send Login & 3-Day Password Reset Link">
+                                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                                                </svg>
+                                            </button>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
@@ -5298,4 +5313,6 @@
             </div>
         </div>
     @endif
+
+    @include('partials.send-client-access-modal')
 </div>

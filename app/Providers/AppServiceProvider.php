@@ -22,6 +22,33 @@ class AppServiceProvider extends ServiceProvider
         if (app()->environment('local')) {
             \Illuminate\Support\Facades\Http::globalOptions(['verify' => false]);
         }
+
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSent::class, function (\Illuminate\Mail\Events\MessageSent $event) {
+            try {
+                $html = $event->message->getHtmlBody();
+                if (!is_string($html) || $html === '') {
+                    $text = $event->message->getTextBody();
+                    $html = is_string($text) && $text !== '' ? nl2br(e($text)) : null;
+                }
+                if ($html) {
+                    foreach ($event->message->getAttachments() as $part) {
+                        if (method_exists($part, 'hasContentId') && $part->hasContentId()) {
+                            $cid = $part->getContentId();
+                            $mime = $part->getMediaType() . '/' . $part->getMediaSubtype();
+                            if (str_starts_with($mime, 'image/')) {
+                                $dataUri = 'data:' . $mime . ';base64,' . base64_encode($part->getBody());
+                                $html = str_replace('cid:' . $cid, $dataUri, $html);
+                            }
+                        }
+                    }
+                    foreach (($event->message->getTo() ?? []) as $addr) {
+                        \App\Modules\Core\Activity\Models\EmailLog::captureSentBody($addr->getAddress(), $html);
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Never block email sending if body capture fails
+            }
+        });
         
         \Illuminate\Auth\Notifications\ResetPassword::createUrlUsing(function ($user, string $token) {
             if ($user->staff()->exists()) {

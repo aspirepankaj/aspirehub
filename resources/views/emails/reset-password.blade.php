@@ -71,12 +71,21 @@
         if (isset($message) && file_exists($logoPath)) {
             $logoSrc = $message->embed($logoPath);
         }
+        $watermarkSrc = asset('aspire-triangle-watermark.png');
+        $watermarkPath = public_path('aspire-triangle-watermark.png');
+        if (isset($message) && file_exists($watermarkPath)) {
+            $watermarkSrc = $message->embed($watermarkPath);
+        }
+        $expireMins = (int) ($count ?? config('auth.passwords.users.expire', 4320));
+        $expiryText = $expireMins >= 1440
+            ? ((int) round($expireMins / 1440) . ' days (' . (int) round($expireMins / 60) . ' hours)')
+            : ($expireMins . ' minutes');
         $portalLabel = (isset($notifiable) && isset($notifiable->client)) ? 'CLIENT PORTAL' : 'ASPIRE PORTAL';
     @endphp
 
     <!-- Preheader text (hidden preview in inbox) -->
     <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">
-        Reset your Aspire Digital Solutions password. This secure link expires in {{ $count ?? 60 }} minutes.
+        Reset your Aspire Digital Solutions password. This secure link expires in {{ $expiryText }}.
     </div>
 
     <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f4f7f9;">
@@ -125,7 +134,7 @@
 
                     <!-- Card Body -->
                     <tr>
-                        <td class="mobile-pad" style="padding: 36px 40px 32px; background-color: #ffffff;">
+                        <td class="mobile-pad" background="{{ $watermarkSrc }}" style="padding: 36px 40px 32px; background-color: #ffffff; background-image: url('{{ $watermarkSrc }}'); background-repeat: no-repeat; background-position: center center; background-size: 440px auto;">
                             <p style="margin: 0 0 14px; font-size: 16px; font-weight: 700; color: #135266;">
                                 Hello {{ $notifiable->name ?? 'there' }},
                             </p>
@@ -158,7 +167,7 @@
                             </table>
 
                             <!-- Expiry & Security Notice Box -->
-                            <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f0f7f9; border: 1px solid #cce5ec; border-left: 4px solid #135266; border-radius: 10px; margin-bottom: 24px;">
+                            <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: rgba(240, 247, 249, 0.92); border: 1px solid #cce5ec; border-left: 4px solid #135266; border-radius: 10px;">
                                 <tr>
                                     <td width="38" valign="top" style="padding: 16px 0 16px 16px;">
                                         <table role="presentation" border="0" cellpadding="0" cellspacing="0">
@@ -174,21 +183,7 @@
                                             Security &amp; Expiry Notice
                                         </p>
                                         <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #334155;">
-                                            This password reset link will expire in <strong style="color: #0f172a;">{{ $count ?? 60 }} minutes</strong>. If you did not request a password reset, you can safely ignore this email — your password will remain unchanged.
-                                        </p>
-                                    </td>
-                                </tr>
-                            </table>
-
-                            <!-- Fallback URL Box -->
-                            <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
-                                <tr>
-                                    <td style="padding: 14px 18px;">
-                                        <p style="margin: 0 0 6px; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px;">
-                                            Trouble clicking the button? Copy &amp; paste this link:
-                                        </p>
-                                        <p style="margin: 0; font-size: 12px; line-height: 1.5; word-break: break-all;">
-                                            <a href="{{ $url }}" target="_blank" style="color: #196880; text-decoration: underline;">{{ $url }}</a>
+                                            This password reset link will expire in <strong style="color: #0f172a;">{{ $expiryText }}</strong>. If you did not request a password reset, you can safely ignore this email — your password will remain unchanged.
                                         </p>
                                     </td>
                                 </tr>

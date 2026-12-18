@@ -5244,4 +5244,23 @@ class ManageClients extends Component
         return ['ok' => true];
     }
 
+    public function sendClientAccessInvite(int $clientId): array
+    {
+        try {
+            $result = app(\App\Services\ClientAccessNotificationService::class)->sendAccessAndResetInvite($clientId);
+            session()->flash('success', "Portal login credentials & 3-day password reset link sent to {$result['email']}.");
+            return [
+                'ok' => true,
+                'email' => $result['email'],
+                'shared_password' => $result['shared_password'],
+            ];
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Failed to send client access invite: ' . $e->getMessage());
+            return [
+                'ok' => false,
+                'error' => $e->getMessage(),
+            ];
+        }
+    }
+
 }
