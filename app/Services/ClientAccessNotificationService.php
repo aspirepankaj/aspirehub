@@ -17,12 +17,15 @@ class ClientAccessNotificationService
     public const RESET_VALID_DAYS = 3;
 
     /**
-     * Generate a temporary shared password + 3-day password reset link and email both to the client.
+     * Send either a 3-day password reset link OR a newly generated shared password to the client.
      *
-     * @return array{email: string, name: string, shared_password: string, reset_url: string}
+     * @param  string  $mode  'reset_link' | 'share_password'
+     * @return array{mode: string, email: string, name: string, shared_password: ?string, reset_url: ?string}
      */
-    public function sendAccessAndResetInvite(int $clientId): array
+    public function sendAccessAndResetInvite(int $clientId, string $mode = 'reset_link'): array
     {
+        $mode = in_array($mode, ['reset_link', 'share_password'], true) ? $mode : 'reset_link';
+
         $client = Client::with('user')->findOrFail($clientId);
         $user = $client->user;
 
@@ -30,24 +33,31 @@ class ClientAccessNotificationService
             throw new \RuntimeException('This client does not have a valid user email address.');
         }
 
-        // Generate a readable, strong temporary password so the client can log in immediately
-        $sharedPassword = $this->generateReadablePassword();
-
-        $user->forceFill([
-            'password' => Hash::make($sharedPassword),
-            'remember_token' => Str::random(60),
-        ])->save();
-
-        // Create a reset token using the configured 3-day (4320 min) broker
-        $token = Password::broker()->createToken($user);
-
+        $sharedPassword = null;
+        $resetUrl = null;
         $loginUrl = route('login');
-        $resetUrl = route('password.reset', [
-            'token' => $token,
-            'email' => $user->email,
-        ]);
-
         $recipientName = $user->name ?: ($client->company_name ?: 'Client');
+
+        if ($mode === 'share_password') {
+            $sharedPassword = $this->generateReadablePassword();
+
+            $user->forceFill([
+                'password' => Hash::make($sharedPassword),
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            $subject = 'AspireHub Client Portal Login Credentials';
+            $actionDesc = "Shared newly generated portal password with {$user->email} ({$client->company_name})";
+        } else {
+            $token = Password::broker()->createToken($user);
+            $resetUrl = route('password.reset', [
+                'token' => $token,
+                'email' => $user->email,
+            ]);
+
+            $subject = 'Reset AspireHub Client Portal Password';
+            $actionDesc = "Sent 3-day password reset link to {$user->email} ({$client->company_name})";
+        }
 
         $mailable = new ClientAccessInviteMail(
             client: $client,
@@ -57,6 +67,7 @@ class ClientAccessNotificationService
             loginUrl: $loginUrl,
             resetUrl: $resetUrl,
             validDays: self::RESET_VALID_DAYS,
+            mode: $mode,
         );
 
         Mail::to($user->email)->send($mailable);
@@ -64,13 +75,14 @@ class ClientAccessNotificationService
         ActivityLog::create([
             'user_id' => Auth::id(),
             'module' => 'clients',
-            'action' => 'sent_access_invite',
-            'description' => "Sent portal login credentials & 3-day password reset link to {$user->email} ({$client->company_name})",
+            'action' => $mode === 'share_password' ? 'shared_client_password' : 'sent_password_reset_link',
+            'description' => $actionDesc,
             'properties' => [
                 'client_id' => $client->id,
                 'target_user_id' => $user->id,
                 'email' => $user->email,
-                'valid_days' => self::RESET_VALID_DAYS,
+                'mode' => $mode,
+                'valid_days' => $mode === 'reset_link' ? self::RESET_VALID_DAYS : null,
             ],
             'ip_address' => request()->ip(),
         ]);
@@ -78,11 +90,12 @@ class ClientAccessNotificationService
         EmailLog::create([
             'sender_id' => Auth::id(),
             'recipient_email' => $user->email,
-            'subject' => 'Your AspireHub Client Portal Access & Password Reset Link',
+            'subject' => $subject,
             'status' => 'sent',
         ]);
 
         return [
+            'mode' => $mode,
             'email' => $user->email,
             'name' => $recipientName,
             'shared_password' => $sharedPassword,

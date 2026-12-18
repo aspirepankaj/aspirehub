@@ -16,19 +16,21 @@ class ClientAccessInviteMail extends Mailable
     public Client $client;
     public string $recipientName;
     public string $recipientEmail;
-    public string $sharedPassword;
+    public ?string $sharedPassword;
     public string $loginUrl;
-    public string $resetUrl;
+    public ?string $resetUrl;
     public int $validDays;
+    public string $mode;
 
     public function __construct(
         Client $client,
         string $recipientName,
         string $recipientEmail,
-        string $sharedPassword,
+        ?string $sharedPassword,
         string $loginUrl,
-        string $resetUrl,
-        int $validDays = 3
+        ?string $resetUrl,
+        int $validDays = 3,
+        string $mode = 'reset_link'
     ) {
         $this->client = $client;
         $this->recipientName = $recipientName;
@@ -37,12 +39,17 @@ class ClientAccessInviteMail extends Mailable
         $this->loginUrl = $loginUrl;
         $this->resetUrl = $resetUrl;
         $this->validDays = $validDays;
+        $this->mode = $mode;
     }
 
     public function envelope(): Envelope
     {
+        $subject = $this->mode === 'share_password'
+            ? 'AspireHub Client Portal Login Credentials'
+            : 'Reset AspireHub Client Portal Password';
+
         return new Envelope(
-            subject: 'Your AspireHub Client Portal Access & Password Reset Link',
+            subject: $subject,
         );
     }
 

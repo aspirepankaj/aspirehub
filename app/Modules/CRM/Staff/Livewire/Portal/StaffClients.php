@@ -4352,13 +4352,17 @@ class StaffClients extends Component
         // $this->saveGtmContainer();
     }
 
-    public function sendClientAccessInvite(int $clientId): array
+    public function sendClientAccessInvite(int $clientId, string $mode = 'reset_link'): array
     {
         try {
-            $result = app(\App\Services\ClientAccessNotificationService::class)->sendAccessAndResetInvite($clientId);
-            session()->flash('success', "Portal login credentials & 3-day password reset link sent to {$result['email']}.");
+            $result = app(\App\Services\ClientAccessNotificationService::class)->sendAccessAndResetInvite($clientId, $mode);
+            $msg = $result['mode'] === 'share_password'
+                ? "New shared portal password sent to {$result['email']}."
+                : "3-day password reset link sent to {$result['email']}.";
+            session()->flash('success', $msg);
             return [
                 'ok' => true,
+                'mode' => $result['mode'],
                 'email' => $result['email'],
                 'shared_password' => $result['shared_password'],
             ];

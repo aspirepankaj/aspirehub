@@ -8,13 +8,15 @@
     $watermarkSrc = (isset($message) && is_file($watermarkPath))
         ? $message->embed($watermarkPath)
         : asset('aspire-triangle-watermark.png');
+
+    $isSharePassword = ($mode ?? 'reset_link') === 'share_password';
 @endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Your AspireHub Client Portal Access</title>
+    <title>{{ $isSharePassword ? 'AspireHub Client Portal Login Credentials' : 'Reset AspireHub Client Portal Password' }}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #eef3f7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #eef3f7; padding: 36px 16px;">
@@ -36,17 +38,17 @@
                                 <tr>
                                     <td align="center">
                                         <span style="display: inline-block; background-color: #216378; border: 1px solid #4d889a; border-radius: 999px; padding: 6px 16px; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #e2f1f5; line-height: 1.2;">
-                                            CLIENT PORTAL &bull; ACCESS &amp; PASSWORD
+                                            {{ $isSharePassword ? 'CLIENT PORTAL • LOGIN CREDENTIALS' : 'CLIENT PORTAL • PASSWORD RESET' }}
                                         </span>
                                     </td>
                                 </tr>
                             </table>
 
                             <h1 style="margin: 0 0 8px; font-size: 24px; font-weight: 800; line-height: 1.25; letter-spacing: -0.4px; color: #ffffff;">
-                                Your Dashboard Access Is Ready
+                                {{ $isSharePassword ? 'Your Dashboard Access Is Ready' : 'Reset AspireHub Client Portal Password' }}
                             </h1>
                             <p style="margin: 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: #cce5ec;">
-                                Sign in immediately with your shared password or set your own password below.
+                                {{ $isSharePassword ? 'Use the login credentials below to sign in to your client dashboard.' : 'Use the secure link below to set a new password for your account.' }}
                             </p>
                         </td>
                     </tr>
@@ -62,65 +64,72 @@
                             <p style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700; color: #135266;">
                                 Hi {{ $recipientName }},
                             </p>
-                            <p style="margin: 0 0 24px 0; font-size: 14.5px; line-height: 1.65; color: #475569;">
-                                Your <strong style="color: #0f172a;">AspireHub Client Portal</strong> access is ready{{ !empty($client->company_name) ? ' for ' . e($client->company_name) : '' }}. You can log in right away using the temporary password below, or click the reset button to choose your own password.
-                            </p>
 
-                            {{-- Option 1: Shared Password Card --}}
-                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: rgba(248, 250, 252, 0.58); border: 1px solid #cbd5e1; border-radius: 14px; margin-bottom: 18px;">
-                                <tr>
-                                    <td style="padding: 20px 22px;">
-                                        <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px; color: #135266; margin-bottom: 12px;">
-                                            Option 1 &bull; Sign In With Shared Password
-                                        </div>
-                                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size: 13px; color: #334155;">
-                                            <tr>
-                                                <td style="padding: 5px 0; width: 110px; font-weight: 700; color: #64748b;">Portal URL:</td>
-                                                <td style="padding: 5px 0;">
-                                                    <a href="{{ $loginUrl }}" style="color: #0c4a60; font-weight: 700; text-decoration: none;">{{ $loginUrl }}</a>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td style="padding: 5px 0; font-weight: 700; color: #64748b;">Email:</td>
-                                                <td style="padding: 5px 0; font-weight: 700; color: #0f172a;">{{ $recipientEmail }}</td>
-                                            </tr>
-                                            <tr>
-                                                <td style="padding: 9px 0 4px 0; font-weight: 700; color: #64748b;">Password:</td>
-                                                <td style="padding: 9px 0 4px 0;">
-                                                    <span style="display: inline-block; background-color: #e0f2fe; border: 1px solid #7dd3fc; color: #0c4a60; font-family: 'Courier New', Courier, monospace; font-size: 15px; font-weight: 800; padding: 7px 14px; border-radius: 8px; letter-spacing: 0.6px;">
-                                                        {{ $sharedPassword }}
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                        <div style="margin-top: 16px;">
-                                            <a href="{{ $loginUrl }}" style="display: inline-block; background-color: #135266; color: #ffffff; font-size: 13px; font-weight: 700; text-decoration: none; padding: 11px 22px; border-radius: 9px;">
-                                                Sign In to Portal &rarr;
+                            @if($isSharePassword && !empty($sharedPassword))
+                                <p style="margin: 0 0 24px 0; font-size: 14.5px; line-height: 1.65; color: #475569;">
+                                    Your <strong style="color: #0f172a;">AspireHub Client Portal</strong> login credentials are ready{{ !empty($client->company_name) ? ' for ' . e($client->company_name) : '' }}. Sign in using the details below.
+                                </p>
+
+                                {{-- Shared Password Card --}}
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: rgba(248, 250, 252, 0.58); border: 1px solid #cbd5e1; border-radius: 14px;">
+                                    <tr>
+                                        <td style="padding: 20px 22px;">
+                                            <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px; color: #135266; margin-bottom: 12px;">
+                                                Client Portal Login Details
+                                            </div>
+                                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size: 13px; color: #334155;">
+                                                <tr>
+                                                    <td style="padding: 5px 0; width: 110px; font-weight: 700; color: #64748b;">Portal URL:</td>
+                                                    <td style="padding: 5px 0;">
+                                                        <a href="{{ $loginUrl }}" style="color: #0c4a60; font-weight: 700; text-decoration: none;">{{ $loginUrl }}</a>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 5px 0; font-weight: 700; color: #64748b;">Email:</td>
+                                                    <td style="padding: 5px 0; font-weight: 700; color: #0f172a;">{{ $recipientEmail }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 9px 0 4px 0; font-weight: 700; color: #64748b;">Password:</td>
+                                                    <td style="padding: 9px 0 4px 0;">
+                                                        <span style="display: inline-block; background-color: #e0f2fe; border: 1px solid #7dd3fc; color: #0c4a60; font-family: 'Courier New', Courier, monospace; font-size: 15px; font-weight: 800; padding: 7px 14px; border-radius: 8px; letter-spacing: 0.6px;">
+                                                            {{ $sharedPassword }}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                            <div style="margin-top: 18px;">
+                                                <a href="{{ $loginUrl }}" style="display: inline-block; background-color: #135266; color: #ffffff; font-size: 13px; font-weight: 700; text-decoration: none; padding: 11px 22px; border-radius: 9px;">
+                                                    Sign In to Portal &rarr;
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            @else
+                                <p style="margin: 0 0 24px 0; font-size: 14.5px; line-height: 1.65; color: #475569;">
+                                    Please use the button below to set or reset your password for your <strong style="color: #0f172a;">AspireHub Client Portal</strong> account{{ !empty($client->company_name) ? ' (' . e($client->company_name) . ')' : '' }}.
+                                </p>
+
+                                {{-- Reset / Set Password Card --}}
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: rgba(240, 253, 250, 0.58); border: 1px solid #99f6e4; border-radius: 14px;">
+                                    <tr>
+                                        <td style="padding: 22px;">
+                                            <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px; color: #0f766e; margin-bottom: 8px;">
+                                                Set Your Portal Password
+                                            </div>
+                                            <p style="margin: 0 0 18px 0; font-size: 13.5px; line-height: 1.6; color: #334155;">
+                                                Click the button below to choose your new password and access your dashboard.
+                                            </p>
+                                            <a href="{{ $resetUrl }}" style="display: inline-block; background-color: #135266; color: #ffffff; font-size: 13.5px; font-weight: 700; text-decoration: none; padding: 12px 26px; border-radius: 9px;">
+                                                Reset My Password &rarr;
                                             </a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </table>
-
-                            {{-- Option 2: Reset / Set Password Card --}}
-                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: rgba(240, 253, 250, 0.58); border: 1px solid #99f6e4; border-radius: 14px;">
-                                <tr>
-                                    <td style="padding: 20px 22px;">
-                                        <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px; color: #0f766e; margin-bottom: 8px;">
-                                            Option 2 &bull; Set Your Own Password
-                                        </div>
-                                        <p style="margin: 0 0 16px 0; font-size: 13px; line-height: 1.6; color: #334155;">
-                                            Prefer choosing your own personal password? Click below to set a new password directly.
-                                        </p>
-                                        <a href="{{ $resetUrl }}" style="display: inline-block; background-color: #0d9488; color: #ffffff; font-size: 13px; font-weight: 700; text-decoration: none; padding: 11px 24px; border-radius: 9px;">
-                                            Reset / Set Password &rarr;
-                                        </a>
-                                        <div style="margin-top: 14px; font-size: 12px; font-weight: 700; color: #0f766e;">
-                                            This password reset link is valid for {{ $validDays }} days (72 hours).
-                                        </div>
-                                    </td>
-                                </tr>
-                            </table>
+                                            <div style="margin-top: 14px; font-size: 12px; font-weight: 700; color: #0f766e;">
+                                                This password reset link is valid for {{ $validDays }} days (72 hours).
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            @endif
                         </td>
                     </tr>
 
