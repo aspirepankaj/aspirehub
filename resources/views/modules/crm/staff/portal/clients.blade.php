@@ -559,17 +559,7 @@
                                     @if (!$integration['property_id'])
                                         <div class="mt-4 p-3 bg-purple-50/30 dark:bg-purple-950/10 rounded-xl border border-purple-100/30 dark:border-purple-900/20 mb-4">
                                             <span class="text-[10px] font-bold text-purple-650 dark:text-purple-400 block mb-1.5 uppercase tracking-wider">Select Keyword Project</span>
-                                            <div class="flex gap-2 items-center" x-data="{ hasVal: false }">
-                                                <select wire:model="keywordProjectId" x-on:change="hasVal = $event.target.value !== ''" wire:key="keyword-project-select-{{ $integration['id'] }}" class="flex-1 min-w-0 py-2 text-[11px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 px-3 focus:outline-none focus:ring-1 focus:ring-purple-500 shadow-sm">
-                                                    <option value="">Select Project...</option>
-                                                    @foreach ($this->getKeywordProjects() as $project)
-                                                        <option value="{{ $project['id'] }}">{{ $project['name'] }}</option>
-                                                    @endforeach
-                                                </select>
-                                                <button type="button" x-show="hasVal" style="display: none;" wire:click="saveKeywordProject" wire:key="save-btn-keyword-{{ $integration['id'] }}" class="py-2 px-4 border border-transparent bg-indigo-600 hover:bg-indigo-750 text-white font-medium text-[11px] rounded-lg transition-all shrink-0 active:scale-95 shadow-sm">
-                                                    <span>Save</span>
-                                                </button>
-                                            </div>
+                                            @include('partials.keyword-project-picker', ['projects' => $this->getKeywordProjects(), 'integrationKey' => $integration['id']])
                                         </div>
                                     @else
                                         <div class="mt-3 flex items-center justify-between text-xs p-2.5 bg-slate-50/50 dark:bg-slate-900/30 rounded-2xl border border-slate-200/50 dark:border-slate-850/50 mb-4">

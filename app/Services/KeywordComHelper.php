@@ -17,25 +17,54 @@ class KeywordComHelper
         foreach ($projects as $p) {
             $groupId = (string) ($p['id'] ?? uniqid());
             $groupName = (string) ($p['attributes']['name'] ?? $groupId ?: 'Unknown Project');
-
-            $options[] = [
-                'id' => $groupId,
-                'name' => $groupName,
-            ];
+            $groupKwCount = isset($p['attributes']['keywords_count']) ? (int) $p['attributes']['keywords_count'] : null;
 
             $tags = $p['attributes']['tags'] ?? [];
-            if (!empty($tags) && is_array($tags)) {
-                $activeTags = array_values(array_filter($tags, fn ($t) => is_array($t) && empty($t['deleted_at']) && isset($t['id'])));
+            $activeTags = (!empty($tags) && is_array($tags))
+                ? array_values(array_filter($tags, fn ($t) => is_array($t) && empty($t['deleted_at']) && isset($t['id'])))
+                : [];
+
+            $isNamedSub = str_contains($groupName, '[sub]');
+            if ($isNamedSub) {
+                [$parentPart, $subPart] = explode('[sub]', $groupName, 2);
+                $options[] = [
+                    'id' => $groupId,
+                    'name' => $groupName,
+                    'is_sub' => true,
+                    'parent_name' => trim($parentPart),
+                    'sub_name' => trim($subPart),
+                    'keywords_count' => $groupKwCount,
+                    'has_subs' => false,
+                ];
+            } else {
+                $options[] = [
+                    'id' => $groupId,
+                    'name' => $groupName,
+                    'is_sub' => false,
+                    'parent_name' => $groupName,
+                    'sub_name' => null,
+                    'keywords_count' => $groupKwCount,
+                    'has_subs' => !empty($activeTags),
+                ];
+            }
+
+            if (!empty($activeTags)) {
                 usort($activeTags, fn ($a, $b) => strcasecmp((string) ($a['name'] ?? ''), (string) ($b['name'] ?? '')));
 
                 foreach ($activeTags as $tag) {
                     $tagId = (string) $tag['id'];
                     $tagName = (string) ($tag['name'] ?? ('Tag ' . $tagId));
-                    $kwCount = isset($tag['keywords_count']) ? ' (' . (int) $tag['keywords_count'] . ')' : '';
+                    $tagKwCount = isset($tag['keywords_count']) ? (int) $tag['keywords_count'] : null;
+                    $kwSuffix = $tagKwCount !== null ? ' (' . $tagKwCount . ')' : '';
 
                     $options[] = [
                         'id' => $groupId . '::tag::' . $tagId,
-                        'name' => $groupName . '[sub]' . $tagName . $kwCount,
+                        'name' => $groupName . '[sub]' . $tagName . $kwSuffix,
+                        'is_sub' => true,
+                        'parent_name' => $groupName,
+                        'sub_name' => $tagName,
+                        'keywords_count' => $tagKwCount,
+                        'has_subs' => false,
                     ];
                 }
             }
