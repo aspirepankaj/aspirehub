@@ -12,14 +12,12 @@ class KeywordComHelper
     public static function getConnectedKeywordMap(): array
     {
         $rows = \App\Modules\CRM\Websites\Models\WebsiteIntegration::where('integration_type', 'keyword')
-            ->whereNotNull('property_id')
-            ->where('property_id', '!=', '')
             ->with('website:id,site_name')
-            ->get(['website_id', 'property_id']);
+            ->get(['id', 'website_id', 'auth_credentials']);
 
         $map = [];
         foreach ($rows as $row) {
-            $pid = (string) ($row->property_id ?? '');
+            $pid = (string) ($row->auth_credentials['property_id'] ?? '');
             if ($pid !== '') {
                 $map[$pid] = (string) ($row->website?->site_name ?? 'Website #' . $row->website_id);
             }
