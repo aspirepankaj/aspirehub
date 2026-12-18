@@ -4449,7 +4449,10 @@ class ManageClients extends Component
             if ($response->successful()) {
                 $projects = $response->json() ?? []; 
                 $projects = isset($projects['data']) ? $projects['data'] : $projects;
-                return \App\Services\KeywordComHelper::extractProjectsWithTags($projects);
+                return \App\Services\KeywordComHelper::extractProjectsWithTags(
+                    $projects,
+                    \App\Services\KeywordComHelper::getConnectedKeywordMap()
+                );
             } else {
                 \Illuminate\Support\Facades\Log::warning('Keyword.com getKeywordProjects failed: ' . $response->body());
             }

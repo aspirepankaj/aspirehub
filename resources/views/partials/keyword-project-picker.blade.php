@@ -149,6 +149,13 @@
                         </div>
 
                         <div class="flex items-center gap-1.5 shrink-0">
+                            <template x-if="item.is_connected">
+                                <span :title="item.connected_site ? ('Connected to ' + item.connected_site) : 'Already connected'"
+                                      style="background-color: #dcfce7; color: #15803d; padding: 2px 6px; border-radius: 6px; font-size: 9px; font-weight: 800; display: inline-flex; align-items: center; gap: 3px;">
+                                    <span style="width: 5px; height: 5px; border-radius: 9999px; background-color: #16a34a; display: inline-block;"></span>
+                                    Connected
+                                </span>
+                            </template>
                             <template x-if="item.keywords_count !== null && item.keywords_count !== undefined">
                                 <span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold"
                                       :class="item.is_sub ? 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'"

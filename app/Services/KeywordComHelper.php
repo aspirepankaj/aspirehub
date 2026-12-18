@@ -5,12 +5,37 @@ namespace App\Services;
 class KeywordComHelper
 {
     /**
+     * Map of connected Keyword.com property_id => website site_name.
+     *
+     * @return array<string, string>
+     */
+    public static function getConnectedKeywordMap(): array
+    {
+        $rows = \App\Modules\CRM\Websites\Models\WebsiteIntegration::where('integration_type', 'keyword')
+            ->whereNotNull('property_id')
+            ->where('property_id', '!=', '')
+            ->with('website:id,site_name')
+            ->get(['website_id', 'property_id']);
+
+        $map = [];
+        foreach ($rows as $row) {
+            $pid = (string) ($row->property_id ?? '');
+            if ($pid !== '') {
+                $map[$pid] = (string) ($row->website?->site_name ?? 'Website #' . $row->website_id);
+            }
+        }
+
+        return $map;
+    }
+
+    /**
      * Expand Keyword.com groups/projects with their nested tags (sub-accounts) for dropdown selection.
      *
      * @param  array<int, array>  $projects
-     * @return array<int, array{id: string, name: string}>
+     * @param  array<string, string>  $connectedMap
+     * @return array<int, array>
      */
-    public static function extractProjectsWithTags(array $projects): array
+    public static function extractProjectsWithTags(array $projects, array $connectedMap = []): array
     {
         $options = [];
 
@@ -35,6 +60,8 @@ class KeywordComHelper
                     'sub_name' => trim($subPart),
                     'keywords_count' => $groupKwCount,
                     'has_subs' => false,
+                    'is_connected' => isset($connectedMap[$groupId]),
+                    'connected_site' => $connectedMap[$groupId] ?? null,
                 ];
             } else {
                 $options[] = [
@@ -45,6 +72,8 @@ class KeywordComHelper
                     'sub_name' => null,
                     'keywords_count' => $groupKwCount,
                     'has_subs' => !empty($activeTags),
+                    'is_connected' => isset($connectedMap[$groupId]),
+                    'connected_site' => $connectedMap[$groupId] ?? null,
                 ];
             }
 
@@ -56,15 +85,18 @@ class KeywordComHelper
                     $tagName = (string) ($tag['name'] ?? ('Tag ' . $tagId));
                     $tagKwCount = isset($tag['keywords_count']) ? (int) $tag['keywords_count'] : null;
                     $kwSuffix = $tagKwCount !== null ? ' (' . $tagKwCount . ')' : '';
+                    $fullId = $groupId . '::tag::' . $tagId;
 
                     $options[] = [
-                        'id' => $groupId . '::tag::' . $tagId,
+                        'id' => $fullId,
                         'name' => $groupName . '[sub]' . $tagName . $kwSuffix,
                         'is_sub' => true,
                         'parent_name' => $groupName,
                         'sub_name' => $tagName,
                         'keywords_count' => $tagKwCount,
                         'has_subs' => false,
+                        'is_connected' => isset($connectedMap[$fullId]),
+                        'connected_site' => $connectedMap[$fullId] ?? null,
                     ];
                 }
             }
