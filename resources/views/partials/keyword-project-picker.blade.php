@@ -96,20 +96,21 @@
              class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl">
             {{-- Search Input --}}
             <div style="flex-shrink: 0; padding: 8px; border-bottom: 1px solid #e2e8f0;" class="bg-slate-50 dark:bg-slate-800/80 dark:border-slate-700">
-                <div class="relative flex items-center">
-                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <div style="position: relative; display: flex; align-items: center;">
+                    <svg style="position: absolute; left: 10px; pointer-events: none; width: 14px; height: 14px;" class="text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                     </svg>
                     <input type="text"
                            x-ref="searchInput"
                            x-model="search"
                            placeholder="Search project or sub-account..."
-                           style="padding-left: 30px; padding-right: 26px;"
+                           style="padding-left: 30px; padding-right: 28px;"
                            class="w-full py-1.5 text-[11px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-purple-500" />
                     <button type="button"
                             x-show="search !== ''"
                             x-on:click="search = ''; $refs.searchInput?.focus()"
-                            class="absolute right-2 text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer">
+                            style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%);"
+                            class="text-slate-400 hover:text-slate-600 text-sm font-bold leading-none cursor-pointer">
                         &times;
                     </button>
                 </div>
