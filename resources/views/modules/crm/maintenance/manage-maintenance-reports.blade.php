@@ -119,7 +119,7 @@
             <div x-data="{ 
                     open: false, 
                     search: '',
-                    clients: {{ Js::from($clients->map(fn($c) => ['id' => $c->id, 'name' => $c->user->name ?? 'Deleted', 'email' => $c->user->email ?? ''])) }},
+                    clients: {{ Js::from($clients->map(fn($c) => is_array($c) ? $c : ['id' => $c->id, 'name' => $c->user->name ?? 'Deleted', 'email' => $c->user->email ?? ''])) }},
                     select(id, name) {
                         this.search = name;
                         $wire.set('clientFilter', id);
@@ -191,7 +191,7 @@
             <div x-data="{ 
                     open: false, 
                     search: '',
-                    websites: {{ Js::from($websites->map(fn($w) => ['id' => $w->id, 'name' => $w->site_name, 'url' => $w->url])) }},
+                    websites: {{ Js::from($websites->map(fn($w) => is_array($w) ? $w : ['id' => $w->id, 'name' => $w->name ?? $w->site_name, 'url' => $w->url])) }},
                     select(id, name) {
                         this.search = name;
                         $wire.set('websiteFilter', id);

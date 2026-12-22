@@ -352,7 +352,20 @@ class ManageWebsites extends Component
                 ->findOrFail($this->selectedWebsiteDetailId);
 
             if ($this->editingWebsiteId) {
-                $clients = Client::with('user')->orderBy('company_name')->get();
+                $clients = collect(\Illuminate\Support\Facades\Cache::remember('crm_ws_clients_dropdown', 300, function () {
+                    return \Illuminate\Support\Facades\DB::table('adspv_clients as c')
+                        ->join('users as u', 'u.id', '=', 'c.user_id')
+                        ->orderBy('c.company_name')
+                        ->select('c.id', 'c.company_name', 'u.name as user_name', 'u.email as user_email')
+                        ->get()
+                        ->map(fn($c) => [
+                            'id' => $c->id,
+                            'label' => $c->user_name,
+                            'sub' => $c->company_name ?: ($c->user_email ?? ''),
+                        ])
+                        ->values()
+                        ->toArray();
+                }));
                 $serviceTypes = \App\Modules\CRM\Websites\Models\ServiceType::orderBy('name')->get();
                 $plans = \App\Modules\CRM\Clients\Models\Plan::orderBy('name')->get();
             }
@@ -393,11 +406,24 @@ class ManageWebsites extends Component
         }
 
         // ── List View Mode ────────────────────────────────────────────────────
-        $clients = Client::with('user')->orderBy('company_name')->get();
+        $clients = collect(\Illuminate\Support\Facades\Cache::remember('crm_ws_clients_dropdown', 300, function () {
+            return \Illuminate\Support\Facades\DB::table('adspv_clients as c')
+                ->join('users as u', 'u.id', '=', 'c.user_id')
+                ->orderBy('c.company_name')
+                ->select('c.id', 'c.company_name', 'u.name as user_name', 'u.email as user_email')
+                ->get()
+                ->map(fn($c) => [
+                    'id' => $c->id,
+                    'label' => $c->user_name,
+                    'sub' => $c->company_name ?: ($c->user_email ?? ''),
+                ])
+                ->values()
+                ->toArray();
+        }));
         $serviceTypes = \App\Modules\CRM\Websites\Models\ServiceType::orderBy('name')->get();
         $plans = \App\Modules\CRM\Clients\Models\Plan::orderBy('name')->get();
 
-        $websites = Website::with(['client.user', 'serviceTypes'])
+        $websites = Website::with(['client.user:id,name,email', 'serviceTypes:id,name', 'plans:id,name'])
             ->when($this->search, function ($q) {
                 $q->where(function($sq) {
                     $sq->where('site_name', 'like', '%' . $this->search . '%')
@@ -420,13 +446,35 @@ class ManageWebsites extends Component
         $hasActiveFilters = $this->search || $this->statusFilter || $this->serviceTypeFilter || $this->planFilter;
         $pageIds = $websites->pluck('id')->toArray();
 
-        // Statistics Summary Counts
-        $totalClientsCount = \Illuminate\Support\Facades\Cache::remember('crm_ws_total_clients', 60, fn() => Client::whereHas('websites')->count());
-        $activeClientsCount = \Illuminate\Support\Facades\Cache::remember('crm_ws_active_clients', 60, fn() => Client::whereHas('websites')->where('status', 'active')->count());
-        $inactiveClientsCount = \Illuminate\Support\Facades\Cache::remember('crm_ws_inactive_clients', 60, fn() => Client::whereHas('websites')->where('status', 'inactive')->count());
-        $totalWebsitesCount = \Illuminate\Support\Facades\Cache::remember('crm_ws_total_websites', 60, fn() => Website::count());
-        $activeWebsitesCount = \Illuminate\Support\Facades\Cache::remember('crm_ws_active_websites', 60, fn() => Website::where('status', 'active')->count());
-        $inactiveWebsitesCount = \Illuminate\Support\Facades\Cache::remember('crm_ws_inactive_websites', 60, fn() => Website::where('status', 'inactive')->count());
+        // Statistics Summary Counts (2 cached aggregate queries instead of 6)
+        $wsClientStats = \Illuminate\Support\Facades\Cache::remember('crm_ws_clients_summary', 60, function () {
+            $row = \Illuminate\Support\Facades\DB::table('adspv_clients')
+                ->whereExists(function ($q) {
+                    $q->select(\Illuminate\Support\Facades\DB::raw(1))
+                      ->from('adspv_websites')
+                      ->whereColumn('adspv_websites.client_id', 'adspv_clients.id');
+                })
+                ->selectRaw("COUNT(*) as total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_count, SUM(CASE WHEN status = 'inactive' THEN 1 ELSE 0 END) as inactive_count")
+                ->first();
+
+            return [
+                'total' => (int) ($row->total ?? 0),
+                'active' => (int) ($row->active_count ?? 0),
+                'inactive' => (int) ($row->inactive_count ?? 0),
+            ];
+        });
+
+        $wsStats = \Illuminate\Support\Facades\Cache::remember('crm_ws_websites_summary', 60, function () {
+            $row = \Illuminate\Support\Facades\DB::table('adspv_websites')
+                ->selectRaw("COUNT(*) as total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_count, SUM(CASE WHEN status = 'inactive' THEN 1 ELSE 0 END) as inactive_count")
+                ->first();
+
+            return [
+                'total' => (int) ($row->total ?? 0),
+                'active' => (int) ($row->active_count ?? 0),
+                'inactive' => (int) ($row->inactive_count ?? 0),
+            ];
+        });
 
         return view('modules.crm.websites.manage-websites', [
             'websites'                  => $websites,
@@ -438,12 +486,12 @@ class ManageWebsites extends Component
             'websiteDetails'            => null,
             'websiteMaintenanceReports' => collect(),
             'websiteActivityLogs'       => collect(),
-            'totalClientsCount'        => $totalClientsCount,
-            'activeClientsCount'       => $activeClientsCount,
-            'inactiveClientsCount'     => $inactiveClientsCount,
-            'totalWebsitesCount'       => $totalWebsitesCount,
-            'activeWebsitesCount'      => $activeWebsitesCount,
-            'inactiveWebsitesCount'    => $inactiveWebsitesCount,
+            'totalClientsCount'        => $wsClientStats['total'],
+            'activeClientsCount'       => $wsClientStats['active'],
+            'inactiveClientsCount'     => $wsClientStats['inactive'],
+            'totalWebsitesCount'       => $wsStats['total'],
+            'activeWebsitesCount'      => $wsStats['active'],
+            'inactiveWebsitesCount'    => $wsStats['inactive'],
         ])->layoutData(['title' => 'Websites Management - Aspire Digital Solutions']);
     }
 }

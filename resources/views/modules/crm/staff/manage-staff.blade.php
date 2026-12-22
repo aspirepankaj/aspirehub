@@ -103,12 +103,12 @@
         <div class="border-b border-slate-200/60 dark:border-slate-800/40 mb-6">
             <nav class="flex space-x-8" aria-label="Tabs">
                 @foreach(['overview' => 'Overview', 'clients' => 'Clients', 'websites' => 'Websites', 'maintenance' => 'Maintenance', 'activity log' => 'Activity Log'] as $tabKey => $tabLabel)
-                    <a href="{{ route('admin.staff.detail', ['id' => $staffDetails->id, 'tab' => $tabKey]) }}" wire:navigate class="py-4 px-1 border-b-2 font-bold text-sm whitespace-nowrap transition {{ $activeTab === $tabKey ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-300' }}">
+                    <a href="{{ route('admin.staff.detail', ['id' => $staffDetails->id, 'tab' => $tabKey]) }}" wire:navigate.hover class="py-4 px-1 border-b-2 font-bold text-sm whitespace-nowrap transition {{ $activeTab === $tabKey ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-300' }}">
                         {{ $tabLabel }}
                         @if($tabKey === 'clients')
-                            <span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">{{ $staffDetails->clients->count() }}</span>
+                            <span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">{{ $staffClientsCount }}</span>
                         @elseif($tabKey === 'websites')
-                            <span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">{{ $staffWebsites->count() }}</span>
+                            <span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">{{ $staffWebsitesCount }}</span>
                         @endif
                     </a>
                 @endforeach
@@ -197,7 +197,7 @@
 
         @elseif ($activeTab === 'clients')
             <div class="bg-white/60 dark:bg-slate-900/40 border border-slate-200/50 dark:border-slate-800/40 rounded-2xl overflow-hidden shadow-sm">
-                @if ($staffDetails->clients->isEmpty())
+                @if ($staffClients->isEmpty())
                     <div class="text-center py-12 text-slate-500 dark:text-slate-400">
                         <svg class="w-10 h-10 mx-auto mb-3 text-slate-300 dark:text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -216,12 +216,12 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
-                            @foreach($staffDetails->clients as $client)
+                            @foreach($staffClients as $client)
                                 <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/10 transition-colors">
                                     <td class="px-6 py-4">
                                         <div class="flex items-center gap-3">
                                             @if($client->profile_image)
-                                                <img src="{{ asset('storage/' . $client->profile_image) }}" class="w-8 h-8 rounded-full object-cover" alt="" />
+                                                <img src="{{ asset('storage/' . $client->profile_image) }}" loading="lazy" decoding="async" class="w-8 h-8 rounded-full object-cover" alt="" />
                                             @else
                                                 <div class="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-950/30 flex items-center justify-center text-xs font-bold text-indigo-600 dark:text-indigo-400">
                                                     {{ $client->getInitials() }}
@@ -263,6 +263,11 @@
                             @endforeach
                         </tbody>
                     </table>
+                    @if($staffClients->hasPages())
+                        <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800/60">
+                            {{ $staffClients->links() }}
+                        </div>
+                    @endif
                 @endif
             </div>
 
@@ -325,6 +330,11 @@
                             @endforeach
                         </tbody>
                     </table>
+                    @if($staffClients->hasPages())
+                        <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800/60">
+                            {{ $staffClients->links() }}
+                        </div>
+                    @endif
                 @endif
             </div>
 
@@ -683,9 +693,9 @@
                                 </td>
                                 <td class="px-3 py-3.5">
                                     <div class="flex items-center gap-3">
-                                        <a href="{{ route('admin.staff.detail', ['id' => $staff->id]) }}" wire:navigate class="shrink-0">
+                                        <a href="{{ route('admin.staff.detail', ['id' => $staff->id]) }}" wire:navigate.hover class="shrink-0">
                                             @if($staff->profile_image)
-                                                <img src="{{ asset('storage/' . $staff->profile_image) }}" alt="{{ $staff->user->name ?? 'Staff' }}" class="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-800" onerror="this.outerHTML=`<div class='w-9 h-9 rounded-full bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-center text-xs font-bold text-indigo-600 dark:text-indigo-400'>{{ $staff->getInitials() }}</div>`" />
+                                                <img src="{{ asset('storage/' . $staff->profile_image) }}" loading="lazy" decoding="async" alt="{{ $staff->user->name ?? 'Staff' }}" class="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-800" onerror="this.outerHTML=`<div class='w-9 h-9 rounded-full bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-center text-xs font-bold text-indigo-600 dark:text-indigo-400'>{{ $staff->getInitials() }}</div>`" />
                                             @else
                                                 <div class="w-9 h-9 rounded-full bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-center text-xs font-bold text-indigo-600 dark:text-indigo-400">
                                                     {{ $staff->getInitials() }}
@@ -693,7 +703,7 @@
                                             @endif
                                         </a>
                                         <div class="min-w-0 flex-1">
-                                            <a href="{{ route('admin.staff.detail', ['id' => $staff->id]) }}" wire:navigate class="font-medium font-momo text-[#135266] dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition text-left truncate max-w-[160px] sm:max-w-[200px] lg:max-w-none lg:whitespace-normal block" title="{{ $staff->user->name ?? 'Deleted User' }}">{{ $staff->user->name ?? 'Deleted User' }}</a>
+                                            <a href="{{ route('admin.staff.detail', ['id' => $staff->id]) }}" wire:navigate.hover class="font-medium font-momo text-[#135266] dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition text-left truncate max-w-[160px] sm:max-w-[200px] lg:max-w-none lg:whitespace-normal block" title="{{ $staff->user->name ?? 'Deleted User' }}">{{ $staff->user->name ?? 'Deleted User' }}</a>
                                             <div class="text-xs text-slate-400 dark:text-slate-500 truncate max-w-[160px] sm:max-w-[200px] lg:max-w-none lg:whitespace-normal" title="{{ $staff->user->email ?? 'N/A' }}">{{ $staff->user->email ?? 'N/A' }}</div>
                                         </div>
                                     </div>

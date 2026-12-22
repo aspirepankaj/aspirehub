@@ -2,6 +2,7 @@
 
 namespace App\Modules\CRM\Websites\Models;
 
+use App\Services\ServiceDisconnectNotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,45 @@ use Illuminate\Support\Str;
 class WebsiteIntegration extends Model
 {
     protected $table = 'adspv_website_integrations';
+
+    protected static function booted(): void
+    {
+        static::updated(function (WebsiteIntegration $integration): void {
+            if (!$integration->wasChanged('status')) {
+                return;
+            }
+
+            $previousStatus = $integration->getOriginal('status');
+
+            if ($integration->status === 'connected') {
+                if ($integration->id) {
+                    ServiceDisconnectNotificationService::clearCooldown($integration->id);
+                }
+                return;
+            }
+
+            if ($previousStatus === 'connected') {
+                ServiceDisconnectNotificationService::notify(
+                    $integration,
+                    'Integration status changed from connected to ' . ($integration->status ?: 'disconnected') . '.'
+                );
+            }
+        });
+    }
+
+    /**
+     * Mark this integration as disconnected with a specific reason and trigger admin alert.
+     */
+    public function markDisconnected(string $reason = 'Connection lost or access revoked.'): void
+    {
+        $wasConnected = $this->status === 'connected';
+
+        ServiceDisconnectNotificationService::notify($this, $reason);
+
+        if ($wasConnected) {
+            $this->update(['status' => 'disconnected']);
+        }
+    }
 
     protected $fillable = [
         'website_id',

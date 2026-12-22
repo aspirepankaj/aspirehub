@@ -113,7 +113,7 @@ class ManageMaintenanceReports extends Component
 
     public function render()
     {
-        $reports = MaintenanceReport::with(['client.user', 'website', 'developer'])
+        $reports = MaintenanceReport::with(['client.user:id,name,email', 'website:id,site_name,url', 'developer:id,name'])
             ->when($this->search, function ($q) {
                 $q->where(function ($sq) {
                     $sq->where('id', 'like', '%' . $this->search . '%')
@@ -144,45 +144,100 @@ class ManageMaintenanceReports extends Component
             ->paginate($this->perPage)
             ->onEachSide(1);
 
-        $clients = Client::with('user')->orderBy('company_name')->get();
-        $websites = Website::orderBy('site_name')
-            ->when($this->clientFilter, fn($q) => $q->where('client_id', $this->clientFilter))
-            ->get();
-        $developers = User::whereHas('admin')->orderBy('name')->get(); // Only developers/admins
-        
-        // Dynamic list of months from db to filter
-        $availableMonths = MaintenanceReport::select('maintenance_month')
-            ->distinct()
-            ->pluck('maintenance_month')
-            ->sortByDesc(function ($month) {
-                try {
-                    return \Carbon\Carbon::parse($month)->timestamp;
-                } catch (\Exception $e) {
-                    return 0;
-                }
-            })
-            ->values();
+        $clients = collect(\Illuminate\Support\Facades\Cache::remember('crm_mr_clients_dropdown', 300, function () {
+            return \Illuminate\Support\Facades\DB::table('adspv_clients as c')
+                ->leftJoin('users as u', 'u.id', '=', 'c.user_id')
+                ->orderBy('c.company_name')
+                ->select('c.id', 'u.name', 'u.email')
+                ->get()
+                ->map(fn($c) => [
+                    'id' => $c->id,
+                    'name' => $c->name ?? 'Deleted',
+                    'email' => $c->email ?? '',
+                ])
+                ->values()
+                ->toArray();
+        }));
 
-        $totalReportsCount = MaintenanceReport::count();
-        $reportsThisMonthCount = MaintenanceReport::whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year)
-            ->count();
-        $completedReportsCount = MaintenanceReport::where('status', 'completed')->count();
-        $pendingReportsCount = MaintenanceReport::where('status', 'draft')->count();
-        $averageDesktopScore = round(MaintenanceReport::where('performance_desktop', '>', 0)->avg('performance_desktop') ?? 0);
+        if ($this->clientFilter) {
+            $websites = \Illuminate\Support\Facades\DB::table('adspv_websites')
+                ->where('client_id', $this->clientFilter)
+                ->orderBy('site_name')
+                ->get(['id', 'site_name as name', 'url']);
+        } else {
+            $websites = collect(\Illuminate\Support\Facades\Cache::remember('crm_mr_websites_dropdown', 300, function () {
+                return \Illuminate\Support\Facades\DB::table('adspv_websites')
+                    ->orderBy('site_name')
+                    ->get(['id', 'site_name as name', 'url'])
+                    ->map(fn($w) => [
+                        'id' => $w->id,
+                        'name' => $w->name,
+                        'url' => $w->url,
+                    ])
+                    ->values()
+                    ->toArray();
+            }));
+        }
 
-        // Average scores comparison for the subtext
-        $avgThisMonth = round(MaintenanceReport::where('performance_desktop', '>', 0)
-            ->whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year)
-            ->avg('performance_desktop') ?? 0);
+        $developers = collect(\Illuminate\Support\Facades\Cache::remember('crm_mr_developers_dropdown', 300, function () {
+            return User::whereHas('admin')
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(fn($u) => ['id' => $u->id, 'name' => $u->name])
+                ->values()
+                ->toArray();
+        }))->map(fn($u) => (object) $u);
 
-        $avgLastMonth = round(MaintenanceReport::where('performance_desktop', '>', 0)
-            ->whereMonth('created_at', now()->subMonth()->month)
-            ->whereYear('created_at', now()->subMonth()->year)
-            ->avg('performance_desktop') ?? 0);
+        $availableMonths = collect(\Illuminate\Support\Facades\Cache::remember('crm_mr_available_months', 120, function () {
+            return MaintenanceReport::select('maintenance_month')
+                ->distinct()
+                ->pluck('maintenance_month')
+                ->sortByDesc(function ($month) {
+                    try {
+                        return \Carbon\Carbon::parse($month)->timestamp;
+                    } catch (\Exception $e) {
+                        return 0;
+                    }
+                })
+                ->values()
+                ->toArray();
+        }));
 
-        $scoreChange = ($avgLastMonth > 0) ? ($avgThisMonth - $avgLastMonth) : 0;
+        $stats = \Illuminate\Support\Facades\Cache::remember('crm_mr_stats_summary', 60, function () {
+            $now = now();
+            $prev = now()->subMonth();
+            $row = \Illuminate\Support\Facades\DB::table('adspv_maintenance_reports')
+                ->selectRaw(
+                    "COUNT(*) as total,
+                    SUM(CASE WHEN MONTH(created_at) = ? AND YEAR(created_at) = ? THEN 1 ELSE 0 END) as this_month,
+                    SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
+                    SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) as draft,
+                    AVG(CASE WHEN performance_desktop > 0 THEN performance_desktop ELSE NULL END) as avg_desktop,
+                    AVG(CASE WHEN performance_desktop > 0 AND MONTH(created_at) = ? AND YEAR(created_at) = ? THEN performance_desktop ELSE NULL END) as avg_this_month,
+                    AVG(CASE WHEN performance_desktop > 0 AND MONTH(created_at) = ? AND YEAR(created_at) = ? THEN performance_desktop ELSE NULL END) as avg_last_month",
+                    [$now->month, $now->year, $now->month, $now->year, $prev->month, $prev->year]
+                )
+                ->first();
+
+            $avgThis = (int) round($row->avg_this_month ?? 0);
+            $avgLast = (int) round($row->avg_last_month ?? 0);
+
+            return [
+                'total' => (int) ($row->total ?? 0),
+                'this_month' => (int) ($row->this_month ?? 0),
+                'completed' => (int) ($row->completed ?? 0),
+                'draft' => (int) ($row->draft ?? 0),
+                'avg_desktop' => (int) round($row->avg_desktop ?? 0),
+                'score_change' => $avgLast > 0 ? ($avgThis - $avgLast) : 0,
+            ];
+        });
+
+        $totalReportsCount = $stats['total'];
+        $reportsThisMonthCount = $stats['this_month'];
+        $completedReportsCount = $stats['completed'];
+        $pendingReportsCount = $stats['draft'];
+        $averageDesktopScore = $stats['avg_desktop'];
+        $scoreChange = $stats['score_change'];
 
         $hasActiveFilters = $this->search || $this->clientFilter || $this->websiteFilter || $this->statusFilter || $this->tagFilter || $this->developerFilter || $this->monthFilter || $this->sendFilter;
 

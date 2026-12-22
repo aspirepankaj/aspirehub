@@ -51,7 +51,9 @@ class WebsiteDeletionService
 
         $websiteIds = $websites->pluck('id')->all();
 
-        $websites->each(fn (Website $w) => $w->loadMissing(['integrations', 'serviceTypes', 'plans']));
+        // Batch-load relations across all websites at once (3 queries total instead of 3*N)
+        (new \Illuminate\Database\Eloquent\Collection($websites->all()))
+            ->loadMissing(['integrations', 'serviceTypes', 'plans']);
 
         $reportsBySite = MaintenanceReport::whereIn('website_id', $websiteIds)
             ->latest()

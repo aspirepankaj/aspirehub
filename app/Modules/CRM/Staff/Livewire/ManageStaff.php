@@ -413,49 +413,61 @@ class ManageStaff extends Component
 
     public function render()
     {
+        $designations = \App\Modules\CRM\Staff\Models\Designation::orderBy('name')->get();
+
         // — Detail view mode —
         if ($this->selectedStaffDetailId) {
             $staffDetails = Staff::with([
                 'user',
                 'phones',
                 'designations',
-                'clients.user',
-                'clients.plans',
-                'clients.phones',
                 'addedBy',
                 'editedBy',
-            ])->findOrFail($this->selectedStaffDetailId);
+            ])->withCount('clients')->findOrFail($this->selectedStaffDetailId);
 
-            // Websites of assigned clients
-            $clientIds = $staffDetails->clients->pluck('id')->toArray();
+            $staffClientsCount = (int) ($staffDetails->clients_count ?? 0);
+            $staffWebsitesCount = (int) \App\Modules\CRM\Websites\Models\Website::whereIn('client_id', function ($q) use ($staffDetails) {
+                $q->select('client_id')->from('adspv_client_staff')->where('staff_id', $staffDetails->id);
+            })->count();
 
-            $staffWebsites = \App\Modules\CRM\Websites\Models\Website::with(['client.user', 'latestMaintenanceReport'])
-                ->whereIn('client_id', $clientIds)
-                ->latest()
-                ->get();
+            $staffClients = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 25);
+            $staffWebsites = collect();
+            $staffMaintenanceReports = collect();
+            $staffActivityLogs = collect();
 
-            // Maintenance reports where this staff was developer
-            $staffMaintenanceReports = \App\Modules\CRM\Maintenance\Models\MaintenanceReport::with(['client.user', 'website'])
-                ->where('developer_id', $staffDetails->user_id)
-                ->latest()
-                ->paginate(10, ['*'], 'maintenancepage')
-                ->onEachSide(1);
-
-            // Activity logs for this staff user
-            $staffActivityLogs = \App\Modules\Core\Activity\Models\ActivityLog::with('user')
-                ->where(function ($query) use ($staffDetails) {
-                    $query->where(function ($q) use ($staffDetails) {
-                        $q->where('loggable_type', Staff::class)
-                          ->where('loggable_id', $staffDetails->id);
-                    })->orWhere(function ($q) use ($staffDetails) {
-                        $q->where('user_id', $staffDetails->user_id);
-                    });
-                })
-                ->latest()
-                ->paginate(10, ['*'], 'activitypage')
-                ->onEachSide(1);
-
-            $designations = \App\Modules\CRM\Staff\Models\Designation::orderBy('name')->get();
+            if ($this->activeTab === 'clients') {
+                $staffClients = $staffDetails->clients()
+                    ->with(['user:id,name,email', 'plans:id,name,color'])
+                    ->paginate(25, ['*'], 'clientspage')
+                    ->onEachSide(1);
+            } elseif ($this->activeTab === 'websites') {
+                $clientIds = $staffDetails->clients()->pluck('adspv_clients.id')->toArray();
+                if (!empty($clientIds)) {
+                    $staffWebsites = \App\Modules\CRM\Websites\Models\Website::with(['client.user:id,name', 'latestMaintenanceReport'])
+                        ->whereIn('client_id', $clientIds)
+                        ->latest()
+                        ->get();
+                }
+            } elseif ($this->activeTab === 'maintenance') {
+                $staffMaintenanceReports = \App\Modules\CRM\Maintenance\Models\MaintenanceReport::with(['client.user:id,name', 'website:id,site_name'])
+                    ->where('developer_id', $staffDetails->user_id)
+                    ->latest()
+                    ->paginate(10, ['*'], 'maintenancepage')
+                    ->onEachSide(1);
+            } elseif ($this->activeTab === 'activity log' || $this->activeTab === 'activity') {
+                $staffActivityLogs = \App\Modules\Core\Activity\Models\ActivityLog::with('user:id,name')
+                    ->where(function ($query) use ($staffDetails) {
+                        $query->where(function ($q) use ($staffDetails) {
+                            $q->where('loggable_type', Staff::class)
+                              ->where('loggable_id', $staffDetails->id);
+                        })->orWhere(function ($q) use ($staffDetails) {
+                            $q->where('user_id', $staffDetails->user_id);
+                        });
+                    })
+                    ->latest()
+                    ->paginate(10, ['*'], 'activitypage')
+                    ->onEachSide(1);
+            }
 
             return view('modules.crm.staff.manage-staff', [
                 'Staff'                   => collect(),
@@ -463,7 +475,10 @@ class ManageStaff extends Component
                 'hasActiveFilters'        => false,
                 'pageIds'                 => [],
                 'staffDetails'            => $staffDetails,
+                'staffClients'            => $staffClients,
+                'staffClientsCount'       => $staffClientsCount,
                 'staffWebsites'           => $staffWebsites,
+                'staffWebsitesCount'      => $staffWebsitesCount,
                 'staffMaintenanceReports' => $staffMaintenanceReports,
                 'staffActivityLogs'       => $staffActivityLogs,
             ])->layoutData(['title' => ($staffDetails->user->name ?? 'Staff') . ' — Staff Detail']);
@@ -473,17 +488,19 @@ class ManageStaff extends Component
         $searchTerm = trim($this->search);
 
         $Staff = Staff::with(['user.client', 'phones', 'designations'])
-            ->where(function ($query) use ($searchTerm) {
-                $query->where('company_name', 'like', '%' . $searchTerm . '%')
-                    ->orWhere('department', 'like', '%' . $searchTerm . '%')
-                    ->orWhere('departments', 'like', '%' . $searchTerm . '%')
-                    ->orWhereHas('designations', function ($dq) use ($searchTerm) {
-                        $dq->where('name', 'like', '%' . $searchTerm . '%');
-                    })
-                    ->orWhereHas('user', function ($uQuery) use ($searchTerm) {
-                        $uQuery->where('name', 'like', '%' . $searchTerm . '%')
-                            ->orWhere('email', 'like', '%' . $searchTerm . '%');
-                    });
+            ->when($searchTerm !== '', function ($query) use ($searchTerm) {
+                $query->where(function ($q) use ($searchTerm) {
+                    $q->where('company_name', 'like', '%' . $searchTerm . '%')
+                        ->orWhere('department', 'like', '%' . $searchTerm . '%')
+                        ->orWhere('departments', 'like', '%' . $searchTerm . '%')
+                        ->orWhereHas('designations', function ($dq) use ($searchTerm) {
+                            $dq->where('name', 'like', '%' . $searchTerm . '%');
+                        })
+                        ->orWhereHas('user', function ($uQuery) use ($searchTerm) {
+                            $uQuery->where('name', 'like', '%' . $searchTerm . '%')
+                                ->orWhere('email', 'like', '%' . $searchTerm . '%');
+                        });
+                });
             })
             ->when($this->statusFilter, fn($q) => $q->where('status', $this->statusFilter))
             ->when($this->designationFilter, fn($q) => $q->whereHas('designations', fn($dq) => $dq->where('adspv_designations.id', $this->designationFilter)))
@@ -501,25 +518,35 @@ class ManageStaff extends Component
         $hasActiveFilters = $this->search || $this->statusFilter || $this->designationFilter || $this->departmentFilter;
         $pageIds = $Staff->pluck('id')->toArray();
 
-        $designations = \App\Modules\CRM\Staff\Models\Designation::orderBy('name')->get();
+        // Statistics Summary Counts (2 cached aggregate queries instead of 6)
+        $staffStats = \Illuminate\Support\Facades\Cache::remember('crm_stats_staff_summary', 60, function () {
+            $row = \Illuminate\Support\Facades\DB::table('adspv_staff')
+                ->selectRaw("COUNT(*) as total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_count, SUM(CASE WHEN status = 'inactive' THEN 1 ELSE 0 END) as inactive_count")
+                ->first();
 
+            return [
+                'total' => (int) ($row->total ?? 0),
+                'active' => (int) ($row->active_count ?? 0),
+                'inactive' => (int) ($row->inactive_count ?? 0),
+            ];
+        });
 
-        $hasActiveFilters = $this->search || $this->statusFilter;
-        $pageIds = $Staff->pluck('id')->toArray();
+        $assignedClientStats = \Illuminate\Support\Facades\Cache::remember('crm_stats_assigned_clients_summary', 60, function () {
+            $row = \Illuminate\Support\Facades\DB::table('adspv_clients')
+                ->whereExists(function ($q) {
+                    $q->select(\Illuminate\Support\Facades\DB::raw(1))
+                      ->from('adspv_client_staff')
+                      ->whereColumn('adspv_client_staff.client_id', 'adspv_clients.id');
+                })
+                ->selectRaw("COUNT(*) as total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_count, SUM(CASE WHEN status = 'inactive' THEN 1 ELSE 0 END) as inactive_count")
+                ->first();
 
-        $hasActiveFilters = $this->search || $this->statusFilter;
-        $pageIds = $Staff->pluck('id')->toArray();
-
-        $hasActiveFilters = $this->search || $this->statusFilter;
-        $pageIds = $Staff->pluck('id')->toArray();
-
-        // Statistics Summary Counts
-        $totalStaffCount = Staff::count();
-        $activeStaffCount = Staff::where('status', 'active')->count();
-        $inactiveStaffCount = Staff::where('status', 'inactive')->count();
-        $totalAssignedClientsCount = Client::whereHas('assignedStaff')->count();
-        $activeAssignedClientsCount = Client::whereHas('assignedStaff')->where('status', 'active')->count();
-        $inactiveAssignedClientsCount = Client::whereHas('assignedStaff')->where('status', 'inactive')->count();
+            return [
+                'total' => (int) ($row->total ?? 0),
+                'active' => (int) ($row->active_count ?? 0),
+                'inactive' => (int) ($row->inactive_count ?? 0),
+            ];
+        });
 
         return view('modules.crm.staff.manage-staff', [
             'Staff'                         => $Staff,
@@ -527,15 +554,18 @@ class ManageStaff extends Component
             'hasActiveFilters'              => $hasActiveFilters,
             'pageIds'                       => $pageIds,
             'staffDetails'                  => null,
+            'staffClients'                  => collect(),
+            'staffClientsCount'             => 0,
             'staffWebsites'                 => collect(),
+            'staffWebsitesCount'            => 0,
             'staffMaintenanceReports'       => collect(),
             'staffActivityLogs'             => collect(),
-            'totalStaffCount'               => $totalStaffCount,
-            'activeStaffCount'              => $activeStaffCount,
-            'inactiveStaffCount'            => $inactiveStaffCount,
-            'totalAssignedClientsCount'     => $totalAssignedClientsCount,
-            'activeAssignedClientsCount'    => $activeAssignedClientsCount,
-            'inactiveAssignedClientsCount'  => $inactiveAssignedClientsCount,
+            'totalStaffCount'               => $staffStats['total'],
+            'activeStaffCount'              => $staffStats['active'],
+            'inactiveStaffCount'            => $staffStats['inactive'],
+            'totalAssignedClientsCount'     => $assignedClientStats['total'],
+            'activeAssignedClientsCount'    => $assignedClientStats['active'],
+            'inactiveAssignedClientsCount'  => $assignedClientStats['inactive'],
         ])->layoutData(['title' => 'Staff Management - Aspire Digital Solutions']);
     }
 

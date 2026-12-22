@@ -737,6 +737,8 @@ class ManageClients extends Component
     {
         try {
             $res = $clickUpService->syncAll();
+            \Illuminate\Support\Facades\Cache::forget('crm_clickup_spaces_list');
+            \Illuminate\Support\Facades\Cache::forget('crm_clickup_all_folders_formatted');
             if ($this->mappingClientId) {
                 $this->selectedClickUpFolderIds = ClickUpFolder::where('client_id', $this->mappingClientId)->pluck('id')->map(fn($id) => (string)$id)->toArray();
             }
@@ -765,6 +767,9 @@ class ManageClients extends Component
             ->whereNotIn('id', $selectedIds)
             ->update(['client_id' => null]);
 
+        \Illuminate\Support\Facades\Cache::forget('crm_clickup_spaces_list');
+        \Illuminate\Support\Facades\Cache::forget('crm_clickup_all_folders_formatted');
+
         // 2. Map selected folders to this client
         if (!empty($selectedIds)) {
             ClickUpFolder::whereIn('id', $selectedIds)
@@ -784,6 +789,8 @@ class ManageClients extends Component
         $client = Client::findOrFail($clientId);
 
         ClickUpFolder::where('client_id', $client->id)->update(['client_id' => null]);
+        \Illuminate\Support\Facades\Cache::forget('crm_clickup_spaces_list');
+        \Illuminate\Support\Facades\Cache::forget('crm_clickup_all_folders_formatted');
 
         $this->selectedClickUpFolderIds = [];
         if ($this->selectedClientDetailId === $client->id) {
@@ -1374,6 +1381,9 @@ class ManageClients extends Component
         
         if (time() >= ($createdAt + $expiresIn - 60)) {
             if (empty($auth['refresh_token'])) {
+                if ($integration instanceof \App\Modules\CRM\Websites\Models\WebsiteIntegration) {
+                    $integration->markDisconnected('Google OAuth access token expired and no refresh token is available.');
+                }
                 return null;
             }
 
@@ -1401,6 +1411,14 @@ class ManageClients extends Component
                     ]);
                     
                     return $tokens['access_token'];
+                }
+
+                if (in_array($response->status(), [400, 401], true) || ($response->json('error') === 'invalid_grant')) {
+                    $errDesc = $response->json('error_description') ?? $response->json('error') ?? 'OAuth token refresh rejected';
+                    if ($integration instanceof \App\Modules\CRM\Websites\Models\WebsiteIntegration) {
+                        $integration->markDisconnected("Google OAuth access lost ({$errDesc}).");
+                    }
+                    return null;
                 }
             } catch (\Exception $e) {
                 \Illuminate\Support\Facades\Log::error('Error refreshing Google token: ' . $e->getMessage());
@@ -4903,20 +4921,6 @@ class ManageClients extends Component
 
                         if ($dbRecord) {
                             $isEffectivelyActive = $dbRecord->status === 'connected' || (bool) $dbRecord->use_test_data;
-                            $reportData = [];
-                            if ($isEffectivelyActive) {
-                                try {
-                                    $year = date('Y');
-                                    $monthFull = \Illuminate\Support\Str::lower(date('F'));
-                                    $filePath = storage_path("app/adscljson/{$clientFolder}/{$websiteFolder}/{$typeId}/{$year}/{$monthFull}.json");
-                                    if (file_exists($filePath)) {
-                                        $reportData = json_decode(file_get_contents($filePath), true) ?? [];
-                                    }
-                                } catch (\Exception $e) {
-                                    \Illuminate\Support\Facades\Log::error("Error preloading report JSON file for {$typeId}: " . $e->getMessage());
-                                }
-                            }
-
                             $useTestData = $dbRecord->status !== 'connected' && (bool) $dbRecord->use_test_data;
                             $clientIntegrations[] = [
                                 'id' => $typeId,
@@ -4938,7 +4942,6 @@ class ManageClients extends Component
                                 'property_name' => $dbRecord->auth_credentials['property_name'] ?? null,
                                 'followers' => $dbRecord->auth_credentials['followers'] ?? 1195,
                                 'dfs_balance' => $dbRecord->auth_credentials['dfs_balance'] ?? null,
-                                'report_data' => $reportData,
                                 'config_prefill' => match ($typeId) {
                                     'local_grid' => [
                                         'dfs_login' => (string) ($dbRecord->api_credentials['dfs_login'] ?? ''),
@@ -4985,7 +4988,7 @@ class ManageClients extends Component
             }
         } else {
             $query = $this->getClientsBaseQuery()
-                ->with(['user.staff', 'phones', 'plans', 'assignedStaff.user', 'assignedStaff.designations', 'clickUpFolders'])
+                ->with(['user.staff', 'phones', 'plans', 'assignedStaff.user'])
                 ->withCount('websites');
 
             if ($this->sortField === 'websites_count') {
@@ -5001,23 +5004,55 @@ class ManageClients extends Component
         }
 
         $plans = \App\Modules\CRM\Clients\Models\Plan::orderBy('name')->get();
-        $staffMembers = \App\Modules\CRM\Staff\Models\Staff::with(['user', 'designations'])
-            ->where('status', 'active')
-            ->get()
-            ->sortBy(fn($s) => $s->user?->name)
-            ->map(fn($s) => [
-                'id'            => $s->id,
-                'name'          => $s->user?->name ?? 'Unknown Staff',
-                'email'         => $s->user?->email ?? '',
-                'role'          => $s->designations->pluck('name')->implode(', '),
-                'profile_image' => $s->profile_image,
-                'initials'      => $s->getInitials(),
-            ])
-            ->values();
+
+        $staffMembers = collect(\Illuminate\Support\Facades\Cache::remember(
+            'crm_active_staff_members',
+            300,
+            fn() => \App\Modules\CRM\Staff\Models\Staff::with(['user:id,name,email', 'designations:id,name'])
+                ->where('status', 'active')
+                ->get()
+                ->sortBy(fn($s) => $s->user?->name)
+                ->map(fn($s) => [
+                    'id'            => $s->id,
+                    'name'          => $s->user?->name ?? 'Unknown Staff',
+                    'email'         => $s->user?->email ?? '',
+                    'role'          => $s->designations->pluck('name')->implode(', '),
+                    'profile_image' => $s->profile_image,
+                    'initials'      => $s->getInitials(),
+                ])
+                ->values()
+                ->toArray()
+        ));
 
         if ($this->selectedClientDetailId) {
-            $clickUpSpaces = ClickUpSpace::withCount('folders')->orderBy('name')->get();
-            $allClickUpFolders = \App\Modules\CRM\ClickUp\Models\ClickUpFolder::with('client.user')->orderBy('name')->get();
+            $clickUpSpaces = collect(\Illuminate\Support\Facades\Cache::remember('crm_clickup_spaces_list', 120, function () {
+                return ClickUpSpace::withCount('folders')
+                    ->orderBy('name')
+                    ->get()
+                    ->map(fn($s) => [
+                        'id' => (string) $s->id,
+                        'name' => $s->name,
+                        'color' => $s->color ?: '#135266',
+                        'folders_count' => (int) ($s->folders_count ?? 0),
+                    ])
+                    ->values()
+                    ->toArray();
+            }));
+
+            $allClickUpFolders = collect(\Illuminate\Support\Facades\Cache::remember('crm_clickup_all_folders_formatted', 120, function () {
+                return \App\Modules\CRM\ClickUp\Models\ClickUpFolder::with('client.user:id,name')
+                    ->orderBy('name')
+                    ->get()
+                    ->map(fn($f) => [
+                        'id' => (string) $f->id,
+                        'name' => $f->name,
+                        'clickup_space_id' => (string) $f->clickup_space_id,
+                        'client_id' => $f->client_id ? (string) $f->client_id : null,
+                        'client_name' => $f->client ? ($f->client->company_name ?: ($f->client->user->name ?? 'Client #' . $f->client_id)) : null,
+                    ])
+                    ->values()
+                    ->toArray();
+            }));
 
             if ($this->mappingClientId !== null) {
                 if (!empty($this->clickUpSpaceId)) {
@@ -5050,36 +5085,42 @@ class ManageClients extends Component
             $activeWebsitesCount = 0;
             $inactiveWebsitesCount = 0;
         } else {
-            $clickUpSpaces = ClickUpSpace::withCount('folders')->orderBy('name')->get();
+            // ClickUp mapping modal is only used on client detail view; skip heavy ClickUp queries on list view.
+            $clickUpSpaces = collect();
+            $clickUpFolders = collect();
+            $mappingClient = null;
+            $allClickUpFolders = collect();
 
-            if (!empty($this->clickUpSpaceId)) {
-                $clickUpFoldersQuery = ClickUpFolder::with('client.user')
-                    ->where('clickup_space_id', $this->clickUpSpaceId);
+            // Metric Statistics Counts (2 aggregate queries cached as plain arrays)
+            $clientStats = \Illuminate\Support\Facades\Cache::remember('crm_stats_clients_summary', 60, function () {
+                $row = \Illuminate\Support\Facades\DB::table('adspv_clients')
+                    ->selectRaw("COUNT(*) as total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_count, SUM(CASE WHEN status = 'inactive' THEN 1 ELSE 0 END) as inactive_count")
+                    ->first();
 
-                if (!empty($this->clickUpFolderSearch)) {
-                    $searchTerm = '%' . trim($this->clickUpFolderSearch) . '%';
-                    $clickUpFoldersQuery->where('name', 'like', $searchTerm);
-                }
+                return [
+                    'total' => (int) ($row->total ?? 0),
+                    'active' => (int) ($row->active_count ?? 0),
+                    'inactive' => (int) ($row->inactive_count ?? 0),
+                ];
+            });
+            $websiteStats = \Illuminate\Support\Facades\Cache::remember('crm_stats_websites_summary', 60, function () {
+                $row = \Illuminate\Support\Facades\DB::table('adspv_websites')
+                    ->selectRaw("COUNT(*) as total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_count, SUM(CASE WHEN status = 'inactive' THEN 1 ELSE 0 END) as inactive_count")
+                    ->first();
 
-                $clickUpFolders = $clickUpFoldersQuery->get()->sortBy(function ($folder) {
-                    $isAssigned = ($folder->client_id === $this->mappingClientId) 
-                        || in_array((string) $folder->id, $this->selectedClickUpFolderIds, true);
-                    return [$isAssigned ? 0 : 1, strtolower($folder->name)];
-                })->values();
-            } else {
-                $clickUpFolders = collect();
-            }
+                return [
+                    'total' => (int) ($row->total ?? 0),
+                    'active' => (int) ($row->active_count ?? 0),
+                    'inactive' => (int) ($row->inactive_count ?? 0),
+                ];
+            });
 
-            $mappingClient = $this->mappingClientId ? Client::with('user')->find($this->mappingClientId) : null;
-            $allClickUpFolders = \App\Modules\CRM\ClickUp\Models\ClickUpFolder::with('client.user')->orderBy('name')->get();
-
-            // Metric Statistics Counts
-            $totalClientsCount = \Illuminate\Support\Facades\Cache::remember('crm_stats_total_clients', 60, fn() => Client::count());
-            $activeClientsCount = \Illuminate\Support\Facades\Cache::remember('crm_stats_active_clients', 60, fn() => Client::where('status', 'active')->count());
-            $inactiveClientsCount = \Illuminate\Support\Facades\Cache::remember('crm_stats_inactive_clients', 60, fn() => Client::where('status', 'inactive')->count());
-            $totalWebsitesCount = \Illuminate\Support\Facades\Cache::remember('crm_stats_total_websites', 60, fn() => \App\Modules\CRM\Websites\Models\Website::count());
-            $activeWebsitesCount = \Illuminate\Support\Facades\Cache::remember('crm_stats_active_websites', 60, fn() => \App\Modules\CRM\Websites\Models\Website::where('status', 'active')->count());
-            $inactiveWebsitesCount = \Illuminate\Support\Facades\Cache::remember('crm_stats_inactive_websites', 60, fn() => \App\Modules\CRM\Websites\Models\Website::where('status', 'inactive')->count());
+            $totalClientsCount = $clientStats['total'];
+            $activeClientsCount = $clientStats['active'];
+            $inactiveClientsCount = $clientStats['inactive'];
+            $totalWebsitesCount = $websiteStats['total'];
+            $activeWebsitesCount = $websiteStats['active'];
+            $inactiveWebsitesCount = $websiteStats['inactive'];
         }
 
         return view('modules.crm.clients.manage-clients', [

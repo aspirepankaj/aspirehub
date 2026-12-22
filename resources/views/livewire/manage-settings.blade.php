@@ -32,6 +32,12 @@
                 </svg>
                 Plans
             </button>
+            <button wire:click="$set('activeTab', 'misc')" class="whitespace-nowrap pb-4 px-1 border-b-2 font-semibold text-sm transition-colors duration-200 flex items-center gap-2 {{ $activeTab === 'misc' ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-300' }}">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                </svg>
+                Misc
+            </button>
         </nav>
     </div>
 
@@ -48,6 +54,10 @@
         @elseif ($activeTab === 'plans')
             <div class="animate-fadeIn">
                 @livewire(\App\Modules\CRM\Clients\Livewire\ManagePlans::class, key('plans-'.time()))
+            </div>
+        @elseif ($activeTab === 'misc')
+            <div class="animate-fadeIn">
+                @livewire(\App\Livewire\ManageMiscSettings::class, key('misc-'.time()))
             </div>
         @endif
     </div>

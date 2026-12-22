@@ -1037,6 +1037,9 @@ class StaffClients extends Component
         
         if (time() >= ($createdAt + $expiresIn - 60)) {
             if (empty($auth['refresh_token'])) {
+                if ($integration instanceof \App\Modules\CRM\Websites\Models\WebsiteIntegration) {
+                    $integration->markDisconnected('Google OAuth access token expired and no refresh token is available.');
+                }
                 return null;
             }
 
@@ -1064,6 +1067,16 @@ class StaffClients extends Component
                     $integration->update([
                         'auth_credentials' => $auth,
                     ]);
+
+                    return $tokens['access_token'];
+                }
+
+                if (in_array($response->status(), [400, 401], true) || ($response->json('error') === 'invalid_grant')) {
+                    $errDesc = $response->json('error_description') ?? $response->json('error') ?? 'OAuth token refresh rejected';
+                    if ($integration instanceof \App\Modules\CRM\Websites\Models\WebsiteIntegration) {
+                        $integration->markDisconnected("Google OAuth access lost ({$errDesc}).");
+                    }
+                    return null;
                 }
             } catch (\Exception $e) {
                 \Illuminate\Support\Facades\Log::error('Error refreshing Google token: ' . $e->getMessage());

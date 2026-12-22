@@ -123,7 +123,7 @@
         <div class="border-b border-slate-200/60 dark:border-slate-800/40 mb-6">
             <nav class="flex space-x-8" aria-label="Tabs">
                 @foreach(['overview' => 'Overview', 'maintenance' => 'Maintenance Reports', 'activity log' => 'Activity Log'] as $tabKey => $tabLabel)
-                    <a href="{{ route('admin.websites.detail', ['id' => $websiteDetails->id, 'tab' => $tabKey]) }}" wire:navigate
+                    <a href="{{ route('admin.websites.detail', ['id' => $websiteDetails->id, 'tab' => $tabKey]) }}" wire:navigate.hover
                        class="py-4 px-1 border-b-2 font-bold text-sm whitespace-nowrap transition {{ $activeTab === $tabKey ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-300' }}">
                         {{ $tabLabel }}
                         @if($tabKey === 'maintenance')
@@ -641,7 +641,7 @@
                                     <div class="flex items-center gap-3">
                                         <x-crm.site-favicon :url="$website->url" :name="$website->site_name" />
                                         <div class="min-w-0">
-                                            <a href="{{ route('admin.websites.detail', ['id' => $website->id]) }}" wire:navigate class="font-bold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition text-left block truncate">{{ $website->site_name }}</a>
+                                            <a href="{{ route('admin.websites.detail', ['id' => $website->id]) }}" wire:navigate.hover class="font-bold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition text-left block truncate">{{ $website->site_name }}</a>
                                             <a href="{{ $website->url }}" target="_blank"
                                                class="text-xs text-indigo-500 hover:text-indigo-700 dark:text-indigo-400 font-medium truncate max-w-[200px] block">
                                                 {{ $website->url }}
@@ -820,7 +820,7 @@
                     search: '',
                     selectedId: @entangle('client_id'),
                     selectedLabel: '',
-                    clients: {{ Js::from($clients->map(fn($c) => ['id' => $c->id, 'label' => $c->user->name, 'sub' => $c->company_name ?: ($c->user->email ?? '')])) }},
+                    clients: {{ Js::from($clients->map(fn($c) => is_array($c) ? $c : ['id' => $c->id, 'label' => $c->user->name, 'sub' => $c->company_name ?: ($c->user->email ?? '')])) }},
                     get filtered() {
                         if (!this.search) return this.clients;
                         const q = this.search.toLowerCase();
@@ -1131,7 +1131,7 @@
                     search: '',
                     selectedId: @entangle('client_id'),
                     selectedLabel: '',
-                    clients: {{ Js::from($clients->map(fn($c) => ['id' => $c->id, 'label' => $c->user->name, 'sub' => $c->company_name ?: ($c->user->email ?? '')])) }},
+                    clients: {{ Js::from($clients->map(fn($c) => is_array($c) ? $c : ['id' => $c->id, 'label' => $c->user->name, 'sub' => $c->company_name ?: ($c->user->email ?? '')])) }},
                     get filtered() {
                         if (!this.search) return this.clients;
                         const q = this.search.toLowerCase();
