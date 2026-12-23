@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Process\Process;
 
 class SyncProductionData extends Command
@@ -55,6 +56,8 @@ class SyncProductionData extends Command
             return self::SUCCESS;
         }
 
+        $startTime = microtime(true);
+
         if ($syncDb && !$this->syncDatabase($host, $port, $user, $key, $remotePath)) {
             return self::FAILURE;
         }
@@ -65,9 +68,52 @@ class SyncProductionData extends Command
 
         Artisan::call('optimize:clear');
         $this->info('Local caches cleared.');
+
+        $durationSec = round(microtime(true) - $startTime, 1);
+        $this->sendCompletionEmail($syncDb, $syncFiles, $durationSec);
+
         $this->info('Production sync completed successfully!');
 
         return self::SUCCESS;
+    }
+
+    private function sendCompletionEmail(bool $syncDb, bool $syncFiles, float $durationSec): void
+    {
+        $recipient = (string) env('PROD_SYNC_NOTIFY_EMAIL', 'webdevopst7@gmail.com');
+        $localDb = (string) config('database.connections.mysql.database');
+        $syncedParts = array_values(array_filter([
+            $syncDb ? "MySQL Database ({$localDb})" : null,
+            $syncFiles ? 'Storage Files (adscljson & public)' : null,
+        ]));
+        $summary = implode(' + ', $syncedParts);
+        $timestamp = now()->format('d M Y, h:i A');
+
+        $html = "
+            <div style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 560px; margin: 24px auto; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; background: #ffffff;\">
+                <div style=\"background: linear-gradient(135deg, #0c4a60 0%, #135266 100%); padding: 22px 26px; color: #ffffff;\">
+                    <div style=\"font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: #bae6fd;\">AspireHub Local Sync</div>
+                    <h2 style=\"margin: 6px 0 0; font-size: 20px; font-weight: 800;\">Production Sync Completed</h2>
+                </div>
+                <div style=\"padding: 24px 26px; color: #334155; font-size: 14px; line-height: 1.6;\">
+                    <p style=\"margin: 0 0 14px;\">Production data has been successfully synced to your local environment.</p>
+                    <table style=\"width: 100%; border-collapse: collapse; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;\">
+                        <tr><td style=\"padding: 8px 12px; color: #64748b; font-weight: 700; width: 130px;\">Synced:</td><td style=\"padding: 8px 12px; color: #0f172a; font-weight: 700;\">{$summary}</td></tr>
+                        <tr><td style=\"padding: 8px 12px; color: #64748b; font-weight: 700;\">Duration:</td><td style=\"padding: 8px 12px; color: #0f172a;\">{$durationSec}s</td></tr>
+                        <tr><td style=\"padding: 8px 12px; color: #64748b; font-weight: 700;\">Completed At:</td><td style=\"padding: 8px 12px; color: #0f172a;\">{$timestamp}</td></tr>
+                    </table>
+                </div>
+            </div>
+        ";
+
+        try {
+            Mail::html($html, function ($message) use ($recipient) {
+                $message->to($recipient)
+                    ->subject('AspireHub: Production Sync Completed Successfully');
+            });
+            $this->info("Notification email sent to {$recipient}.");
+        } catch (\Throwable $e) {
+            $this->warn("Sync succeeded, but notification email failed: " . $e->getMessage());
+        }
     }
 
     private function syncDatabase(string $host, string $port, string $user, string $key, string $remotePath): bool
