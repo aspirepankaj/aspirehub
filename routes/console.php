@@ -12,4 +12,4 @@ Schedule::command('sync:gbp-metrics')->daily();
 Schedule::command('sync:google-ads-metrics')->daily();
 Schedule::command('sync:youtube-metrics')->daily();
 Schedule::command('integrations:check-connections')->daily();
-Schedule::command('integrations:dispatch-daily-sync --gap=20')->dailyAt('02:00')->withoutOverlapping();
+Schedule::command('integrations:dispatch-daily-sync --gap=20')->dailyAt('02:15')->withoutOverlapping();
