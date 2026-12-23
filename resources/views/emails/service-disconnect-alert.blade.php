@@ -1,3 +1,14 @@
+@php
+    $logoPath = public_path('Aspire_Logo-01-White-2.png');
+    $logoSrc = (isset($message) && is_file($logoPath))
+        ? $message->embed($logoPath)
+        : asset('Aspire_Logo-01-White-2.png');
+
+    $watermarkPath = public_path('aspire-triangle-watermark.png');
+    $watermarkSrc = (isset($message) && is_file($watermarkPath))
+        ? $message->embed($watermarkPath)
+        : asset('aspire-triangle-watermark.png');
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,7 +25,7 @@
                     <tr>
                         <td style="background: linear-gradient(135deg, #0c4a60 0%, #135266 100%); padding: 28px 32px; text-align: center;">
                             <div style="margin-bottom: 16px;">
-                                <img src="{{ asset('aspire-logo-white.png') }}" alt="Aspire Digital Solutions" style="height: 38px; width: auto; display: inline-block;">
+                                <img src="{{ $logoSrc }}" alt="Aspire Digital Solutions" width="200" style="width: 200px; max-width: 100%; height: auto; display: inline-block; border: 0;">
                             </div>
                             <div style="display: inline-block; padding: 4px 12px; border-radius: 9999px; background-color: rgba(254, 226, 226, 0.18); border: 1px solid rgba(254, 202, 202, 0.35); color: #fecaca; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 10px;">
                                 Integration Alert &bull; Action Needed
@@ -30,7 +41,7 @@
 
                     {{-- Body with Aspire Triangle Watermark --}}
                     <tr>
-                        <td style="padding: 32px; background-color: #ffffff; background-image: url('{{ asset('images/aspire-triangle-watermark.png') }}'); background-repeat: no-repeat; background-position: center center; background-size: 300px auto;">
+                        <td style="padding: 32px; background-color: #ffffff; background-image: url('{{ $watermarkSrc }}'); background-repeat: no-repeat; background-position: center center; background-size: 300px auto;">
                             <p style="margin: 0 0 18px; font-size: 14.5px; line-height: 1.6; color: #334155;">
                                 Hello Admin,
                             </p>
