@@ -43,13 +43,20 @@ class MarketingReportMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $tpl = \App\Models\EmailTemplate::resolve('marketing_report');
+        $vars = $this->templateVars();
+        $tplSubject = \App\Models\EmailTemplate::interpolate($tpl['subject'] ?? '', $vars);
+
         return new Envelope(
-            subject: $this->mailSubject,
+            subject: $this->mailSubject !== '' ? $this->mailSubject : ($tplSubject !== '' ? $tplSubject : 'Monthly Marketing & SEO Report'),
         );
     }
 
     public function content(): Content
     {
+        $tpl = \App\Models\EmailTemplate::resolve('marketing_report');
+        $vars = $this->templateVars();
+
         return new Content(
             view: 'emails.marketing-report',
             with: [
@@ -57,8 +64,21 @@ class MarketingReportMail extends Mailable
                 'website' => $this->website,
                 'reportData' => $this->reportData,
                 'personalMessage' => $this->personalMessage,
+                'tplHeading' => \App\Models\EmailTemplate::interpolate($tpl['heading'] ?? '', $vars),
+                'tplSubheading' => \App\Models\EmailTemplate::interpolate($tpl['subheading'] ?? '', $vars),
+                'tplBodyHtml' => \App\Models\EmailTemplate::formatBodyHtml($tpl['body'] ?? '', $vars),
             ],
         );
+    }
+
+    private function templateVars(): array
+    {
+        return [
+            'client_name' => $this->client->user->name ?? 'Valued Client',
+            'website_name' => $this->website->site_name ?? 'Website',
+            'date_range' => (string) ($this->reportData['formattedDateRange'] ?? ''),
+            'personal_message' => (string) ($this->personalMessage ?? ''),
+        ];
     }
 
     public function attachments(): array

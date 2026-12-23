@@ -70,6 +70,8 @@ class ClientAccessNotificationService
             mode: $mode,
         );
 
+        $subject = $mailable->envelope()->subject;
+
         Mail::to($user->email)->send($mailable);
 
         ActivityLog::create([

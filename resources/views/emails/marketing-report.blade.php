@@ -1,3 +1,9 @@
+@php
+    $watermarkPath = public_path('aspire-triangle-watermark.png');
+    $watermarkSrc = (isset($message) && is_file($watermarkPath))
+        ? $message->embed($watermarkPath)
+        : asset('aspire-triangle-watermark.png');
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -145,29 +151,33 @@
         }
     </style>
 </head>
-<body>
-    <div class="wrapper">
-        <div class="card">
-            <div class="card-header">
-                <div class="badge">Performance Report</div>
-                <h1>{{ $website->site_name }}</h1>
-                <p>
-                    {{ $reportData['formattedDateRange'] }}
-                    @if(!empty($reportData['isExplicitCompare']))
-                        <br>vs {{ $reportData['formattedCompareRange'] }}
-                    @endif
-                </p>
-            </div>
+<body style="margin: 0; padding: 0; background-color: #eef3f7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #1e293b;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #eef3f7; padding: 36px 16px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="620" cellspacing="0" cellpadding="0" border="0" style="max-width: 620px; width: 100%; background-color: #ffffff; border-radius: 18px; overflow: hidden; border: 1px solid #dce6ec; box-shadow: 0 12px 32px rgba(19, 82, 102, 0.08);">
+                    @include('emails.partials.header-banner', [
+                        'badgeText' => 'CLIENT PORTAL • PERFORMANCE REPORT',
+                        'title' => !empty($tplHeading) ? $tplHeading : $website->site_name,
+                        'subtitle' => !empty($tplSubheading) ? $tplSubheading : $reportData['formattedDateRange'],
+                    ])
 
-            <div class="card-body">
-                <p class="greeting">Hi {{ $client->user->name ?? 'Valued Client' }},</p>
-                <p class="text">
-                    Your monthly performance and SEO analysis is ready. Below is a quick overview of key highlights for 
-                    <strong>{{ $website->site_name }}</strong> during <strong>{{ $reportData['formattedDateRange'] }}</strong>
-                    @if(!empty($reportData['isExplicitCompare']))
-                        compared to <strong>{{ $reportData['formattedCompareRange'] }}</strong>
-                    @endif.
-                </p>
+                    <tr>
+                        <td background="{{ $watermarkSrc }}" style="padding: 34px 36px 32px; background-color: #ffffff; background-image: url('{{ $watermarkSrc }}'); background-repeat: no-repeat; background-position: center center; background-size: 480px auto;">
+                @if(!empty($tplBodyHtml))
+                    <div class="text" style="margin-bottom: 24px;">
+                        {!! $tplBodyHtml !!}
+                    </div>
+                @else
+                    <p class="greeting">Hi {{ $client->user->name ?? 'Valued Client' }},</p>
+                    <p class="text">
+                        Your monthly performance and SEO analysis is ready. Below is a quick overview of key highlights for 
+                        <strong>{{ $website->site_name }}</strong> during <strong>{{ $reportData['formattedDateRange'] }}</strong>
+                        @if(!empty($reportData['isExplicitCompare']))
+                            compared to <strong>{{ $reportData['formattedCompareRange'] }}</strong>
+                        @endif.
+                    </p>
+                @endif
 
                 @if(!empty($personalMessage))
                     <div class="personal-note">
@@ -219,12 +229,16 @@
                 <p class="text" style="margin-bottom: 0;">
                     If you have any questions or would like to review recommendations together, please don't hesitate to reply directly to this email.
                 </p>
-            </div>
-
-            <div class="card-footer">
-                &copy; {{ date('Y') }} Aspire Digital Solutions. All rights reserved.
-            </div>
-        </div>
-    </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="background-color: #f8fafc; padding: 18px 34px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 11.5px; color: #94a3b8;">
+                            &copy; {{ date('Y') }} Aspire Digital Solutions &bull; AspireHub Client Portal
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

@@ -1,3 +1,9 @@
+@php
+    $watermarkPath = public_path('aspire-triangle-watermark.png');
+    $watermarkSrc = (isset($message) && is_file($watermarkPath))
+        ? $message->embed($watermarkPath)
+        : asset('aspire-triangle-watermark.png');
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -152,9 +158,9 @@
             line-height: 1;
             margin-bottom: 6px;
         }
-        .score-value.health   { color: #6366f1; }
-        .score-value.perf     { color: #06b6d4; }
-        .score-value.mobile   { color: #8b5cf6; }
+        .score-value.health   { color: #135266; }
+        .score-value.perf     { color: #0f766e; }
+        .score-value.mobile   { color: #196880; }
         .score-label {
             font-size: 11px;
             text-transform: uppercase;
@@ -250,7 +256,7 @@
         }
         .btn {
             display: inline-block;
-            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            background: linear-gradient(135deg, #135266 0%, #196880 100%);
             color: #ffffff !important;
             text-decoration: none;
             font-size: 15px;
@@ -258,7 +264,7 @@
             padding: 14px 36px;
             border-radius: 12px;
             letter-spacing: -0.2px;
-            box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+            box-shadow: 0 4px 16px rgba(19, 82, 102, 0.28);
         }
         .btn-sub {
             font-size: 12px;
@@ -288,110 +294,79 @@
         }
     </style>
 </head>
-<body>
-    <div class="wrapper">
-        <!-- Brand above card -->
-        <div class="brand-top">
-            <div class="brand-logo">AH</div>
-            <span class="brand-name">Aspire Digital Solutions</span>
-        </div>
+<body style="margin: 0; padding: 0; background-color: #eef3f7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #1e293b;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #eef3f7; padding: 36px 16px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="620" cellspacing="0" cellpadding="0" border="0" style="max-width: 620px; width: 100%; background-color: #ffffff; border-radius: 18px; overflow: hidden; border: 1px solid #dce6ec; box-shadow: 0 12px 32px rgba(19, 82, 102, 0.08);">
+                    @include('emails.partials.header-banner', [
+                        'badgeText' => 'CLIENT PORTAL • MAINTENANCE REPORT',
+                        'title' => !empty($tplHeading) ? $tplHeading : $report->maintenance_month,
+                        'subtitle' => !empty($tplSubheading) ? $tplSubheading : ($report->website?->site_name ?? 'Website'),
+                    ])
 
-        <div class="card">
-            <!-- Gradient Header -->
-            <div class="card-header">
-                <div class="header-badge">Monthly Maintenance Report</div>
-                <h1>{{ $report->maintenance_month }}</h1>
-                <p class="site-name">{{ $report->website?->site_name ?? 'Website' }}@if(!empty($report->website?->url)) &bull; {{ $report->website->url }}@endif</p>
-            </div>
+                    <tr>
+                        <td background="{{ $watermarkSrc }}" style="padding: 34px 36px 32px; background-color: #ffffff; background-image: url('{{ $watermarkSrc }}'); background-repeat: no-repeat; background-position: center center; background-size: 480px auto;">
+                @if(!empty($tplBodyHtml))
+                    {!! $tplBodyHtml !!}
+                @else
+                    <p class="greeting">Hello {{ $report->client->user->name }},</p>
+                    <p class="body-text">
+                        We have successfully completed the website maintenance cycle for <strong>{{ $report->website?->site_name ?? 'your website' }}</strong> for <strong>{{ $report->maintenance_month }}</strong>. All core modules, PHP environments, database configurations, and active plugins have been audited and updated. Here is your performance summary:
+                    </p>
 
-            <!-- Card Body -->
-            <div class="card-body">
-                <p class="greeting">Hello {{ $report->client->user->name }},</p>
-                <p class="body-text">
-                    We have successfully completed the website maintenance cycle for <strong>{{ $report->website?->site_name ?? 'your website' }}</strong> for <strong>{{ $report->maintenance_month }}</strong>. All core modules, PHP environments, database configurations, and active plugins have been audited and updated. Here is your performance summary:
-                </p>
-
-                <!-- Score Grid -->
-                <p class="scores-label">Performance Scores</p>
-                <div class="scores-grid">
-                    <div class="score-cell">
-                        <div class="score-value health">{{ $report->health_score }}<span style="font-size:18px;">%</span></div>
-                        <div class="score-label">Health</div>
-                        <div class="score-sub">Overall Score</div>
-                    </div>
-                    <div class="score-cell">
-                        <div class="score-value perf">{{ $report->performance_desktop }}</div>
-                        <div class="score-label">Desktop Speed</div>
-                        <div class="score-sub">PageSpeed Score</div>
-                    </div>
-                    <div class="score-cell">
-                        <div class="score-value mobile">{{ $report->performance_mobile }}</div>
-                        <div class="score-label">Mobile Speed</div>
-                        <div class="score-sub">PageSpeed Score</div>
-                    </div>
-                </div>
-
-                <!-- Activity chips -->
-                @if($report->backups_count || $report->updates_count)
-                <div class="activity-section">
-                    <p class="activity-label">Activities This Cycle</p>
-                    <div class="chips-row">
-                        <div class="chip-cell">
-                            <div class="chip">
-                                <span class="chip-icon">💾</span>
-                                <div class="chip-count">{{ $report->backups_count ?? 0 }}</div>
-                                <div class="chip-name">Backups</div>
-                            </div>
+                    <!-- Score Grid -->
+                    <p class="scores-label">Performance Scores</p>
+                    <div class="scores-grid">
+                        <div class="score-cell">
+                            <div class="score-value health">{{ $report->health_score }}<span style="font-size:18px;">%</span></div>
+                            <div class="score-label">Health</div>
+                            <div class="score-sub">Overall Score</div>
                         </div>
-                        <div class="chip-cell">
-                            <div class="chip">
-                                <span class="chip-icon">🔄</span>
-                                <div class="chip-count">{{ $report->updates_count ?? 0 }}</div>
-                                <div class="chip-name">Updates</div>
-                            </div>
+                        <div class="score-cell">
+                            <div class="score-value perf">{{ $report->performance_desktop }}</div>
+                            <div class="score-label">Desktop Speed</div>
+                            <div class="score-sub">PageSpeed Score</div>
                         </div>
-                        <div class="chip-cell">
-                            <div class="chip">
-                                <span class="chip-icon">🔒</span>
-                                <div class="chip-count">{{ $report->security_health ?? '—' }}</div>
-                                <div class="chip-name">Security</div>
-                            </div>
+                        <div class="score-cell">
+                            <div class="score-value mobile">{{ $report->performance_mobile }}</div>
+                            <div class="score-label">Mobile Speed</div>
+                            <div class="score-sub">PageSpeed Score</div>
                         </div>
                     </div>
-                </div>
-                @endif
 
-                <!-- Summary -->
-                @if($report->client_summary)
-                <div class="summary-box">
-                    <div class="summary-title">Summary of Updates</div>
-                    <p class="summary-text">{{ $report->client_summary }}</p>
-                </div>
-                @endif
-
-                <p class="body-text">
-                    A fully detailed PDF report is attached to this email. It contains a complete log of all updated plugins, backup targets, and security scanning profiles.
-                </p>
-
-                <div class="divider"></div>
-
-                <!-- CTA -->
-                @if(!empty($report->website?->url))
-                    <div class="btn-wrapper">
-                        <a href="{{ $report->website->url }}" class="btn" target="_blank">Visit Your Website &rarr;</a>
+                    <!-- Summary -->
+                    @if($report->client_summary)
+                    <div style="background: #f0f7f9; border: 1px solid #cce5ec; border-left: 4px solid #135266; border-radius: 0 12px 12px 0; padding: 18px 20px; margin-bottom: 24px;">
+                        <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #135266; margin-bottom: 8px;">Summary of Updates</div>
+                        <p style="font-size: 14px; color: #334155; line-height: 1.6; margin: 0;">{{ $report->client_summary }}</p>
                     </div>
+                    @endif
+
+                    <p class="body-text">
+                        A fully detailed PDF report is attached to this email. It contains a complete log of all updated plugins, backup targets, and security scanning profiles.
+                    </p>
+
+                    <div class="divider"></div>
+
+                    <!-- CTA -->
+                    @if(!empty($report->website?->url))
+                        <div class="btn-wrapper">
+                            <a href="{{ $report->website->url }}" class="btn" target="_blank">Visit Your Website &rarr;</a>
+                        </div>
+                    @endif
+                    <p class="btn-sub">You can also view this report in your <a href="{{ url('/client/maintenance') }}" style="color:#135266; text-decoration:none; font-weight:700;">Client Portal</a></p>
                 @endif
-                <p class="btn-sub">You can also view this report in your <a href="{{ url('/client/maintenance') }}" style="color:#6366f1; text-decoration:none; font-weight:700;">Client Portal</a></p>
-            </div>
-
-            <!-- Footer -->
-            <div class="card-footer">
-                <p><strong>Aspire Digital Solutions</strong> — Enterprise Website Maintenance Platform</p>
-                <p>&copy; {{ date('Y') }} Aspire Digital Solutions. All rights reserved. This report was generated automatically.</p>
-            </div>
-        </div>
-
-        <p class="bottom-note">You are receiving this because you are a registered client of Aspire Digital Solutions services.</p>
-    </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="background-color: #f8fafc; padding: 18px 34px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 11.5px; color: #94a3b8;">
+                            &copy; {{ date('Y') }} Aspire Digital Solutions &bull; AspireHub Client Portal
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

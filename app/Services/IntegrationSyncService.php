@@ -27,9 +27,28 @@ class IntegrationSyncService
             return ['synced' => 0, 'failed' => 0];
         }
 
+        $synced = 0;
+        $failed = 0;
+
+        foreach ($websiteIds as $websiteId) {
+            $res = $this->syncWebsite((int) $websiteId);
+            $synced += $res['synced'];
+            $failed += $res['failed'];
+        }
+
+        return ['synced' => $synced, 'failed' => $failed];
+    }
+
+    /**
+     * Sync all connected integrations for a single active website.
+     *
+     * @return array{synced: int, failed: int}
+     */
+    public function syncWebsite(int $websiteId): array
+    {
         $integrations = WebsiteIntegration::query()
             ->with('website.client')
-            ->whereIn('website_id', $websiteIds)
+            ->where('website_id', $websiteId)
             ->where('status', 'connected')
             ->get();
 

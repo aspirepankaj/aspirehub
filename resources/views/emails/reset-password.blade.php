@@ -119,10 +119,10 @@
 
                             <!-- Title -->
                             <h1 class="header-title" style="margin: 0 0 8px; font-size: 24px; font-weight: 800; line-height: 1.25; letter-spacing: -0.4px; color: #ffffff;">
-                                Reset Your Password
+                                {{ !empty($tplHeading) ? $tplHeading : 'Reset Your Password' }}
                             </h1>
                             <p style="margin: 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: #cce5ec;">
-                                Use the secure link below to set a new password for your account.
+                                {{ !empty($tplSubheading) ? $tplSubheading : 'Use the secure link below to set a new password for your account.' }}
                             </p>
                         </td>
                     </tr>
@@ -135,31 +135,34 @@
                     <!-- Card Body -->
                     <tr>
                         <td class="mobile-pad" background="{{ $watermarkSrc }}" style="padding: 36px 40px 32px; background-color: #ffffff; background-image: url('{{ $watermarkSrc }}'); background-repeat: no-repeat; background-position: center center; background-size: 440px auto;">
-                            <p style="margin: 0 0 14px; font-size: 16px; font-weight: 700; color: #135266;">
-                                Hello {{ $notifiable->name ?? 'there' }},
-                            </p>
+                            @if(!empty($tplBodyHtml))
+                                {!! $tplBodyHtml !!}
+                            @else
+                                <p style="margin: 0 0 14px; font-size: 16px; font-weight: 700; color: #135266;">
+                                    Hello {{ $notifiable->name ?? 'there' }},
+                                </p>
 
-                            <p style="margin: 0 0 22px; font-size: 14.5px; line-height: 1.7; color: #475569;">
-                                We received a request to reset the password for your <strong style="color: #0f172a;">Aspire Digital Solutions</strong> portal account
-                                @if(!empty($notifiable->email))
-                                    (<span style="color: #135266; font-weight: 600;">{{ $notifiable->email }}</span>)
-                                @endif.
-                                Click the button below to choose a new password and regain access to your dashboard.
-                            </p>
+                                <p style="margin: 0 0 22px; font-size: 14.5px; line-height: 1.7; color: #475569;">
+                                    We received a request to reset the password for your <strong style="color: #0f172a;">Aspire Digital Solutions</strong> portal account
+                                    @if(!empty($notifiable->email))
+                                        (<span style="color: #135266; font-weight: 600;">{{ $notifiable->email }}</span>)
+                                    @endif.
+                                    Click the button below to choose a new password and regain access to your dashboard.
+                                </p>
 
-                            <!-- Primary CTA Button -->
-                            <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="margin: 8px 0 28px;">
+                                <!-- Primary CTA Button -->
+                                <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="margin: 8px 0 28px;">
                                 <tr>
                                     <td align="center">
                                         <!--[if mso]>
                                         <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ $url }}" style="height:48px;v-text-anchor:middle;width:240px;" arcsize="21%" stroke="f" fillcolor="#135266">
                                             <w:anchorlock/>
-                                            <center style="color:#ffffff;font-family:sans-serif;font-size:15px;font-weight:bold;">Reset My Password &rarr;</center>
+                                            <center style="color:#ffffff;font-family:sans-serif;font-size:15px;font-weight:bold;">{{ !empty($tplButtonText) ? $tplButtonText : 'Reset My Password →' }}</center>
                                         </v:roundrect>
                                         <![endif]-->
                                         <!--[if !mso]><!-- -->
                                         <a href="{{ $url }}" target="_blank" class="cta-btn" style="display: inline-block; background-color: #135266; background-image: linear-gradient(135deg, #135266 0%, #196880 100%); color: #ffffff !important; text-decoration: none; font-size: 15px; font-weight: 700; line-height: 1; padding: 16px 38px; border-radius: 10px; letter-spacing: 0.1px; box-shadow: 0 6px 16px rgba(19, 82, 102, 0.25);">
-                                            Reset My Password &rarr;
+                                            {{ !empty($tplButtonText) ? $tplButtonText : 'Reset My Password →' }}
                                         </a>
                                         <!--<![endif]-->
                                     </td>
@@ -188,6 +191,7 @@
                                     </td>
                                 </tr>
                             </table>
+                            @endif
                         </td>
                     </tr>
 

@@ -1365,6 +1365,9 @@ class ManageClients extends Component
         $api = $integration->api_credentials;
         
         if (empty($auth['access_token'])) {
+            if ($integration instanceof \App\Modules\CRM\Websites\Models\WebsiteIntegration && $integration->status === 'connected') {
+                $integration->markDisconnected('Integration OAuth access token is missing or could not be decrypted.');
+            }
             return null;
         }
 
@@ -1372,6 +1375,9 @@ class ManageClients extends Component
         if (!$config) {
             if (in_array($integration->integration_type, ['facebook', 'linkedin', 'keyword'])) {
                 return $auth['access_token'];
+            }
+            if ($integration instanceof \App\Modules\CRM\Websites\Models\WebsiteIntegration && $integration->status === 'connected') {
+                $integration->markDisconnected('Integration API client configuration is missing or could not be decrypted.');
             }
             return null;
         }
@@ -1597,6 +1603,9 @@ class ManageClients extends Component
                 } else {
                     $errorMsg = $queriesRes->json('error.message') ?? 'Please ensure the property ID is correct and has data.';
                     \Illuminate\Support\Facades\Log::warning('GSC API call failed. Response: ' . $queriesRes->body());
+                    if (in_array($queriesRes->status(), [401, 403], true) && $integration->status === 'connected') {
+                        $integration->markDisconnected("Google Search Console access lost ({$errorMsg}).");
+                    }
                     $reportData = ['error' => 'Google Search Console API failed: ' . $errorMsg];
                 }
             } catch (\Exception $e) {
@@ -3471,7 +3480,9 @@ class ManageClients extends Component
                     $totalPostShares = 0;
 
                     try {
-                        @set_time_limit(180);
+                        if (!app()->runningInConsole()) {
+                            @set_time_limit(180);
+                        }
                         $ugcResponse = $makeReq()->get("https://api.linkedin.com/v2/ugcPosts?q=authors&authors=List(" . urlencode($orgUrn) . ")&count=20");
 
                         if ($ugcResponse->successful()) {
@@ -3683,6 +3694,9 @@ class ManageClients extends Component
                 $reportData = ['error' => 'LinkedIn API error: ' . $e->getMessage()];
             }
         } else {
+            if ($integration->status === 'connected' && !$integration->use_test_data) {
+                $integration->markDisconnected(strtoupper($integrationId) . ' configuration or credentials are missing/invalid (missing Property ID or OAuth token).');
+            }
             if ($integrationId === 'gsc') {
                 $reportData = ['error' => 'Google Search Console API failed. Please ensure the property ID is correct and has data.'];
             } elseif ($integrationId === 'youtube') {

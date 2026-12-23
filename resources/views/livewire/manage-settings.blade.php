@@ -38,6 +38,12 @@
                 </svg>
                 Misc
             </button>
+            <button wire:click="$set('activeTab', 'email-templates')" class="whitespace-nowrap pb-4 px-1 border-b-2 font-semibold text-sm transition-colors duration-200 flex items-center gap-2 {{ $activeTab === 'email-templates' ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-300' }}">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                </svg>
+                Email Templates
+            </button>
         </nav>
     </div>
 
@@ -58,6 +64,10 @@
         @elseif ($activeTab === 'misc')
             <div class="animate-fadeIn">
                 @livewire(\App\Livewire\ManageMiscSettings::class, key('misc-'.time()))
+            </div>
+        @elseif ($activeTab === 'email-templates')
+            <div class="animate-fadeIn">
+                @livewire(\App\Livewire\ManageEmailTemplates::class, key('email-templates-'.time()))
             </div>
         @endif
     </div>

@@ -108,7 +108,7 @@ class ServiceDisconnectNotificationService
                 detectedAt: $detectedAt,
             );
 
-            $subject = "Alert: {$serviceName} Disconnected — {$clientName}";
+            $subject = $mailable->envelope()->subject;
 
             try {
                 $renderedBody = $mailable->render();

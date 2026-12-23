@@ -2,60 +2,71 @@
 
 namespace App\Console\Commands;
 
-use App\Jobs\SyncClientIntegrationsJob;
-use App\Modules\CRM\Clients\Models\Client;
+use App\Jobs\SyncWebsiteBatchJob;
+use App\Modules\CRM\Websites\Models\Website;
 use Illuminate\Console\Command;
 
 class DispatchDailyIntegrationSync extends Command
 {
     protected $signature = 'integrations:dispatch-daily-sync
-        {--gap=20 : Delay in seconds between each client job}
+        {--batch=4 : Number of websites per batch job}
+        {--gap=120 : Delay in seconds after each batch finishes before the next batch starts}
         {--client= : Optional single client ID to dispatch}
-        {--dry-run : Preview queued jobs without dispatching them}';
+        {--dry-run : Preview batches without dispatching them}';
 
-    protected $description = 'Dispatch staggered background jobs (20s gap per client) to refresh all connected client integrations';
+    protected $description = 'Dispatch chained website batches (4 websites per batch, 2 min gap after each batch finishes) to refresh connected integrations';
 
     public function handle(): int
     {
+        $batchSize = max(1, (int) $this->option('batch'));
         $gapSeconds = max(1, (int) $this->option('gap'));
         $singleClientId = $this->option('client') ? (int) $this->option('client') : null;
         $dryRun = (bool) $this->option('dry-run');
 
-        $clientIds = Client::query()
+        $websiteIds = Website::query()
             ->where('status', 'active')
-            ->when($singleClientId, fn($q) => $q->where('id', $singleClientId))
-            ->whereHas('websites', function ($wq) {
-                $wq->where('status', 'active')
-                    ->whereHas('integrations', fn($iq) => $iq->where('status', 'connected'));
+            ->whereHas('client', function ($cq) use ($singleClientId) {
+                $cq->where('status', 'active')
+                    ->when($singleClientId, fn($q) => $q->where('id', $singleClientId));
             })
+            ->whereHas('integrations', function ($iq) {
+                $iq->where('status', 'connected')
+                    ->whereRaw("LOWER(integration_type) != 'gtm'");
+            })
+            ->orderBy('client_id')
             ->orderBy('id')
-            ->pluck('id');
+            ->pluck('id')
+            ->map(fn($id) => (int) $id)
+            ->values()
+            ->all();
 
-        if ($clientIds->isEmpty()) {
-            $this->info('No active clients with connected integrations found.');
+        if (empty($websiteIds)) {
+            $this->info('No active websites with connected integrations found.');
             return self::SUCCESS;
         }
+
+        $batches = array_chunk($websiteIds, $batchSize);
+        $totalWebsites = count($websiteIds);
+        $totalBatches = count($batches);
+        $estimatedGapMinutes = round((max(0, $totalBatches - 1) * $gapSeconds) / 60, 1);
 
         if ($dryRun) {
-            $totalWindow = max(0, ($clientIds->count() - 1) * $gapSeconds);
-            $this->info("Dry-run: would queue {$clientIds->count()} client(s) with a {$gapSeconds}s gap (total window: {$totalWindow}s).");
-            foreach ($clientIds->take(5) as $index => $clientId) {
-                $this->line(" - Client #{$clientId} -> delay +" . ($index * $gapSeconds) . "s");
+            $this->info("Dry-run: {$totalWebsites} website(s) split into {$totalBatches} batch(es) of up to {$batchSize} website(s), {$gapSeconds}s gap after each batch (~{$estimatedGapMinutes} min total gap).");
+            foreach (array_slice($batches, 0, 5) as $index => $batch) {
+                $num = $index + 1;
+                $when = $index === 0 ? 'starts immediately' : "+{$gapSeconds}s after batch #{$index} finishes";
+                $this->line(" - Batch #{$num}: websites [" . implode(', ', $batch) . "] ({$when})");
             }
-            if ($clientIds->count() > 5) {
-                $this->line(' - ... (' . ($clientIds->count() - 5) . ' more)');
+            if ($totalBatches > 5) {
+                $this->line(' - ... (' . ($totalBatches - 5) . ' more batch(es))');
             }
             return self::SUCCESS;
         }
 
-        foreach ($clientIds as $index => $clientId) {
-            $delaySeconds = $index * $gapSeconds;
-            SyncClientIntegrationsJob::dispatch((int) $clientId)
-                ->delay(now()->addSeconds($delaySeconds));
-        }
+        $firstBatch = array_shift($batches);
+        SyncWebsiteBatchJob::dispatch($firstBatch, $batches, $gapSeconds, 1, $totalBatches);
 
-        $totalWindow = max(0, ($clientIds->count() - 1) * $gapSeconds);
-        $this->info("Queued {$clientIds->count()} client(s) for integration sync with {$gapSeconds}s gap (total window: {$totalWindow}s).");
+        $this->info("Dispatched batch 1/{$totalBatches} ({$totalWebsites} total website(s), {$batchSize}/batch, {$gapSeconds}s chained gap).");
 
         return self::SUCCESS;
     }

@@ -44,19 +44,57 @@ class ClientAccessInviteMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $subject = $this->mode === 'share_password'
-            ? 'AspireHub Client Portal Login Credentials'
-            : 'Reset AspireHub Client Portal Password';
+        $key = $this->mode === 'share_password'
+            ? 'client_access_share_password'
+            : 'client_access_reset_link';
+
+        $tpl = \App\Models\EmailTemplate::resolve($key);
+        $vars = [
+            'recipient_name' => $this->recipientName,
+            'company_name' => $this->client->company_name ?? '',
+            'recipient_email' => $this->recipientEmail,
+            'shared_password' => $this->sharedPassword ?? '',
+            'login_url' => $this->loginUrl,
+            'reset_url' => $this->resetUrl ?? '',
+            'valid_days' => (string) $this->validDays,
+            'button_text' => (string) ($tpl['button_text'] ?? ($this->mode === 'share_password' ? 'Sign In to Portal →' : 'Reset My Password →')),
+        ];
+
+        $subject = \App\Models\EmailTemplate::interpolate($tpl['subject'] ?? '', $vars);
 
         return new Envelope(
-            subject: $subject,
+            subject: $subject !== '' ? $subject : ($this->mode === 'share_password'
+                ? 'AspireHub Client Portal Login Credentials'
+                : 'Reset AspireHub Client Portal Password'),
         );
     }
 
     public function content(): Content
     {
+        $key = $this->mode === 'share_password'
+            ? 'client_access_share_password'
+            : 'client_access_reset_link';
+
+        $tpl = \App\Models\EmailTemplate::resolve($key);
+        $vars = [
+            'recipient_name' => $this->recipientName,
+            'company_name' => $this->client->company_name ?? '',
+            'recipient_email' => $this->recipientEmail,
+            'shared_password' => $this->sharedPassword ?? '',
+            'login_url' => $this->loginUrl,
+            'reset_url' => $this->resetUrl ?? '',
+            'valid_days' => (string) $this->validDays,
+            'button_text' => (string) ($tpl['button_text'] ?? ($this->mode === 'share_password' ? 'Sign In to Portal →' : 'Reset My Password →')),
+        ];
+
         return new Content(
             view: 'emails.client-access-invite',
+            with: [
+                'tplHeading' => \App\Models\EmailTemplate::interpolate($tpl['heading'] ?? '', $vars),
+                'tplSubheading' => \App\Models\EmailTemplate::interpolate($tpl['subheading'] ?? '', $vars),
+                'tplBodyHtml' => \App\Models\EmailTemplate::formatBodyHtml($tpl['body'] ?? '', $vars),
+                'tplButtonText' => \App\Models\EmailTemplate::interpolate($tpl['button_text'] ?? '', $vars),
+            ],
         );
     }
 }
