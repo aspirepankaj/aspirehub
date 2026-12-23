@@ -90,13 +90,6 @@
                             </div>
                         </td>
                     </tr>
-
-                    {{-- Footer --}}
-                    <tr>
-                        <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 18px 32px; text-align: center; font-size: 12px; color: #64748b;">
-                            Sent by <strong>AspireHub</strong> &bull; You can manage this alert under Admin &rarr; Settings &rarr; Misc.
-                        </td>
-                    </tr>
                 </table>
             </td>
         </tr>
