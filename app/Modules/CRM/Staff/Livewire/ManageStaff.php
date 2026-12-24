@@ -59,9 +59,47 @@ class ManageStaff extends Component
 
     // Detail view state
     public ?int $selectedStaffDetailId = null;
+    public string $detailClientSearch = '';
+    public string $detailClientStatus = '';
+    public string $detailWebsiteSearch = '';
+    public string $detailWebsiteStatus = '';
 
     #[Url(as: 'tab')]
     public string $activeTab = 'overview';
+
+    public function updatingDetailClientSearch(): void
+    {
+        $this->resetPage('clientspage');
+    }
+
+    public function updatingDetailClientStatus(): void
+    {
+        $this->resetPage('clientspage');
+    }
+
+    public function resetDetailClientFilters(): void
+    {
+        $this->detailClientSearch = '';
+        $this->detailClientStatus = '';
+        $this->resetPage('clientspage');
+    }
+
+    public function updatingDetailWebsiteSearch(): void
+    {
+        $this->resetPage('websitespage');
+    }
+
+    public function updatingDetailWebsiteStatus(): void
+    {
+        $this->resetPage('websitespage');
+    }
+
+    public function resetDetailWebsiteFilters(): void
+    {
+        $this->detailWebsiteSearch = '';
+        $this->detailWebsiteStatus = '';
+        $this->resetPage('websitespage');
+    }
 
     // Dropdown options
     public array $departments = [
@@ -431,22 +469,52 @@ class ManageStaff extends Component
             })->count();
 
             $staffClients = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 25);
-            $staffWebsites = collect();
+            $staffWebsites = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 25);
             $staffMaintenanceReports = collect();
             $staffActivityLogs = collect();
 
             if ($this->activeTab === 'clients') {
+                $searchTerm = trim($this->detailClientSearch);
+                $statusTerm = trim($this->detailClientStatus);
+
                 $staffClients = $staffDetails->clients()
                     ->with(['user:id,name,email', 'plans:id,name,color'])
+                    ->when($searchTerm !== '', function ($q) use ($searchTerm) {
+                        $like = '%' . $searchTerm . '%';
+                        $q->where(function ($sub) use ($like) {
+                            $sub->where('adspv_clients.company_name', 'like', $like)
+                                ->orWhereHas('user', function ($uq) use ($like) {
+                                    $uq->where('name', 'like', $like)
+                                        ->orWhere('email', 'like', $like);
+                                });
+                        });
+                    })
+                    ->when($statusTerm !== '', fn($q) => $q->where('adspv_clients.status', $statusTerm))
                     ->paginate(25, ['*'], 'clientspage')
                     ->onEachSide(1);
             } elseif ($this->activeTab === 'websites') {
                 $clientIds = $staffDetails->clients()->pluck('adspv_clients.id')->toArray();
                 if (!empty($clientIds)) {
+                    $siteSearch = trim($this->detailWebsiteSearch);
+                    $siteStatus = trim($this->detailWebsiteStatus);
+
                     $staffWebsites = \App\Modules\CRM\Websites\Models\Website::with(['client.user:id,name', 'latestMaintenanceReport'])
                         ->whereIn('client_id', $clientIds)
+                        ->when($siteSearch !== '', function ($q) use ($siteSearch) {
+                            $like = '%' . $siteSearch . '%';
+                            $q->where(function ($sub) use ($like) {
+                                $sub->where('site_name', 'like', $like)
+                                    ->orWhere('url', 'like', $like)
+                                    ->orWhereHas('client', function ($cq) use ($like) {
+                                        $cq->where('company_name', 'like', $like)
+                                            ->orWhereHas('user', fn($uq) => $uq->where('name', 'like', $like));
+                                    });
+                            });
+                        })
+                        ->when($siteStatus !== '', fn($q) => $q->where('status', $siteStatus))
                         ->latest()
-                        ->get();
+                        ->paginate(25, ['*'], 'websitespage')
+                        ->onEachSide(1);
                 }
             } elseif ($this->activeTab === 'maintenance') {
                 $staffMaintenanceReports = \App\Modules\CRM\Maintenance\Models\MaintenanceReport::with(['client.user:id,name', 'website:id,site_name'])

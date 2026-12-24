@@ -126,48 +126,86 @@
                 </p>
             </div>
         @else
-            <x-admin.table :headers="['Event Description', 'Action', 'Performed By', 'IP Address', 'Recorded']">
-                @foreach($logs as $log)
-                    @php
-                        $actionMeta = [
-                            'login'         => ['class' => 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',  'icon' => '🔓'],
-                            'failed_login'  => ['class' => 'bg-amber-500/10 text-amber-700 dark:text-amber-400',        'icon' => '🚫'],
-                            'access_denied' => ['class' => 'bg-red-500/10 text-red-700 dark:text-red-400',              'icon' => '⛔'],
-                            'created'       => ['class' => 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400',     'icon' => '✅'],
-                            'updated'       => ['class' => 'bg-sky-500/10 text-sky-700 dark:text-sky-400',              'icon' => '✏️'],
-                            'deleted'       => ['class' => 'bg-rose-500/10 text-rose-700 dark:text-rose-400',           'icon' => '🗑️'],
-                        ];
-                        $meta = $actionMeta[$log->action] ?? ['class' => 'bg-slate-500/10 text-slate-600 dark:text-slate-400', 'icon' => '•'];
-                    @endphp
-                    <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/10 transition-colors">
-                        <td class="px-6 py-4">
-                            <p class="font-semibold text-sm text-slate-800 dark:text-slate-200 leading-snug">{{ $log->description }}</p>
-                        </td>
-                        <td class="px-6 py-4">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-lg capitalize {{ $meta['class'] }}">
-                                {{ str_replace('_', ' ', $log->action) }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4">
-                            <div class="flex items-center gap-2">
-                                <div class="w-6 h-6 rounded-full bg-indigo-500/10 flex items-center justify-center shrink-0">
-                                    <span class="text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400">
-                                        {{ strtoupper(substr($log->user->name ?? 'S', 0, 1)) }}
+            <div class="overflow-x-auto rounded-2xl border border-slate-200/50 dark:border-slate-800/50">
+                <table class="w-full text-left border-collapse bg-white/40 dark:bg-slate-900/10 backdrop-blur-md">
+                    <thead>
+                        <tr class="border-b border-slate-200/50 dark:border-slate-800/50 bg-slate-50/50 dark:bg-slate-950/20 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                            <th class="px-6 py-4 font-semibold text-left">Event Description</th>
+                            <th class="px-6 py-4 font-semibold text-left">Action</th>
+                            <th class="px-6 py-4 font-semibold text-left">Performed By</th>
+                            <th class="px-6 py-4 font-semibold text-left">IP Address</th>
+                            <th class="px-6 py-4 font-semibold text-left">Recorded</th>
+                        </tr>
+                    </thead>
+                    <tbody wire:loading.class="hidden"
+                           wire:target="search, actionFilter, perPage, dateFrom, dateTo, clearFilters, nextPage, previousPage, gotoPage"
+                           class="divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
+                        @foreach($logs as $log)
+                            @php
+                                $actionMeta = [
+                                    'login'         => ['class' => 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',  'icon' => '🔓'],
+                                    'failed_login'  => ['class' => 'bg-amber-500/10 text-amber-700 dark:text-amber-400',        'icon' => '🚫'],
+                                    'access_denied' => ['class' => 'bg-red-500/10 text-red-700 dark:text-red-400',              'icon' => '⛔'],
+                                    'created'       => ['class' => 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400',     'icon' => '✅'],
+                                    'updated'       => ['class' => 'bg-sky-500/10 text-sky-700 dark:text-sky-400',              'icon' => '✏️'],
+                                    'deleted'       => ['class' => 'bg-rose-500/10 text-rose-700 dark:text-rose-400',           'icon' => '🗑️'],
+                                ];
+                                $meta = $actionMeta[$log->action] ?? ['class' => 'bg-slate-500/10 text-slate-600 dark:text-slate-400', 'icon' => '•'];
+                            @endphp
+                            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/10 transition-colors">
+                                <td class="px-6 py-4">
+                                    <p class="font-semibold text-sm text-slate-800 dark:text-slate-200 leading-snug">{{ $log->description }}</p>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-lg capitalize {{ $meta['class'] }}">
+                                        {{ str_replace('_', ' ', $log->action) }}
                                     </span>
-                                </div>
-                                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ $log->user->name ?? 'System' }}</span>
-                            </div>
-                        </td>
-                        <td class="px-6 py-4 font-mono text-xs text-slate-500 dark:text-slate-400">
-                            {{ $log->meta['ip'] ?? '—' }}
-                        </td>
-                        <td class="px-6 py-4">
-                            <span class="text-xs text-slate-400 dark:text-slate-500 font-medium">{{ $log->created_at->diffForHumans() }}</span>
-                            <p class="text-[10px] text-slate-300 dark:text-slate-600 mt-0.5">{{ $log->created_at->format('d M Y, h:i A') }}</p>
-                        </td>
-                    </tr>
-                @endforeach
-            </x-admin.table>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-6 h-6 rounded-full bg-indigo-500/10 flex items-center justify-center shrink-0">
+                                            <span class="text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400">
+                                                {{ strtoupper(substr($log->user->name ?? 'S', 0, 1)) }}
+                                            </span>
+                                        </div>
+                                        <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ $log->user->name ?? 'System' }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 font-mono text-xs text-slate-500 dark:text-slate-400">
+                                    {{ $log->meta['ip'] ?? '—' }}
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="text-xs text-slate-400 dark:text-slate-500 font-medium">{{ $log->created_at->diffForHumans() }}</span>
+                                    <p class="text-[10px] text-slate-300 dark:text-slate-600 mt-0.5">{{ $log->created_at->format('d M Y, h:i A') }}</p>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tbody wire:loading.class.remove="hidden"
+                           wire:target="search, actionFilter, perPage, dateFrom, dateTo, clearFilters, nextPage, previousPage, gotoPage"
+                           class="hidden divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
+                        @for($i = 0; $i < 8; $i++)
+                            <tr class="animate-pulse bg-white/20 dark:bg-slate-900/5">
+                                <td class="px-6 py-4"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-72"></div></td>
+                                <td class="px-6 py-4"><div class="h-6 bg-slate-200 dark:bg-slate-700 rounded-lg w-20"></div></td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 shrink-0"></div>
+                                        <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-28"></div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-24"></div></td>
+                                <td class="px-6 py-4">
+                                    <div class="space-y-1.5">
+                                        <div class="h-3 bg-slate-200 dark:bg-slate-700 rounded w-20"></div>
+                                        <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-28"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endfor
+                    </tbody>
+                </table>
+            </div>
 
             <div class="mt-6">
                 {{ $logs->links() }}

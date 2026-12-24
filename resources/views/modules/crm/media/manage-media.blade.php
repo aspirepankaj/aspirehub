@@ -1,4 +1,10 @@
-<div>
+<div x-data="{
+        viewMode: localStorage.getItem('aspirehub_media_view') || 'grid',
+        setView(mode) {
+            this.viewMode = mode;
+            localStorage.setItem('aspirehub_media_view', mode);
+        }
+     }">
     <!-- Page Header -->
     <x-admin.breadcrumbs :items="['Media' => null]" />
     <div class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -82,11 +88,38 @@
                 </svg>
                 <span>Documents</span>
             </button>
+
+            {{-- Grid / List View Toggle (0ms instant switch + persisted) --}}
+            <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 ml-1">
+                <button type="button"
+                        x-on:click="setView('grid')"
+                        :class="viewMode === 'grid' ? 'bg-white dark:bg-slate-900 text-[#135266] dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer"
+                        title="Grid View">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                    </svg>
+                    <span class="hidden sm:inline">Grid</span>
+                </button>
+                <button type="button"
+                        x-on:click="setView('list')"
+                        :class="viewMode === 'list' ? 'bg-white dark:bg-slate-900 text-[#135266] dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer"
+                        title="List View">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                    <span class="hidden sm:inline">List</span>
+                </button>
+            </div>
         </div>
     </div>
 
     <!-- Media Grid -->
-    <div wire:loading.class="opacity-50 pointer-events-none transition-opacity duration-200" wire:target="setCategory, search" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+    <div x-show="viewMode === 'grid'"
+         wire:loading.class="hidden"
+         wire:target="setCategory, search, nextPage, previousPage, gotoPage"
+         class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
         @forelse($mediaFiles as $media)
             <div class="group relative bg-white dark:bg-slate-900 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all">
                 <div class="aspect-square bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-2 relative overflow-hidden cursor-pointer" @click="$dispatch('open-media-modal', { id: {{ $media->id }}, file_name: '{{ addslashes($media->file_name) }}', file_path: '{{ asset('storage/' . $media->file_path) }}', size: '{{ number_format($media->size / 1024, 1) }} KB', date: '{{ $media->created_at ? $media->created_at->format('d M Y, h:i A') : 'N/A' }}', ext: '{{ strtolower(pathinfo($media->file_name, PATHINFO_EXTENSION)) }}', isImage: {{ Str::startsWith($media->mime_type ?? '', 'image/') ? 'true' : 'false' }} })">
@@ -160,6 +193,148 @@
                 <p class="mt-1 text-xs text-slate-500">{{ __('Click the "Upload Media" button above to add some files.') }}</p>
             </div>
         @endforelse
+    </div>
+
+    <!-- Media Grid Skeleton -->
+    <div x-show="viewMode === 'grid'"
+         wire:loading.class.remove="hidden"
+         wire:target="setCategory, search, nextPage, previousPage, gotoPage"
+         class="hidden grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        @for($i = 0; $i < 12; $i++)
+            <div class="bg-white dark:bg-slate-900 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-pulse">
+                <div class="aspect-square bg-slate-200 dark:bg-slate-800"></div>
+                <div class="p-2.5 space-y-1.5">
+                    <div class="h-3 bg-slate-200 dark:bg-slate-700 rounded w-3/4"></div>
+                    <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-1/3"></div>
+                </div>
+            </div>
+        @endfor
+    </div>
+
+    <!-- Media List View -->
+    <div x-show="viewMode === 'list'" style="display: none;">
+        @if($mediaFiles->isEmpty())
+            <div class="py-16 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-dashed rounded-2xl flex flex-col items-center justify-center text-center">
+                <div class="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4 text-slate-400 dark:text-slate-500">
+                    <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <h3 class="text-sm font-bold text-slate-700 dark:text-slate-300">{{ __('No media files found') }}</h3>
+                <p class="mt-1 text-xs text-slate-500">{{ __('Click the "Upload Media" button above to add some files.') }}</p>
+            </div>
+        @else
+            <div class="bg-white/80 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/30 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                <th class="px-5 py-3.5">File</th>
+                                <th class="px-5 py-3.5">Type</th>
+                                <th class="px-5 py-3.5">Size</th>
+                                <th class="px-5 py-3.5 hidden sm:table-cell">Uploaded</th>
+                                <th class="px-5 py-3.5 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody wire:loading.class="hidden"
+                               wire:target="setCategory, search, nextPage, previousPage, gotoPage"
+                               class="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm">
+                            @foreach($mediaFiles as $media)
+                                @php
+                                    $isImg = Str::startsWith($media->mime_type ?? '', 'image/');
+                                    $isVid = Str::startsWith($media->mime_type ?? '', 'video/');
+                                    $ext = strtoupper(pathinfo($media->file_name, PATHINFO_EXTENSION) ?: 'FILE');
+                                @endphp
+                                <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+                                    <td class="px-5 py-3">
+                                        <div class="flex items-center gap-3 cursor-pointer"
+                                             @click="$dispatch('open-media-modal', { id: {{ $media->id }}, file_name: '{{ addslashes($media->file_name) }}', file_path: '{{ asset('storage/' . $media->file_path) }}', size: '{{ number_format($media->size / 1024, 1) }} KB', date: '{{ $media->created_at ? $media->created_at->format('d M Y, h:i A') : 'N/A' }}', ext: '{{ strtolower(pathinfo($media->file_name, PATHINFO_EXTENSION)) }}', isImage: {{ $isImg ? 'true' : 'false' }} })">
+                                            <div class="w-11 h-11 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+                                                @if($isImg)
+                                                    <img src="{{ asset('storage/' . $media->file_path) }}" alt="{{ $media->file_name }}" class="w-full h-full object-cover" loading="lazy" />
+                                                @elseif($isVid)
+                                                    <svg class="w-5 h-5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                                    </svg>
+                                                @else
+                                                    <svg class="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                                    </svg>
+                                                @endif
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm truncate max-w-xs sm:max-w-md" title="{{ $media->file_name }}">
+                                                    {{ $media->file_name }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-5 py-3">
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                            {{ $ext }}
+                                        </span>
+                                    </td>
+                                    <td class="px-5 py-3 text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                        {{ number_format($media->size / 1024, 1) }} KB
+                                    </td>
+                                    <td class="px-5 py-3 text-xs text-slate-500 dark:text-slate-400 hidden sm:table-cell whitespace-nowrap">
+                                        {{ $media->created_at ? $media->created_at->format('d M Y, h:i A') : 'N/A' }}
+                                    </td>
+                                    <td class="px-5 py-3 text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <button type="button"
+                                                    @click="$dispatch('open-media-modal', { id: {{ $media->id }}, file_name: '{{ addslashes($media->file_name) }}', file_path: '{{ asset('storage/' . $media->file_path) }}', size: '{{ number_format($media->size / 1024, 1) }} KB', date: '{{ $media->created_at ? $media->created_at->format('d M Y, h:i A') : 'N/A' }}', ext: '{{ strtolower(pathinfo($media->file_name, PATHINFO_EXTENSION)) }}', isImage: {{ $isImg ? 'true' : 'false' }} })"
+                                                    class="p-1.5 rounded-lg text-slate-500 hover:text-[#135266] hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                                                    title="View Details">
+                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                </svg>
+                                            </button>
+                                            <button type="button"
+                                                    onclick="navigator.clipboard.writeText('{{ asset('storage/' . $media->file_path) }}').then(() => { alert('URL Copied!'); })"
+                                                    class="p-1.5 rounded-lg text-slate-500 hover:text-[#135266] hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                                                    title="Copy URL">
+                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                                </svg>
+                                            </button>
+                                            <button type="button"
+                                                    wire:click="deleteMedia({{ $media->id }})"
+                                                    wire:confirm="Are you sure you want to delete this file?"
+                                                    class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer"
+                                                    title="Delete">
+                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tbody wire:loading.class.remove="hidden"
+                               wire:target="setCategory, search, nextPage, previousPage, gotoPage"
+                               class="hidden divide-y divide-slate-100 dark:divide-slate-800/70 text-sm">
+                            @for($i = 0; $i < 8; $i++)
+                                <tr class="animate-pulse">
+                                    <td class="px-5 py-3">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-11 h-11 rounded-lg bg-slate-200 dark:bg-slate-700 shrink-0"></div>
+                                            <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-44"></div>
+                                        </div>
+                                    </td>
+                                    <td class="px-5 py-3"><div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-12"></div></td>
+                                    <td class="px-5 py-3"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-16"></div></td>
+                                    <td class="px-5 py-3 hidden sm:table-cell"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-28"></div></td>
+                                    <td class="px-5 py-3 text-right"><div class="h-7 bg-slate-200 dark:bg-slate-700 rounded w-24 ml-auto"></div></td>
+                                </tr>
+                            @endfor
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
     </div>
 
     <!-- Pagination -->

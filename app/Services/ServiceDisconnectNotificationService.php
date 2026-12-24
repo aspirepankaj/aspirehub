@@ -95,9 +95,31 @@ class ServiceDisconnectNotificationService
             ]);
         }
 
-        // 2. Email alert to configured Admin Email (Settings -> Misc -> Admin Email)
-        $adminEmail = trim((string) Setting::getValue('admin_notification_email', ''));
-        if ($adminEmail !== '' && filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
+        // 2. Email alert to configured Admin Email(s) & CC Email(s) (Settings -> Misc)
+        $parseEmails = static function (string $settingKey): array {
+            $raw = trim((string) Setting::getValue($settingKey, ''));
+            return collect(explode(',', $raw))
+                ->map(fn($e) => trim($e))
+                ->filter(fn($e) => $e !== '' && filter_var($e, FILTER_VALIDATE_EMAIL))
+                ->unique(fn($e) => strtolower($e))
+                ->values()
+                ->all();
+        };
+
+        $adminEmails = $parseEmails('admin_notification_email');
+        $toLower = array_map('strtolower', $adminEmails);
+        $ccEmails = array_values(array_filter(
+            $parseEmails('admin_notification_cc_email'),
+            fn($e) => !in_array(strtolower($e), $toLower, true)
+        ));
+
+        $loggedRecipients = implode(', ', $adminEmails);
+        $loggedCc = implode(', ', $ccEmails);
+        $loggedAll = $loggedCc !== ''
+            ? ($loggedRecipients !== '' ? "{$loggedRecipients} (CC: {$loggedCc})" : "CC: {$loggedCc}")
+            : $loggedRecipients;
+
+        if (!empty($adminEmails) || !empty($ccEmails)) {
             $mailable = new ServiceDisconnectAlertMail(
                 clientName: $clientName,
                 websiteName: $websiteName,
@@ -112,11 +134,19 @@ class ServiceDisconnectNotificationService
 
             try {
                 $renderedBody = $mailable->render();
-                Mail::to($adminEmail)->send($mailable);
+                if (!empty($adminEmails)) {
+                    $mailer = Mail::to($adminEmails);
+                    if (!empty($ccEmails)) {
+                        $mailer->cc($ccEmails);
+                    }
+                    $mailer->send($mailable);
+                } else {
+                    Mail::to($ccEmails)->send($mailable);
+                }
 
                 EmailLog::create([
                     'sender_id' => Auth::id(),
-                    'recipient_email' => $adminEmail,
+                    'recipient_email' => $loggedAll,
                     'subject' => $subject,
                     'body' => $renderedBody,
                     'status' => 'sent',
@@ -126,7 +156,7 @@ class ServiceDisconnectNotificationService
 
                 EmailLog::create([
                     'sender_id' => Auth::id(),
-                    'recipient_email' => $adminEmail,
+                    'recipient_email' => $loggedAll,
                     'subject' => $subject,
                     'status' => 'failed',
                     'error_message' => $e->getMessage(),
@@ -144,7 +174,8 @@ class ServiceDisconnectNotificationService
                 'website_id' => $website->id,
                 'integration_id' => $integration->id,
                 'integration_type' => $integration->integration_type,
-                'admin_email' => $adminEmail !== '' ? $adminEmail : null,
+                'admin_email' => $loggedRecipients !== '' ? $loggedRecipients : null,
+                'admin_cc_email' => $loggedCc !== '' ? $loggedCc : null,
             ],
             'ip_address' => request()?->ip(),
         ]);

@@ -197,12 +197,42 @@
 
         @elseif ($activeTab === 'clients')
             <div class="bg-white/60 dark:bg-slate-900/40 border border-slate-200/50 dark:border-slate-800/40 rounded-2xl overflow-hidden shadow-sm">
+                <div class="px-6 py-4 border-b border-slate-200/50 dark:border-slate-800/50 bg-slate-50/40 dark:bg-slate-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="relative flex-1 max-w-md">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        <input type="text"
+                               wire:model.live.debounce.250ms="detailClientSearch"
+                               placeholder="Search by client name, email, or company..."
+                               class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:border-[#135266] focus:outline-none transition" />
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <select wire:model.live="detailClientStatus"
+                                style="padding-right: 2.25rem; min-width: 138px;"
+                                class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:border-[#135266] focus:outline-none transition cursor-pointer">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                        @if($detailClientSearch !== '' || $detailClientStatus !== '')
+                            <button type="button"
+                                    wire:click="resetDetailClientFilters"
+                                    class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 transition cursor-pointer">
+                                Clear
+                            </button>
+                        @endif
+                    </div>
+                </div>
+
                 @if ($staffClients->isEmpty())
                     <div class="text-center py-12 text-slate-500 dark:text-slate-400">
                         <svg class="w-10 h-10 mx-auto mb-3 text-slate-300 dark:text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
-                        <p class="text-sm font-medium">No clients assigned to this staff member.</p>
+                        <p class="text-sm font-medium">
+                            {{ ($detailClientSearch !== '' || $detailClientStatus !== '') ? 'No clients match your search/filter.' : 'No clients assigned to this staff member.' }}
+                        </p>
                     </div>
                 @else
                     <table class="w-full text-left border-collapse bg-white/40 dark:bg-slate-900/10 backdrop-blur-md">
@@ -215,7 +245,9 @@
                                 <th class="px-6 py-4 text-right">Action</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
+                        <tbody wire:loading.class="hidden"
+                               wire:target="detailClientSearch, detailClientStatus, resetDetailClientFilters, nextPage, previousPage, gotoPage"
+                               class="divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
                             @foreach($staffClients as $client)
                                 <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/10 transition-colors">
                                     <td class="px-6 py-4">
@@ -262,6 +294,27 @@
                                 </tr>
                             @endforeach
                         </tbody>
+                        <tbody wire:loading.class.remove="hidden"
+                               wire:target="detailClientSearch, detailClientStatus, resetDetailClientFilters, nextPage, previousPage, gotoPage"
+                               class="hidden divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
+                            @for($i = 0; $i < 8; $i++)
+                                <tr class="animate-pulse bg-white/20 dark:bg-slate-900/5">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 shrink-0"></div>
+                                            <div class="space-y-2 flex-1">
+                                                <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-32"></div>
+                                                <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-40"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-28"></div></td>
+                                    <td class="px-6 py-4"><div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-16"></div></td>
+                                    <td class="px-6 py-4"><div class="h-5 bg-slate-200 dark:bg-slate-700 rounded-md w-14"></div></td>
+                                    <td class="px-6 py-4 text-right"><div class="w-8 h-8 bg-slate-200 dark:bg-slate-700 rounded-lg ml-auto"></div></td>
+                                </tr>
+                            @endfor
+                        </tbody>
                     </table>
                     @if($staffClients->hasPages())
                         <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800/60">
@@ -273,12 +326,42 @@
 
         @elseif ($activeTab === 'websites')
             <div class="bg-white/60 dark:bg-slate-900/40 border border-slate-200/50 dark:border-slate-800/40 rounded-2xl overflow-hidden shadow-sm">
+                <div class="px-6 py-4 border-b border-slate-200/50 dark:border-slate-800/50 bg-slate-50/40 dark:bg-slate-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="relative flex-1 max-w-md">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        <input type="text"
+                               wire:model.live.debounce.250ms="detailWebsiteSearch"
+                               placeholder="Search by domain, website name, or client..."
+                               class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:border-[#135266] focus:outline-none transition" />
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <select wire:model.live="detailWebsiteStatus"
+                                style="padding-right: 2.25rem; min-width: 138px;"
+                                class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:border-[#135266] focus:outline-none transition cursor-pointer">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                        @if($detailWebsiteSearch !== '' || $detailWebsiteStatus !== '')
+                            <button type="button"
+                                    wire:click="resetDetailWebsiteFilters"
+                                    class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 transition cursor-pointer">
+                                Clear
+                            </button>
+                        @endif
+                    </div>
+                </div>
+
                 @if ($staffWebsites->isEmpty())
                     <div class="text-center py-12 text-slate-500 dark:text-slate-400">
                         <svg class="w-10 h-10 mx-auto mb-3 text-slate-300 dark:text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9" />
                         </svg>
-                        <p class="text-sm font-medium">No websites found for this staff member's assigned clients.</p>
+                        <p class="text-sm font-medium">
+                            {{ ($detailWebsiteSearch !== '' || $detailWebsiteStatus !== '') ? 'No websites match your search/filter.' : 'No websites found for this staff member\'s assigned clients.' }}
+                        </p>
                     </div>
                 @else
                     <table class="w-full text-left border-collapse bg-white/40 dark:bg-slate-900/10 backdrop-blur-md">
@@ -290,7 +373,9 @@
                                 <th class="px-6 py-4 text-right">Action</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
+                        <tbody wire:loading.class="hidden"
+                               wire:target="detailWebsiteSearch, detailWebsiteStatus, resetDetailWebsiteFilters, nextPage, previousPage, gotoPage"
+                               class="divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
                             @foreach($staffWebsites as $website)
                                 <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/10 transition-colors">
                                     <td class="px-6 py-4">
@@ -329,10 +414,27 @@
                                 </tr>
                             @endforeach
                         </tbody>
+                        <tbody wire:loading.class.remove="hidden"
+                               wire:target="detailWebsiteSearch, detailWebsiteStatus, resetDetailWebsiteFilters, nextPage, previousPage, gotoPage"
+                               class="hidden divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
+                            @for($i = 0; $i < 8; $i++)
+                                <tr class="animate-pulse bg-white/20 dark:bg-slate-900/5">
+                                    <td class="px-6 py-4">
+                                        <div class="space-y-2">
+                                            <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-40"></div>
+                                            <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-52"></div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-32"></div></td>
+                                    <td class="px-6 py-4"><div class="h-5 bg-slate-200 dark:bg-slate-700 rounded-md w-14"></div></td>
+                                    <td class="px-6 py-4 text-right"><div class="w-8 h-8 bg-slate-200 dark:bg-slate-700 rounded-lg ml-auto"></div></td>
+                                </tr>
+                            @endfor
+                        </tbody>
                     </table>
-                    @if($staffClients->hasPages())
+                    @if($staffWebsites->hasPages())
                         <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800/60">
-                            {{ $staffClients->links() }}
+                            {{ $staffWebsites->links() }}
                         </div>
                     @endif
                 @endif
@@ -358,7 +460,9 @@
                                 <th class="px-6 py-4">Date</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
+                        <tbody wire:loading.class="hidden"
+                               wire:target="nextPage, previousPage, gotoPage"
+                               class="divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
                             @foreach($staffMaintenanceReports as $report)
                                 <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/10 transition-colors">
                                     <td class="px-6 py-4">
@@ -385,6 +489,19 @@
                                 </tr>
                             @endforeach
                         </tbody>
+                        <tbody wire:loading.class.remove="hidden"
+                               wire:target="nextPage, previousPage, gotoPage"
+                               class="hidden divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
+                            @for($i = 0; $i < 8; $i++)
+                                <tr class="animate-pulse bg-white/20 dark:bg-slate-900/5">
+                                    <td class="px-6 py-4"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-40"></div></td>
+                                    <td class="px-6 py-4"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-28"></div></td>
+                                    <td class="px-6 py-4"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-32"></div></td>
+                                    <td class="px-6 py-4"><div class="h-5 bg-slate-200 dark:bg-slate-700 rounded-md w-16"></div></td>
+                                    <td class="px-6 py-4"><div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-20"></div></td>
+                                </tr>
+                            @endfor
+                        </tbody>
                     </table>
                     <div class="mt-4 px-6 pb-4">{{ $staffMaintenanceReports->links() }}</div>
                 @endif
@@ -400,7 +517,9 @@
                         <p class="text-sm font-medium">No activity found for this staff member.</p>
                     </div>
                 @else
-                    <div class="divide-y divide-slate-100 dark:divide-slate-900/50">
+                    <div wire:loading.class="hidden"
+                         wire:target="nextPage, previousPage, gotoPage"
+                         class="divide-y divide-slate-100 dark:divide-slate-900/50">
                         @foreach($staffActivityLogs as $log)
                             <div class="px-6 py-4 flex items-start gap-4">
                                 <div class="w-8 h-8 rounded-full bg-indigo-500/10 flex items-center justify-center shrink-0 mt-0.5">
@@ -414,6 +533,19 @@
                                 </div>
                             </div>
                         @endforeach
+                    </div>
+                    <div wire:loading.class.remove="hidden"
+                         wire:target="nextPage, previousPage, gotoPage"
+                         class="hidden divide-y divide-slate-100 dark:divide-slate-900/50">
+                        @for($i = 0; $i < 8; $i++)
+                            <div class="px-6 py-4 flex items-start gap-4 animate-pulse">
+                                <div class="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 shrink-0 mt-0.5"></div>
+                                <div class="flex-1 space-y-2 py-0.5">
+                                    <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-3/5"></div>
+                                    <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-24"></div>
+                                </div>
+                            </div>
+                        @endfor
                     </div>
                     <div class="px-6 py-4">{{ $staffActivityLogs->links() }}</div>
                 @endif
