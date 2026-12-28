@@ -10,10 +10,10 @@
     <div class="bg-white/60 dark:bg-slate-900/40 border border-slate-200/50 dark:border-slate-800/40 rounded-2xl p-4 mb-5 shadow-sm">
         <div class="flex flex-col gap-3">
 
-            {{-- Row 1: Search + Action Type + PerPage --}}
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            {{-- Row 1: Search + Action Type + Performed By (Admin/Staff/System) + PerPage --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 {{-- Search --}}
-                <div class="sm:col-span-2 relative">
+                <div class="lg:col-span-2 relative">
                     <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -37,6 +37,35 @@
                         <option value="created" class="dark:bg-slate-900">Created</option>
                         <option value="updated" class="dark:bg-slate-900">Updated</option>
                         <option value="deleted" class="dark:bg-slate-900">Deleted</option>
+                        <option value="refresh_integration_report" class="dark:bg-slate-900">Refresh Integration Report</option>
+                    </select>
+                </div>
+
+                {{-- Performed By (Admin / Staff / Individual / System) --}}
+                <div>
+                    <select wire:model.live="userFilter"
+                            class="block w-full px-3 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/40 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm transition duration-150">
+                        <option value="" class="dark:bg-slate-900">All Performers (Admin &amp; Staff)</option>
+                        <optgroup label="By Role" class="dark:bg-slate-900">
+                            <option value="role:admin">All Admins</option>
+                            <option value="role:staff">All Staff</option>
+                            <option value="role:client">All Clients</option>
+                            <option value="system">System / By Server</option>
+                        </optgroup>
+                        @if($adminUsers->isNotEmpty())
+                            <optgroup label="Admins" class="dark:bg-slate-900">
+                                @foreach($adminUsers as $adm)
+                                    <option value="user:{{ $adm->id }}">{{ $adm->name }} (Admin)</option>
+                                @endforeach
+                            </optgroup>
+                        @endif
+                        @if($staffUsers->isNotEmpty())
+                            <optgroup label="Staff Members" class="dark:bg-slate-900">
+                                @foreach($staffUsers as $stf)
+                                    <option value="user:{{ $stf->id }}">{{ $stf->name }} (Staff)</option>
+                                @endforeach
+                            </optgroup>
+                        @endif
                     </select>
                 </div>
 
@@ -138,7 +167,7 @@
                         </tr>
                     </thead>
                     <tbody wire:loading.class="hidden"
-                           wire:target="search, actionFilter, perPage, dateFrom, dateTo, clearFilters, nextPage, previousPage, gotoPage"
+                           wire:target="search, actionFilter, userFilter, perPage, dateFrom, dateTo, clearFilters, nextPage, previousPage, gotoPage"
                            class="divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
                         @foreach($logs as $log)
                             @php
@@ -162,17 +191,45 @@
                                     </span>
                                 </td>
                                 <td class="px-6 py-4">
+                                    @php
+                                        $performerRole = 'System';
+                                        $roleBadgeClass = 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+                                        if ($log->user) {
+                                            if ($log->user->admin) {
+                                                $performerRole = 'Admin';
+                                                $roleBadgeClass = 'bg-[#e8f4f7] text-[#135266] dark:bg-teal-950/50 dark:text-teal-300';
+                                            } elseif ($log->user->staff) {
+                                                $performerRole = 'Staff';
+                                                $roleBadgeClass = 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300';
+                                            } elseif ($log->user->client) {
+                                                $performerRole = 'Client';
+                                                $roleBadgeClass = 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300';
+                                            } else {
+                                                $performerRole = 'User';
+                                            }
+                                        }
+                                    @endphp
                                     <div class="flex items-center gap-2">
                                         <div class="w-6 h-6 rounded-full bg-indigo-500/10 flex items-center justify-center shrink-0">
                                             <span class="text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400">
                                                 {{ strtoupper(substr($log->user->name ?? 'S', 0, 1)) }}
                                             </span>
                                         </div>
-                                        <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ $log->user->name ?? 'System' }}</span>
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ $log->user->name ?? 'System' }}</span>
+                                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide {{ $roleBadgeClass }}">{{ $performerRole }}</span>
+                                        </div>
                                     </div>
                                 </td>
                                 <td class="px-6 py-4 font-mono text-xs text-slate-500 dark:text-slate-400">
-                                    {{ $log->meta['ip'] ?? '—' }}
+                                    @php
+                                        $ipDisplay = $log->meta['ip'] ?? ($log->user_id === null ? 'By Server' : '—');
+                                    @endphp
+                                    @if($ipDisplay === 'By Server')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-sans font-semibold text-[11px]">By Server</span>
+                                    @else
+                                        {{ $ipDisplay }}
+                                    @endif
                                 </td>
                                 <td class="px-6 py-4">
                                     <span class="text-xs text-slate-400 dark:text-slate-500 font-medium">{{ $log->created_at->diffForHumans() }}</span>
@@ -182,7 +239,7 @@
                         @endforeach
                     </tbody>
                     <tbody wire:loading.class.remove="hidden"
-                           wire:target="search, actionFilter, perPage, dateFrom, dateTo, clearFilters, nextPage, previousPage, gotoPage"
+                           wire:target="search, actionFilter, userFilter, perPage, dateFrom, dateTo, clearFilters, nextPage, previousPage, gotoPage"
                            class="hidden divide-y divide-slate-100 dark:divide-slate-900/50 text-sm">
                         @for($i = 0; $i < 8; $i++)
                             <tr class="animate-pulse bg-white/20 dark:bg-slate-900/5">

@@ -959,6 +959,7 @@ class StaffClients extends Component
                 'meta' => [
                     'integration_type' => $integrationId,
                     'website_id' => $this->selectedWebsiteId,
+                    'ip' => app()->runningInConsole() ? 'By Server' : (request()?->ip() ?: 'By Server'),
                 ]
             ]);
 
@@ -3595,6 +3596,7 @@ class StaffClients extends Component
                 'meta' => [
                     'integration_type' => $integrationId,
                     'website_id' => $this->selectedWebsiteId,
+                    'ip' => app()->runningInConsole() ? 'By Server' : (request()?->ip() ?: 'By Server'),
                 ]
             ]);
 
@@ -4267,6 +4269,7 @@ class StaffClients extends Component
                 'meta' => [
                     'integration_type' => $integrationId,
                     'website_id' => $this->selectedWebsiteId,
+                    'ip' => app()->runningInConsole() ? 'By Server' : (request()?->ip() ?: 'By Server'),
                 ]
             ]);
 
