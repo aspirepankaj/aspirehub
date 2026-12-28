@@ -301,6 +301,21 @@ trait LoadsMarketingReports
                 }
             }
 
+            if (!empty($jsonData['events_daily']) && is_array($jsonData['events_daily'])) {
+                if (!isset($mergedEventsDaily)) {
+                    $mergedEventsDaily = [];
+                }
+                foreach ($jsonData['events_daily'] as $evDate => $dayEvents) {
+                    if (is_array($dayEvents)) {
+                        $mergedEventsDaily[$evDate] = $dayEvents;
+                    }
+                }
+                // Also prefer the latest month's events_report when fresh events_daily is present
+                if (isset($jsonData['events_report']) && is_array($jsonData['events_report'])) {
+                    $allData['events_report'] = $jsonData['events_report'];
+                }
+            }
+
             if (!empty($jsonData['instagram_posts'])) {
                 if (!isset($mergedIgPosts)) $mergedIgPosts = [];
                 foreach ($jsonData['instagram_posts'] as $post) {
@@ -317,6 +332,10 @@ trait LoadsMarketingReports
 
         if (empty($allData)) {
             return [];
+        }
+
+        if (isset($mergedEventsDaily)) {
+            $allData['events_daily'] = $mergedEventsDaily;
         }
 
         if (isset($mergedTopPosts)) {
