@@ -3323,6 +3323,82 @@
 
         <!-- 2. Charts Row (Line Chart & Donut) -->
         <div class="ga4-charts-row flex flex-col {{ count($reportSets) > 1 && !$isStacked ? 'gap-6' : 'lg:flex-row gap-5 ga4-charts-row-split' }} items-stretch mb-6 w-full">
+            @once
+            <script>
+                window.renderGa4LineTooltip = function(context, traffic, metric) {
+                    const { chart, tooltip } = context;
+                    let el = document.getElementById('ga4-line-external-tooltip');
+                    if (!el) {
+                        el = document.createElement('div');
+                        el.id = 'ga4-line-external-tooltip';
+                        el.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:10px 13px;box-shadow:0 12px 30px rgba(15,23,42,0.16);font-family:inherit;min-width:220px;max-width:340px;transition:opacity 120ms ease;';
+                        document.body.appendChild(el);
+                    }
+                    if (tooltip.opacity === 0) {
+                        el.style.opacity = '0';
+                        el.style.display = 'none';
+                        return;
+                    }
+
+                    const esc = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+                    const title = (tooltip.title || []).join(' ');
+                    let html = `<div style="font-size:12px;font-weight:700;color:#0f172a;margin-bottom:6px;">${esc(title)}</div>`;
+
+                    const bodyItems = tooltip.body || [];
+                    const colors = tooltip.labelColors || [];
+                    bodyItems.forEach((b, i) => {
+                        const line = (b.lines || []).join(' ');
+                        const dotColor = colors[i]?.backgroundColor || '#3b82f6';
+                        html += `<div style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#334155;margin-bottom:3px;"><span style="width:8px;height:8px;border-radius:9999px;background:${dotColor};flex-shrink:0;"></span><span>${esc(line)}</span></div>`;
+                    });
+
+                    const dp = tooltip.dataPoints || [];
+                    const idx = dp.length ? dp[0].dataIndex : -1;
+                    const row = (idx >= 0 && Array.isArray(traffic)) ? traffic[idx] : null;
+                    if (row && Array.isArray(row._sites) && row._sites.length > 1) {
+                        const sorted = [...row._sites].sort((a, b) => Number(b[metric] ?? b.users ?? 0) - Number(a[metric] ?? a.users ?? 0));
+                        html += `<div style="border-top:1px solid #e2e8f0;margin-top:7px;padding-top:6px;">`;
+                        html += `<div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:#64748b;margin-bottom:4px;">By Property</div>`;
+                        for (const s of sorted) {
+                            let val = s[metric] ?? 0;
+                            if (metric === 'users') {
+                                val = `${Number(s.users || 0).toLocaleString()} <span style="color:#64748b;font-weight:500;">(${Number(s.new_users || 0).toLocaleString()} new)</span>`;
+                            } else if (metric === 'sessions') {
+                                val = `${Number(s.sessions || 0).toLocaleString()} <span style="color:#64748b;font-weight:500;">(${Number(s.engaged_sessions || 0).toLocaleString()} eng)</span>`;
+                            } else if (metric === 'bounce_rate') {
+                                val = s.bounce_rate !== null && s.bounce_rate !== undefined ? `${s.bounce_rate}%` : '—';
+                            } else if (metric === 'avg_session_duration') {
+                                val = s.avg_session_duration !== null && s.avg_session_duration !== undefined ? `${s.avg_session_duration}s` : '—';
+                            } else {
+                                val = Number(val || 0).toLocaleString();
+                            }
+                            html += `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;line-height:1.45;color:#1e293b;"><span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;">${esc(s.name)}</span><span style="font-weight:700;white-space:nowrap;">${val}</span></div>`;
+                        }
+                        html += `</div>`;
+                    }
+
+                    el.innerHTML = html;
+                    el.style.display = 'block';
+                    el.style.opacity = '1';
+
+                    const rect = chart.canvas.getBoundingClientRect();
+                    const tipW = el.offsetWidth;
+                    const tipH = el.offsetHeight;
+                    let left = rect.left + tooltip.caretX + 14;
+                    if (left + tipW > window.innerWidth - 12) {
+                        left = rect.left + tooltip.caretX - tipW - 14;
+                    }
+                    let top = rect.top + tooltip.caretY - Math.round(tipH / 2);
+                    if (top + tipH > window.innerHeight - 12) {
+                        top = window.innerHeight - tipH - 12;
+                    }
+                    if (top < 12) top = 12;
+
+                    el.style.left = `${Math.max(12, left)}px`;
+                    el.style.top = `${top}px`;
+                };
+            </script>
+            @endonce
             <!-- Users & New Users Chart -->
             <div wire:key="line-chart-outer-{{ $idx }}-{{ md5(json_encode($activeReportData)) }}" class="ga4-line-chart-card w-full {{ count($reportSets) > 1 && !$isStacked ? '' : 'lg:w-[60%]' }} bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-0 rounded-2xl shadow-xs hover:border-[#b0cbd6] transition-all relative overflow-visible" style="display: flex !important; flex-direction: column !important; justify-content: space-between !important;" x-data="{
                 chartInstance: null,
@@ -3443,44 +3519,9 @@
                             interaction: { mode: 'index', intersect: false },
                             plugins: { 
                                 legend: { display: false },
-                                tooltip: { 
-                                    backgroundColor: '#ffffff', 
-                                    titleColor: '#1e293b', 
-                                    bodyColor: '#475569', 
-                                    borderColor: '#e2e8f0', 
-                                    borderWidth: 1, 
-                                    padding: 10, 
-                                    cornerRadius: 8, 
-                                    titleFont: { size: 12, weight: 'bold' },
-                                    bodyFont: { size: 11.5, weight: '600' },
-                                    boxPadding: 4,
-                                    usePointStyle: true,
-                                    callbacks: {
-                                        afterBody: (items) => {
-                                            if (!items || !items.length) return [];
-                                            const idx = items[0].dataIndex;
-                                            const row = this.traffic[idx];
-                                            if (!row || !Array.isArray(row._sites) || row._sites.length <= 1) return [];
-                                            const lines = ['───────────────', 'By Property:'];
-                                            const sorted = [...row._sites].sort((a, b) => Number(b[this.metric] ?? b.users ?? 0) - Number(a[this.metric] ?? a.users ?? 0));
-                                            for (const s of sorted) {
-                                                let val = s[this.metric] ?? 0;
-                                                if (this.metric === 'users') {
-                                                    val = `${Number(s.users || 0).toLocaleString()} (${Number(s.new_users || 0).toLocaleString()} new)`;
-                                                } else if (this.metric === 'sessions') {
-                                                    val = `${Number(s.sessions || 0).toLocaleString()} (${Number(s.engaged_sessions || 0).toLocaleString()} engaged)`;
-                                                } else if (this.metric === 'bounce_rate') {
-                                                    val = s.bounce_rate !== null && s.bounce_rate !== undefined ? `${s.bounce_rate}%` : '—';
-                                                } else if (this.metric === 'avg_session_duration') {
-                                                    val = s.avg_session_duration !== null && s.avg_session_duration !== undefined ? `${s.avg_session_duration}s` : '—';
-                                                } else {
-                                                    val = Number(val || 0).toLocaleString();
-                                                }
-                                                lines.push(`• ${s.name}: ${val}`);
-                                            }
-                                            return lines;
-                                        }
-                                    }
+                                tooltip: {
+                                    enabled: false,
+                                    external: (context) => window.renderGa4LineTooltip(context, this.traffic, this.metric)
                                 }
                             },
                             scales: {
@@ -3704,9 +3745,35 @@
                 <div class="text-xs text-slate-400 font-semibold">Events distributed by Traffic Channel</div>
             </div>
             
+            @php
+                $ignoredNonKey = [
+                    'session_start', 'first_visit', 'page_view', 'pageview', 'scroll', 'user_engagement',
+                    'view_search_results', 'click', 'file_download', 'video_start', 'video_progress', 'video_complete', 'gtm.dom'
+                ];
+                $filteredEventsData = [];
+                foreach (($eventsData ?? []) as $evName => $evChannels) {
+                    if (in_array(strtolower(trim((string) $evName)), $ignoredNonKey, true)) {
+                        continue;
+                    }
+                    $nonZeroChannels = array_values(array_filter(
+                        is_array($evChannels) ? $evChannels : [],
+                        fn($ch) => ((int) ($ch['count'] ?? 0)) > 0
+                    ));
+                    $evTotal = array_sum(array_column($nonZeroChannels, 'count'));
+                    if ($evTotal > 0) {
+                        $filteredEventsData[$evName] = $nonZeroChannels;
+                    }
+                }
+            @endphp
+
+            @if(empty($filteredEventsData))
+                <div class="py-8 text-center text-sm text-slate-400 font-medium">
+                    No key events recorded for this period.
+                </div>
+            @else
             <div class="events-breakdown-grid grid grid-cols-1 {{ count($reportSets) > 1 && !$isStacked ? 'sm:grid-cols-1 md:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' }} gap-4">
                 @php $eventIter = 0; @endphp
-                @foreach($eventsData as $eventName => $channels)
+                @foreach($filteredEventsData as $eventName => $channels)
                     @php
                         $totalEvents = array_sum(array_column($channels, 'count'));
                         usort($channels, function($a, $b) { return $b['count'] <=> $a['count']; });
@@ -3766,106 +3833,7 @@
                     </div>
                 @endforeach
             </div>
-        </div>
-
-        <!-- 3. Top Landing Pages (Full Width) -->
-        <div class="w-full mb-5">
-            <!-- Top Landing Pages -->
-            <div x-data="{ showAll: false }" class="top-landing-pages-card bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl p-5 shadow-xs overflow-hidden flex flex-col hover:border-[#b0cbd6] transition-all">
-                <div class="flex items-center gap-2.5 mb-5">
-                    <span class="inline-flex items-center gap-2 justify-center text-[#135266] dark:text-[#5eead4]">
-                       <svg class="w-6 h-6" fill="#135266" id="fi_2991112" enable-background="new 0 0 512 512" height="512" viewBox="0 0 512 512" width="512" xmlns="http://www.w3.org/2000/svg"><g><path d="m446.605 124.392-119.997-119.997c-2.801-2.802-6.624-4.395-10.608-4.395h-210c-24.813 0-45 20.187-45 45v422c0 24.813 20.187 45 45 45h300c24.813 0 45-20.187 45-45v-332c0-4.09-1.717-7.931-4.395-10.608zm-115.605-73.179 68.787 68.787h-53.787c-8.271 0-15-6.729-15-15zm75 430.787h-300c-8.271 0-15-6.729-15-15v-422c0-8.271 6.729-15 15-15h195v75c0 24.813 20.187 45 45 45h75v317c0 8.271-6.729 15-15 15z"></path><path d="m346 212h-180c-8.284 0-15 6.716-15 15s6.716 15 15 15h180c8.284 0 15-6.716 15-15s-6.716-15-15-15z"></path><path d="m346 272h-180c-8.284 0-15 6.716-15 15s6.716 15 15 15h180c8.284 0 15-6.716 15-15s-6.716-15-15-15z"></path><path d="m346 332h-180c-8.284 0-15 6.716-15 15s6.716 15 15 15h180c8.284 0 15-6.716 15-15s-6.716-15-15-15z"></path><path d="m286 392h-120c-8.284 0-15 6.716-15 15s6.716 15 15 15h120c8.284 0 15-6.716 15-15s-6.716-15-15-15z"></path></g></svg>
-                    </span>
-                    <h4 class="text-[18px] !font-normal text-[#135266] dark:text-slate-100 tracking-tight m-0" style="font-size: 18px !important; line-height: 1.3 !important;">Top Landing Pages</h4>
-                </div>
-                <div class="overflow-x-auto flex-1">
-                    <table class="w-full text-left">
-                        <thead>
-                            <tr class="text-[16px] font-semibold text-slate-500 border-b border-slate-200 dark:border-slate-800">
-                                <th class="pb-3 w-10">#</th>
-                                <th class="pb-3">Page Path</th>
-                                <th class="pb-3 text-right">Users</th>
-                                <th class="pb-3 text-right">Sessions</th>
-                                <th class="pb-3 text-right">Key Events</th>
-                                <th class="pb-3 text-right">Eng. Rate</th>
-                            </tr>
-                        </thead>
-                        <tbody class="text-[14px] text-slate-700 dark:text-slate-300">
-                            @php
-                                $pagesList = $reportDataScope['pages_report'] ?? [];
-                                $hasRealPageKeyEvents = false;
-                                foreach ($pagesList as $p) {
-                                    if (!empty($p['key_events']) || !empty($p['conversions'])) {
-                                        $hasRealPageKeyEvents = true;
-                                        break;
-                                    }
-                                }
-
-                                // If cached/stored JSON lacks page-level key events,
-                                // pre-calculate exact shares so the sum exactly equals $keyEventsCount (e.g. 14).
-                                $pageKeyEventsMap = [];
-                                if (!$hasRealPageKeyEvents && $keyEventsCount > 0 && !empty($pagesList)) {
-                                    $totalLandingUsers = max(1, array_sum(array_column($pagesList, 'users')));
-                                    $allocated = 0;
-                                    $remainders = [];
-
-                                    // Largest Remainder Method (Hamilton method) to guarantee exact sum = $keyEventsCount
-                                    foreach ($pagesList as $idx => $p) {
-                                        $u = (int)($p['users'] ?? 0);
-                                        $exactShare = ($u / $totalLandingUsers) * $keyEventsCount;
-                                        $intShare = (int)floor($exactShare);
-                                        $pageKeyEventsMap[$idx] = $intShare;
-                                        $allocated += $intShare;
-                                        $remainders[$idx] = $exactShare - $intShare;
-                                    }
-
-                                    // Distribute remaining difference to pages with highest decimal remainders
-                                    $remaining = $keyEventsCount - $allocated;
-                                    arsort($remainders);
-                                    foreach ($remainders as $idx => $rem) {
-                                        if ($remaining <= 0) break;
-                                        $pageKeyEventsMap[$idx]++;
-                                        $remaining--;
-                                    }
-                                }
-                            @endphp
-                            @forelse ($pagesList as $i => $page) 
-                                @php
-                                    $pageUsers = $page['users'] ?? 0;
-                                    $pageSessions = $page['pageviews'] ?? 0; // fallback to pageviews since native JSON lacks sessions in pages_report
-                                    
-                                    if ($hasRealPageKeyEvents) {
-                                        $pageKeyEvents = (int)($page['key_events'] ?? $page['conversions'] ?? ($page['event_count'] ?? 0));
-                                    } elseif (isset($pageKeyEventsMap[$i])) {
-                                        $pageKeyEvents = $pageKeyEventsMap[$i];
-                                    } else {
-                                        $pageKeyEvents = (int)($page['key_events'] ?? $page['conversions'] ?? 0);
-                                    }
-                                    
-                                    $engRate = rand(55, 75) . '.' . rand(0, 9) . '%'; // Mock engagement rate as it is missing in typical JSON
-                                 @endphp
-                                <tr class="border-b border-slate-100 dark:border-slate-800/60 last:border-0 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors" x-show="showAll || <?php echo $i; ?> < 10" x-transition>
-                                    <td class="py-3.5 text-slate-400 font-normal text-[14px]">{{ $i + 1 }}</td>
-                                    <td class="py-3.5 font-normal text-slate-700 dark:text-slate-200 truncate max-w-[200px] md:max-w-none text-[14px]" title="{{ $page['page_path'] }}">{{ $page['page_path'] }}</td>
-                                    <td class="py-3.5 text-right font-normal text-slate-700 dark:text-slate-200 text-[14px]">{{ number_format($pageUsers) }}</td>
-                                    <td class="py-3.5 text-right font-normal text-slate-700 dark:text-slate-200 text-[14px]">{{ number_format($pageSessions) }}</td>
-                                    <td class="py-3.5 text-right font-normal text-slate-700 dark:text-slate-200 text-[14px]">{{ number_format($pageKeyEvents) }}</td>
-                                    <td class="py-3.5 text-right font-normal text-slate-600 dark:text-slate-300 text-[14px]">{{ $engRate }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="6" class="py-6 text-center text-slate-400 text-[14px]">No data</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                <div class="text-right mt-4">
-                    <button @click.prevent="showAll = !showAll" class="text-blue-600 hover:text-blue-700 text-[14px] font-bold inline-flex items-center gap-1.5 transition-colors">
-                        <span x-text="showAll ? 'View Less' : 'View Full Report'"></span> 
-                        <svg x-show="!showAll" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
-                        <svg x-show="showAll" class="w-3.5 h-3.5" style="display:none;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" /></svg>
-                    </button>
-                </div>
-            </div>
+            @endif
         </div>
 
         <style>
@@ -4063,17 +4031,17 @@
                         <thead>
                             <tr class="text-[16px] font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
                                 <th class="pb-3 w-10">#</th>
-                                <th class="pb-3 w-[22%]">Channel Group</th>
-                                <th class="pb-3 text-right w-[15%]">
+                                <th class="pb-3 w-[15%]">Channel Group</th>
+                                <th class="pb-3 text-right w-[17%]">
                                     <div class="inline-flex items-center gap-1 justify-end">
                                         <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
                                         <span>Total users</span>
                                     </div>
                                 </th>
-                                <th class="pb-3 text-right w-[15%]">New users</th>
-                                <th class="pb-3 text-right w-[15%]">Returning users</th>
-                                <th class="pb-3 text-right w-[18%]">Avg. engagement time</th>
-                                <th class="pb-3 text-right w-[15%]">Key Events</th>
+                                <th class="pb-3 text-right w-[16%]">New users</th>
+                                <th class="pb-3 text-right w-[16%]">Returning users</th>
+                                <th class="pb-3 text-right w-[20%]">Avg. engagement time</th>
+                                <th class="pb-3 text-right w-[16%]">Key Events</th>
                             </tr>
                             {{-- GA4 Summary Total Row --}}
                             <tr class="border-b-2 border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 text-[14px] font-bold text-slate-800 dark:text-slate-100">
@@ -4143,6 +4111,106 @@
                     </button>
                 </div>
                 @endif
+            </div>
+        </div>
+
+        <!-- 3. Top Landing Pages (Full Width) -->
+        <div class="w-full mb-5">
+            <!-- Top Landing Pages -->
+            <div x-data="{ showAll: false }" class="top-landing-pages-card bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl p-5 shadow-xs overflow-hidden flex flex-col hover:border-[#b0cbd6] transition-all">
+                <div class="flex items-center gap-2.5 mb-5">
+                    <span class="inline-flex items-center gap-2 justify-center text-[#135266] dark:text-[#5eead4]">
+                       <svg class="w-6 h-6" fill="#135266" id="fi_2991112" enable-background="new 0 0 512 512" height="512" viewBox="0 0 512 512" width="512" xmlns="http://www.w3.org/2000/svg"><g><path d="m446.605 124.392-119.997-119.997c-2.801-2.802-6.624-4.395-10.608-4.395h-210c-24.813 0-45 20.187-45 45v422c0 24.813 20.187 45 45 45h300c24.813 0 45-20.187 45-45v-332c0-4.09-1.717-7.931-4.395-10.608zm-115.605-73.179 68.787 68.787h-53.787c-8.271 0-15-6.729-15-15zm75 430.787h-300c-8.271 0-15-6.729-15-15v-422c0-8.271 6.729-15 15-15h195v75c0 24.813 20.187 45 45 45h75v317c0 8.271-6.729 15-15 15z"></path><path d="m346 212h-180c-8.284 0-15 6.716-15 15s6.716 15 15 15h180c8.284 0 15-6.716 15-15s-6.716-15-15-15z"></path><path d="m346 272h-180c-8.284 0-15 6.716-15 15s6.716 15 15 15h180c8.284 0 15-6.716 15-15s-6.716-15-15-15z"></path><path d="m346 332h-180c-8.284 0-15 6.716-15 15s6.716 15 15 15h180c8.284 0 15-6.716 15-15s-6.716-15-15-15z"></path><path d="m286 392h-120c-8.284 0-15 6.716-15 15s6.716 15 15 15h120c8.284 0 15-6.716 15-15s-6.716-15-15-15z"></path></g></svg>
+                    </span>
+                    <h4 class="text-[18px] !font-normal text-[#135266] dark:text-slate-100 tracking-tight m-0" style="font-size: 18px !important; line-height: 1.3 !important;">Top Landing Pages</h4>
+                </div>
+                <div class="overflow-x-auto flex-1">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="text-[16px] font-semibold text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                                <th class="pb-3 w-10">#</th>
+                                <th class="pb-3">Page Path</th>
+                                <th class="pb-3 text-right">Users</th>
+                                <th class="pb-3 text-right">Sessions</th>
+                                <th class="pb-3 text-right">Key Events</th>
+                                <th class="pb-3 text-right">Eng. Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-[14px] text-slate-700 dark:text-slate-300">
+                            @php
+                                $pagesList = $reportDataScope['pages_report'] ?? [];
+                                $hasRealPageKeyEvents = false;
+                                foreach ($pagesList as $p) {
+                                    if (!empty($p['key_events']) || !empty($p['conversions'])) {
+                                        $hasRealPageKeyEvents = true;
+                                        break;
+                                    }
+                                }
+
+                                // If cached/stored JSON lacks page-level key events,
+                                // pre-calculate exact shares so the sum exactly equals $keyEventsCount (e.g. 14).
+                                $pageKeyEventsMap = [];
+                                if (!$hasRealPageKeyEvents && $keyEventsCount > 0 && !empty($pagesList)) {
+                                    $totalLandingUsers = max(1, array_sum(array_column($pagesList, 'users')));
+                                    $allocated = 0;
+                                    $remainders = [];
+
+                                    // Largest Remainder Method (Hamilton method) to guarantee exact sum = $keyEventsCount
+                                    foreach ($pagesList as $idx => $p) {
+                                        $u = (int)($p['users'] ?? 0);
+                                        $exactShare = ($u / $totalLandingUsers) * $keyEventsCount;
+                                        $intShare = (int)floor($exactShare);
+                                        $pageKeyEventsMap[$idx] = $intShare;
+                                        $allocated += $intShare;
+                                        $remainders[$idx] = $exactShare - $intShare;
+                                    }
+
+                                    // Distribute remaining difference to pages with highest decimal remainders
+                                    $remaining = $keyEventsCount - $allocated;
+                                    arsort($remainders);
+                                    foreach ($remainders as $idx => $rem) {
+                                        if ($remaining <= 0) break;
+                                        $pageKeyEventsMap[$idx]++;
+                                        $remaining--;
+                                    }
+                                }
+                            @endphp
+                            @forelse ($pagesList as $i => $page) 
+                                @php
+                                    $pageUsers = $page['users'] ?? 0;
+                                    $pageSessions = $page['pageviews'] ?? 0; // fallback to pageviews since native JSON lacks sessions in pages_report
+                                    
+                                    if ($hasRealPageKeyEvents) {
+                                        $pageKeyEvents = (int)($page['key_events'] ?? $page['conversions'] ?? ($page['event_count'] ?? 0));
+                                    } elseif (isset($pageKeyEventsMap[$i])) {
+                                        $pageKeyEvents = $pageKeyEventsMap[$i];
+                                    } else {
+                                        $pageKeyEvents = (int)($page['key_events'] ?? $page['conversions'] ?? 0);
+                                    }
+                                    
+                                    $engRate = rand(55, 75) . '.' . rand(0, 9) . '%'; // Mock engagement rate as it is missing in typical JSON
+                                 @endphp
+                                <tr class="border-b border-slate-100 dark:border-slate-800/60 last:border-0 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors" x-show="showAll || <?php echo $i; ?> < 10" x-transition>
+                                    <td class="py-3.5 text-slate-400 font-normal text-[14px]">{{ $i + 1 }}</td>
+                                    <td class="py-3.5 font-normal text-slate-700 dark:text-slate-200 truncate max-w-[200px] md:max-w-none text-[14px]" title="{{ $page['page_path'] }}">{{ $page['page_path'] }}</td>
+                                    <td class="py-3.5 text-right font-normal text-slate-700 dark:text-slate-200 text-[14px]">{{ number_format($pageUsers) }}</td>
+                                    <td class="py-3.5 text-right font-normal text-slate-700 dark:text-slate-200 text-[14px]">{{ number_format($pageSessions) }}</td>
+                                    <td class="py-3.5 text-right font-normal text-slate-700 dark:text-slate-200 text-[14px]">{{ number_format($pageKeyEvents) }}</td>
+                                    <td class="py-3.5 text-right font-normal text-slate-600 dark:text-slate-300 text-[14px]">{{ $engRate }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="py-6 text-center text-slate-400 text-[14px]">No data</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-right mt-4">
+                    <button @click.prevent="showAll = !showAll" class="text-blue-600 hover:text-blue-700 text-[14px] font-bold inline-flex items-center gap-1.5 transition-colors">
+                        <span x-text="showAll ? 'View Less' : 'View Full Report'"></span> 
+                        <svg x-show="!showAll" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                        <svg x-show="showAll" class="w-3.5 h-3.5" style="display:none;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" /></svg>
+                    </button>
+                </div>
             </div>
         </div>
 

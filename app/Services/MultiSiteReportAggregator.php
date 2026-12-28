@@ -98,6 +98,12 @@ class MultiSiteReportAggregator
             $merged['events_report'] = $eventsMerged;
         }
 
+        // Merge GA4 events_daily across sites
+        $eventsDailyMerged = $this->mergeEventsDaily($valid);
+        if ($eventsDailyMerged !== null) {
+            $merged['events_daily'] = $eventsDailyMerged;
+        }
+
         // Merge social/video item lists (deduped by id)
         foreach (['top_posts', 'instagram_posts', 'top_videos', 'videos'] as $postKey) {
             $posts = $this->mergeItemLists($valid, $postKey);
@@ -601,5 +607,34 @@ class MultiSiteReportAggregator
             $secs += (float) $s[1];
         }
         return $secs;
+    }
+
+    protected function mergeEventsDaily(array $valid): ?array
+    {
+        $merged = [];
+        $hasAny = false;
+
+        foreach ($valid as $item) {
+            $daily = $item['data']['events_daily'] ?? null;
+            if (empty($daily) || !is_array($daily)) {
+                continue;
+            }
+            $hasAny = true;
+            foreach ($daily as $date => $eventsMap) {
+                if (!is_array($eventsMap)) {
+                    continue;
+                }
+                foreach ($eventsMap as $evName => $chMap) {
+                    if (!is_array($chMap)) {
+                        continue;
+                    }
+                    foreach ($chMap as $ch => $cnt) {
+                        $merged[$date][$evName][$ch] = ($merged[$date][$evName][$ch] ?? 0) + (int) $cnt;
+                    }
+                }
+            }
+        }
+
+        return $hasAny ? $merged : null;
     }
 }

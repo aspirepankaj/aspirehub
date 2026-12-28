@@ -416,13 +416,63 @@ trait LoadsMarketingReports
                 unset($src);
             }
 
-            // Scale events_report
-            if (!empty($allData['events_report'])) {
-                foreach ($allData['events_report'] as $eventName => &$channels) {
-                    foreach ($channels as &$channel) {
-                        $channel['count'] = (int)round(($channel['count'] ?? 0) * $scaleFactor);
+            // Use exact per-day key events when events_daily is available; fallback to session-ratio scaling only for legacy JSONs
+            if (!empty($allData['events_daily']) && is_array($allData['events_daily'])) {
+                $exactStart = $startDate instanceof \Carbon\CarbonInterface ? $startDate->format('Y-m-d') : (string) $startDate;
+                $exactEnd = $endDate instanceof \Carbon\CarbonInterface ? $endDate->format('Y-m-d') : (string) $endDate;
+                $channelTotals = [];
+
+                foreach ($allData['events_daily'] as $evDate => $dayEvents) {
+                    if ($evDate < $exactStart || $evDate > $exactEnd || !is_array($dayEvents)) {
+                        continue;
+                    }
+                    foreach ($dayEvents as $evName => $chMap) {
+                        if (!is_array($chMap)) {
+                            continue;
+                        }
+                        foreach ($chMap as $ch => $cnt) {
+                            $cntInt = (int) $cnt;
+                            if ($cntInt > 0) {
+                                $channelTotals[$evName][$ch] = ($channelTotals[$evName][$ch] ?? 0) + $cntInt;
+                            }
+                        }
                     }
                 }
+
+                $rebuiltEvents = [];
+                foreach ($channelTotals as $evName => $chMap) {
+                    arsort($chMap);
+                    $rows = [];
+                    foreach ($chMap as $ch => $cnt) {
+                        if ($cnt > 0) {
+                            $rows[] = [
+                                'channel' => $ch,
+                                'count' => $cnt,
+                                'is_conversion' => true,
+                            ];
+                        }
+                    }
+                    if (!empty($rows)) {
+                        $rebuiltEvents[$evName] = $rows;
+                    }
+                }
+                $allData['events_report'] = $rebuiltEvents;
+            } elseif (!empty($allData['events_report'])) {
+                $filteredEvents = [];
+                foreach ($allData['events_report'] as $eventName => $channels) {
+                    $evRows = [];
+                    foreach ($channels as $channel) {
+                        $scaled = (int) round(($channel['count'] ?? 0) * $scaleFactor);
+                        if ($scaled > 0) {
+                            $channel['count'] = $scaled;
+                            $evRows[] = $channel;
+                        }
+                    }
+                    if (!empty($evRows)) {
+                        $filteredEvents[$eventName] = $evRows;
+                    }
+                }
+                $allData['events_report'] = $filteredEvents;
             }
 
             // Scale pages_report

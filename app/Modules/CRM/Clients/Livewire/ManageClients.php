@@ -1674,10 +1674,21 @@ class ManageClients extends Component
                             'dateRanges' => [['startDate' => $gaStartDate, 'endDate' => $endDateStr]],
                             'metrics' => [
                                 ['name' => 'keyEvents'],
-                                ['name' => 'eventCount']
                             ],
-                            'dimensions' => [['name' => 'eventName'], ['name' => 'sessionDefaultChannelGroup'], ['name' => 'isConversionEvent']],
-                            'limit' => 250
+                            'dimensions' => [['name' => 'eventName'], ['name' => 'sessionDefaultChannelGroup'], ['name' => 'date']],
+                            'metricFilter' => [
+                                'filter' => [
+                                    'fieldName' => 'keyEvents',
+                                    'numericFilter' => [
+                                        'operation' => 'GREATER_THAN',
+                                        'value' => ['int64Value' => '0'],
+                                    ],
+                                ],
+                            ],
+                            'orderBys' => [
+                                ['metric' => ['metricName' => 'keyEvents'], 'desc' => true],
+                            ],
+                            'limit' => 2500
                         ]),
                         $makeReq('keywords')->post("https://analyticsdata.googleapis.com/v1beta/properties/{$propertyId}:runReport", [
                             'dateRanges' => [['startDate' => $gaStartDate, 'endDate' => $endDateStr]],
@@ -1805,61 +1816,54 @@ class ManageClients extends Component
                         }
                     }
 
-                    // Parse dynamic events (Dynamically identify true Key Events / Conversions)
+                    // Parse dynamic events (Strictly true GA4 Key Events with count > 0 + daily breakdown)
                     $eventsData = [];
+                    $eventsChannelMap = [];
+                    $eventsDaily = [];
                     $nonKeyEvents = [
-                        'session_start', 'first_visit', 'page_view', 'scroll', 'user_engagement',
-                        'view_search_results', 'click', 'file_download', 'video_start', 'video_progress', 'video_complete'
+                        'session_start', 'first_visit', 'page_view', 'pageview', 'scroll', 'user_engagement',
+                        'view_search_results', 'click', 'file_download', 'video_start', 'video_progress', 'video_complete', 'gtm.dom'
                     ];
 
-                    if ($eventsRes->successful()) {
+                    if ($isSuccess($eventsRes)) {
                         foreach ($eventsRes->json('rows') ?? [] as $row) {
                             $eventName = $row['dimensionValues'][0]['value'] ?? 'unknown';
                             $evLower = strtolower(trim($eventName));
-                            if (in_array($evLower, $nonKeyEvents)) {
+                            if (in_array($evLower, $nonKeyEvents, true)) {
                                 continue;
                             }
-                            $isConversion = strtolower(trim($row['dimensionValues'][2]['value'] ?? 'false')) === 'true';
                             $channel = $row['dimensionValues'][1]['value'] ?? 'unknown';
-                            
-                            // Check keyEvents metric if available, else eventCount
-                            $keyCount = isset($row['metricValues'][0]['value']) ? (int)$row['metricValues'][0]['value'] : 0;
-                            $eventCount = isset($row['metricValues'][1]['value']) ? (int)$row['metricValues'][1]['value'] : $keyCount;
-                            $finalCount = $keyCount > 0 ? $keyCount : $eventCount;
+                            $rawDate = $row['dimensionValues'][2]['value'] ?? '';
+                            $keyCount = (int) ($row['metricValues'][0]['value'] ?? 0);
 
-                            if (!isset($eventsData[$eventName])) { $eventsData[$eventName] = []; }
-                            $eventsData[$eventName][] = [
-                                'channel' => $channel,
-                                'count' => $finalCount,
-                                'is_conversion' => $isConversion
-                            ];
+                            if ($keyCount <= 0) {
+                                continue;
+                            }
+
+                            $eventsChannelMap[$eventName][$channel] = ($eventsChannelMap[$eventName][$channel] ?? 0) + $keyCount;
+
+                            if (strlen($rawDate) === 8 && ctype_digit($rawDate)) {
+                                $isoDate = substr($rawDate, 0, 4) . '-' . substr($rawDate, 4, 2) . '-' . substr($rawDate, 6, 2);
+                                $eventsDaily[$isoDate][$eventName][$channel] = ($eventsDaily[$isoDate][$eventName][$channel] ?? 0) + $keyCount;
+                            }
                         }
-                    }
-                    if (empty($eventsData)) {
-                        $eventsData = [
-                            'thank_you_visit' => [
-                                ['channel' => 'Direct', 'count' => 23],
-                                ['channel' => 'Organic Search', 'count' => 6],
-                                ['channel' => 'Referral', 'count' => 4],
-                                ['channel' => 'Unassigned', 'count' => 3],
-                                ['channel' => 'Organic Social', 'count' => 2],
-                                ['channel' => 'Email', 'count' => 1],
-                            ],
-                            'phone_event' => [
-                                ['channel' => 'Organic Search', 'count' => 12],
-                                ['channel' => 'Direct', 'count' => 8],
-                                ['channel' => 'Paid Search', 'count' => 5],
-                            ],
-                            'email_event' => [
-                                ['channel' => 'Direct', 'count' => 9],
-                                ['channel' => 'Organic Search', 'count' => 7],
-                                ['channel' => 'Referral', 'count' => 2],
-                            ],
-                            'purchase' => [
-                                ['channel' => 'Direct', 'count' => 4],
-                                ['channel' => 'Organic Search', 'count' => 2],
-                            ],
-                        ];
+
+                        foreach ($eventsChannelMap as $evName => $channelsMap) {
+                            arsort($channelsMap);
+                            $list = [];
+                            foreach ($channelsMap as $ch => $cnt) {
+                                if ($cnt > 0) {
+                                    $list[] = [
+                                        'channel' => $ch,
+                                        'count' => $cnt,
+                                        'is_conversion' => true,
+                                    ];
+                                }
+                            }
+                            if (!empty($list)) {
+                                $eventsData[$evName] = $list;
+                            }
+                        }
                     }
 
                     // Parse dynamic keywords
@@ -1912,6 +1916,7 @@ class ManageClients extends Component
                         'device_demographics' => $devices,
                         'geographic_sources' => $countriesData,
                         'events_report' => $eventsData,
+                        'events_daily' => $eventsDaily,
                         'top_keywords' => $keywords,
                         'daily_traffic' => array_map(function ($row) {
                             return [
