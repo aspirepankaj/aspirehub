@@ -1927,7 +1927,7 @@
                             <span class="w-2.5 h-2.5 rounded-full bg-[#135266] shadow-sm"></span>
                             <h3 class="text-sm font-bold text-[#135266] dark:text-slate-100 uppercase tracking-wider">Instagram Business Performance</h3>
                             @if(!empty($reportDataScope['instagram_account']['username']))
-                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">(@{{ $reportDataScope['instagram_account']['username'] }})</span>
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">({{ $reportDataScope['instagram_account']['username'] }})</span>
                             @endif
                         </div>
                         <span class="text-xs font-semibold text-rose-600 bg-gradient-to-r from-rose-50 to-pink-50 dark:from-rose-950/40 dark:to-pink-950/40 px-2.5 py-1 rounded-full flex items-center gap-1.5 border border-pink-200/60 shadow-xs">

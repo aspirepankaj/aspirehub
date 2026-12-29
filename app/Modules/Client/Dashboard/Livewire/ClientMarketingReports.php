@@ -25,6 +25,9 @@ class ClientMarketingReports extends Component
     public ?int $websiteId = null;
     public array $selectedWebsiteIds = [];
     protected array $connectedWebsitesForActiveIntegration = [];
+    public array $selectedSocialPlatforms = [];
+    protected array $socialWebsites = [];
+    protected array $socialReportsData = [];
 
     public ?string $activeReportIntegrationId = 'overview';
     public ?string $activeReportPropertyId = null;
@@ -183,6 +186,115 @@ class ClientMarketingReports extends Component
         $this->loadReportData();
     }
 
+    protected function resolveSocialWebsites(): array
+    {
+        $this->ensureWebsitesLoaded();
+        $sites = collect($this->websites);
+        if ($sites->isEmpty()) {
+            return [];
+        }
+
+        $matchingSiteIds = WebsiteIntegration::whereIn('website_id', $sites->pluck('id'))
+            ->whereIn('integration_type', ['facebook', 'instagram', 'linkedin', 'youtube'])
+            ->effective()
+            ->get()
+            ->filter(fn ($item) => $item->hasValidPropertyOrTestMode())
+            ->pluck('website_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->all();
+
+        return $sites->filter(fn ($site) => in_array((int) $site->id, $matchingSiteIds, true))
+            ->values()
+            ->all();
+    }
+
+    protected function getAvailableSocialPlatforms(): array
+    {
+        if (empty($this->integrations) && $this->selectedWebsiteId) {
+            $this->loadIntegrationsForWebsite((int) $this->selectedWebsiteId);
+        }
+        $platforms = [];
+        foreach (['facebook', 'instagram', 'linkedin', 'youtube'] as $plat) {
+            if (isset($this->integrations[$plat])) {
+                $platforms[] = $plat;
+            }
+        }
+        return $platforms;
+    }
+
+    protected function syncSocialWebsiteAndPlatforms(): void
+    {
+        $this->socialWebsites = $this->resolveSocialWebsites();
+        if ($this->activeReportIntegrationId !== 'social') {
+            return;
+        }
+
+        $socialSiteIds = collect($this->socialWebsites)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (!empty($socialSiteIds) && !in_array((int) $this->selectedWebsiteId, $socialSiteIds, true)) {
+            $this->selectedWebsiteId = $socialSiteIds[0];
+            $this->websiteId = $this->selectedWebsiteId;
+            $this->loadIntegrationsForWebsite((int) $this->selectedWebsiteId);
+        }
+
+        $available = $this->getAvailableSocialPlatforms();
+        $validSelected = array_values(array_intersect($this->selectedSocialPlatforms, $available));
+        if (empty($validSelected)) {
+            $firstConnected = null;
+            foreach ($available as $plat) {
+                if (isset($this->integrations[$plat])) {
+                    $firstConnected = $plat;
+                    break;
+                }
+            }
+            $this->selectedSocialPlatforms = [$firstConnected ?? $available[0]];
+        } else {
+            $this->selectedSocialPlatforms = $validSelected;
+        }
+    }
+
+    public function toggleSocialPlatform(string $platform): void
+    {
+        $available = $this->getAvailableSocialPlatforms();
+        if (!in_array($platform, $available, true)) {
+            return;
+        }
+
+        if (in_array($platform, $this->selectedSocialPlatforms, true)) {
+            if (count($this->selectedSocialPlatforms) <= 1) {
+                return;
+            }
+            $this->selectedSocialPlatforms = array_values(array_diff($this->selectedSocialPlatforms, [$platform]));
+        } else {
+            $this->selectedSocialPlatforms[] = $platform;
+        }
+
+        $this->loadReportData();
+    }
+
+    public function selectAllSocialPlatforms(): void
+    {
+        $available = $this->getAvailableSocialPlatforms();
+        if (empty($available)) {
+            return;
+        }
+
+        if (count($this->selectedSocialPlatforms) === count($available)) {
+            $firstConnected = null;
+            foreach ($available as $plat) {
+                if (isset($this->integrations[$plat])) {
+                    $firstConnected = $plat;
+                    break;
+                }
+            }
+            $this->selectedSocialPlatforms = [$firstConnected ?? $available[0]];
+        } else {
+            $this->selectedSocialPlatforms = $available;
+        }
+
+        $this->loadReportData();
+    }
+
     protected function resolveConnectedWebsitesForIntegration(string $integrationType): array
     {
         if (in_array($integrationType, ['overview', 'seo', 'social', 'local_grid', ''], true)) {
@@ -334,18 +446,53 @@ class ClientMarketingReports extends Component
         $requestedTab = $requestedTab ?: $this->activeReportIntegrationId;
         if (in_array($requestedTab, ['overview', 'seo', 'social'])) {
             $this->activeReportIntegrationId = $requestedTab;
-        } elseif ($requestedTab && isset($this->integrations[$requestedTab])) {
+        } elseif ($requestedTab && (isset($this->integrations[$requestedTab]) || !empty($this->resolveConnectedWebsitesForIntegration($requestedTab)))) {
             $this->activeReportIntegrationId = $requestedTab;
-        } elseif (!empty($this->integrations)) {
-            // Default to overview dashboard when no specific valid integration is selected
-            $this->activeReportIntegrationId = 'overview';
+        } elseif (in_array($requestedTab, ['meta_ads', 'gads', 'ga4', 'gsc', 'gbp', 'youtube', 'keyword', 'facebook', 'instagram', 'linkedin', 'local_grid'], true)) {
+            $this->activeReportIntegrationId = $requestedTab;
         } else {
             $this->activeReportIntegrationId = 'overview';
         }
 
         $this->syncSelectedWebsitesForActiveIntegration();
+        $this->syncSocialWebsiteAndPlatforms();
         $this->updateActivePropertyId();
         $this->loadReportData();
+    }
+
+    protected function loadIntegrationsForWebsite(int $websiteId): void
+    {
+        $rawIntegrations = WebsiteIntegration::where('website_id', $websiteId)
+            ->effective()
+            ->get()
+            ->filter(fn($item) => $item->hasValidPropertyOrTestMode())
+            ->keyBy('integration_type');
+
+        $integrationsCollection = $rawIntegrations->toArray();
+        if (isset($integrationsCollection['facebook'])) {
+            $fbInt = $integrationsCollection['facebook'];
+            if (!isset($integrationsCollection['instagram'])) {
+                $integrationsCollection['instagram'] = [
+                    'integration_type' => 'instagram',
+                    'status' => $fbInt['status'] ?? 'connected',
+                    'use_test_data' => $fbInt['use_test_data'] ?? false,
+                    'api_credentials' => $fbInt['api_credentials'] ?? [],
+                    'auth_credentials' => $fbInt['auth_credentials'] ?? [],
+                    'account_identifier' => $fbInt['auth_credentials']['instagram_username'] ?? 'Instagram Business',
+                ];
+            }
+            if (!isset($integrationsCollection['meta_ads'])) {
+                $integrationsCollection['meta_ads'] = [
+                    'integration_type' => 'meta_ads',
+                    'status' => $fbInt['status'] ?? 'connected',
+                    'use_test_data' => $fbInt['use_test_data'] ?? false,
+                    'api_credentials' => $fbInt['api_credentials'] ?? [],
+                    'auth_credentials' => $fbInt['auth_credentials'] ?? [],
+                    'account_identifier' => 'Meta Marketing API',
+                ];
+            }
+        }
+        $this->integrations = $integrationsCollection;
     }
 
     public function loadReportData(): void
@@ -392,12 +539,11 @@ class ClientMarketingReports extends Component
             // Optimize loading:
             // 1. If a specific tab is clicked, ONLY load that tab's data and completely skip all other integrations.
             // 2. If overview/seo/social is active, only load the relevant connected integrations.
-            if (in_array($this->activeReportIntegrationId, ['overview', 'seo', 'social'])) {
+            if (in_array($this->activeReportIntegrationId, ['overview', 'seo'])) {
                 $connected = array_keys($this->integrations);
 
                 $allowedIntegrations = match($this->activeReportIntegrationId) {
                     'seo' => ['gsc', 'keyword', 'local_grid'],
-                    'social' => ['facebook', 'instagram', 'linkedin', 'youtube'],
                     default => $connected,
                 };
                 
@@ -433,6 +579,28 @@ class ClientMarketingReports extends Component
                 }
                 if (in_array('gtm', $allowedIntegrations) && in_array('gtm', $connected)) {
                     $this->gtmData = $this->loadIntegrationOverviewSummary($clientFolder, $websiteFolder, 'gtm', $this->dateFrom, $this->dateTo);
+                }
+                $this->activeReportData = [];
+            } elseif ($this->activeReportIntegrationId === 'social') {
+                $this->syncSocialWebsiteAndPlatforms();
+                $this->socialReportsData = [];
+                $hasCompareDates = !empty($this->compareDateFrom) && !empty($this->compareDateTo);
+
+                $activeSite = $this->websites->firstWhere('id', $this->selectedWebsiteId) ?? $website;
+                $activeSiteFolder = Str::slug(Str::lower($activeSite->site_name));
+                if (empty($activeSiteFolder)) {
+                    $activeSiteFolder = 'site-' . $activeSite->id;
+                }
+
+                foreach ($this->selectedSocialPlatforms as $plat) {
+                    if (!isset($this->integrations[$plat])) {
+                        continue;
+                    }
+                    $payload = $this->loadIntegrationJsonData($clientFolder, $activeSiteFolder, $plat, $this->dateFrom, $this->dateTo, true);
+                    if ($hasCompareDates) {
+                        $payload['compare_data'] = $this->loadIntegrationJsonData($clientFolder, $activeSiteFolder, $plat, $this->compareDateFrom, $this->compareDateTo, false);
+                    }
+                    $this->socialReportsData[$plat] = $payload;
                 }
                 $this->activeReportData = [];
             } else {
@@ -626,6 +794,7 @@ class ClientMarketingReports extends Component
         }
 
         $this->activeReportIntegrationId = $typeId;
+        $this->syncSocialWebsiteAndPlatforms();
         $this->updateActivePropertyId();
         
         $this->datePreset = 'last_28';
@@ -715,6 +884,24 @@ class ClientMarketingReports extends Component
                 ->where('status', 'active')
                 ->pluck('id');
 
+            $allClientConnectedTypes = WebsiteIntegration::whereIn('website_id', $websiteIds)
+                ->effective()
+                ->get()
+                ->filter(fn($item) => $item->hasValidPropertyOrTestMode())
+                ->pluck('integration_type')
+                ->unique()
+                ->values()
+                ->toArray();
+
+            if (in_array('facebook', $allClientConnectedTypes, true)) {
+                if (!in_array('instagram', $allClientConnectedTypes, true)) {
+                    $allClientConnectedTypes[] = 'instagram';
+                }
+                if (!in_array('meta_ads', $allClientConnectedTypes, true)) {
+                    $allClientConnectedTypes[] = 'meta_ads';
+                }
+            }
+
             // Integrations connected to the selected website, or across active websites
             $connectedQuery = DB::table('adspv_website_integrations')
                 ->where(function ($q) {
@@ -785,7 +972,7 @@ class ClientMarketingReports extends Component
             $stats = [
                 'websites'          => $websiteCount,
                 'active_services'   => $activeServices,
-                'linked_analytics'  => count($connectedTypes),
+                'linked_analytics'  => $this->activeReportIntegrationId === 'overview' ? count($allClientConnectedTypes) : count($connectedTypes),
                 'last_report_month' => $lastReportMonth,
             ];
         }
@@ -803,6 +990,11 @@ class ClientMarketingReports extends Component
             'websites' => $this->websites,
             'selectedWebsiteIds' => $this->selectedWebsiteIds,
             'connectedWebsitesForActiveIntegration' => $this->connectedWebsitesForActiveIntegration,
+            'socialWebsites' => $this->socialWebsites,
+            'availableSocialPlatforms' => $this->getAvailableSocialPlatforms(),
+            'selectedSocialPlatforms' => $this->selectedSocialPlatforms,
+            'socialReportsData' => $this->socialReportsData,
+            'allClientConnectedTypes' => $allClientConnectedTypes ?? [],
             'stats' => $stats,
             'integrations' => $this->integrations,
             'activeReportIntegrationId' => $this->activeReportIntegrationId,

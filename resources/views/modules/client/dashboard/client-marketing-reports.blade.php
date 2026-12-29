@@ -364,7 +364,7 @@
                     <span>
                         @if($activeReportIntegrationId === 'overview') Marketing Reports
                         @elseif($activeReportIntegrationId === 'seo') SEO Reports
-                        @elseif($activeReportIntegrationId === 'social') Social Media Reports
+                        @elseif($activeReportIntegrationId === 'social') Social Media Performance
                         @elseif($activeReportIntegrationId === 'ga4') Google Analytics Website Traffic
                         @elseif($activeReportIntegrationId === 'gads') Google Ads Campaigns
                         @elseif($activeReportIntegrationId === 'facebook') Facebook Performance
@@ -384,7 +384,7 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
                     @if($activeReportIntegrationId === 'overview') Here's a quick look at your digital performance and connected platforms.
                     @elseif($activeReportIntegrationId === 'seo') Monitor your search engine optimization across Search Console and Keyword rankings.
-                    @elseif($activeReportIntegrationId === 'social') Track social media reach, interaction, and audience engagement across Facebook, Instagram, LinkedIn, and YouTube.
+                    @elseif($activeReportIntegrationId === 'social') Track social media performance across your selected platforms.
                     @elseif($activeReportIntegrationId === 'ga4') Track website traffic, behavior, and key events across your website.
                     @elseif($activeReportIntegrationId === 'gads') Monitor ad spend, clicks, conversions, and campaign performance.
                     @elseif($activeReportIntegrationId === 'facebook') Track Facebook page reach, impressions, views, post interactions, and followers.
@@ -403,7 +403,7 @@
 
             <!-- Right Side: Date Picker (Left) & Website Filter (Right) -->
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                @if(!in_array($activeReportIntegrationId, ['overview', 'seo', 'social', 'local_grid']))
+                @if(!in_array($activeReportIntegrationId, ['overview', 'seo', 'local_grid']))
                     <!-- Date Range Picker (Calendar) -->
                     <div class="shrink-0" wire:key="dp-top-box-{{ $activeReportIntegrationId }}-{{ $selectedWebsiteId }}">
                         @php
@@ -414,26 +414,26 @@
                     </div>
                 @endif
 
-                <!-- Website Filter (hidden when multi-site checkboxes bar is shown) -->
+                <!-- Website / Property Filter (hidden when multi-site checkboxes bar is shown) -->
                 @if(in_array($activeReportIntegrationId, ['overview', 'seo', 'social', 'local_grid']) || empty($connectedWebsitesForActiveIntegration) || count($connectedWebsitesForActiveIntegration) <= 1)
+                @php
+                    $dropdownSites = ($activeReportIntegrationId === 'social' && !empty($socialWebsites)) ? $socialWebsites : $websites;
+                @endphp
                 <div class="inline-flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl px-3 py-2 shadow-xs shrink-0">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">Website</span>
-                    @if(count($websites) > 0)
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ $activeReportIntegrationId === 'social' ? 'Property' : 'Website' }}</span>
+                    @if(count($dropdownSites) > 0)
                         <div class="relative inline-flex items-center">
                             <select wire:model.live="selectedWebsiteId" aria-label="Select website" 
                                     class="appearance-none bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-[#0b495b] dark:text-[#5eead4] pl-2 pr-8 py-0.5 rounded-lg border-0 focus:ring-1 focus:ring-[#0b495b] cursor-pointer transition-colors">
-                                @foreach($websites as $site)
+                                @foreach($dropdownSites as $site)
                                     <option value="{{ $site->id }}">
                                         {{ $site->site_name }}
-                                        @if(!empty($site->site_url))
+                                        @if($activeReportIntegrationId !== 'social' && !empty($site->site_url))
                                             ({{ rtrim(str_replace(['https://', 'http://'], '', $site->site_url), '/') }})
                                         @endif
                                     </option>
                                 @endforeach
                             </select>
-                            <!-- <svg class="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                            </svg> -->
                         </div>
                     @else
                         <span class="text-xs text-slate-400 font-medium">No websites</span>
@@ -442,6 +442,59 @@
                 @endif
             </div>
         </div>
+
+        {{-- Social Media Platforms Bar (Facebook, Instagram, LinkedIn, YouTube) --}}
+        @if($activeReportIntegrationId === 'social' && !empty($availableSocialPlatforms))
+            @php
+                $platLabels = [
+                    'facebook' => 'Facebook',
+                    'instagram' => 'Instagram',
+                    'linkedin' => 'LinkedIn',
+                    'youtube' => 'YouTube',
+                ];
+                $selectedPlatCount = count($selectedSocialPlatforms ?? []);
+                $totalPlatCount = count($availableSocialPlatforms);
+                $allPlatsChecked = $selectedPlatCount === $totalPlatCount;
+            @endphp
+            <div class="mt-3 p-3 rounded-2xl bg-white/95 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-2 mr-1">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        Platform ({{ $selectedPlatCount }}/{{ $totalPlatCount }})
+                    </span>
+                    <button type="button"
+                            wire:click="selectAllSocialPlatforms"
+                            wire:loading.attr="disabled"
+                            wire:target="selectAllSocialPlatforms"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer {{ $allPlatsChecked ? 'bg-[#135266] text-white border-[#135266]' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100' }}">
+                        <svg wire:loading wire:target="selectAllSocialPlatforms" class="w-3 h-3 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span>{{ $allPlatsChecked ? 'Single Platform' : 'Select All' }}</span>
+                    </button>
+                </div>
+
+                @foreach($availableSocialPlatforms as $platKey)
+                    @php
+                        $isPlatChecked = in_array($platKey, $selectedSocialPlatforms ?? [], true);
+                        $isPlatOnly = $isPlatChecked && $selectedPlatCount === 1;
+                    @endphp
+                    <button type="button"
+                            wire:key="social-plat-pill-{{ $platKey }}"
+                            wire:click="toggleSocialPlatform('{{ $platKey }}')"
+                            wire:loading.attr="disabled"
+                            wire:target="toggleSocialPlatform('{{ $platKey }}')"
+                            @if($isPlatOnly) disabled @endif
+                            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all {{ $isPlatOnly ? 'cursor-not-allowed' : 'cursor-pointer' }} {{ $isPlatChecked ? 'bg-[#e6f3f7] dark:bg-[#135266]/30 text-[#135266] dark:text-[#5eead4] border-[#135266]/40 shadow-2xs' : 'bg-white dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50' }}">
+                        <span wire:loading.remove wire:target="toggleSocialPlatform('{{ $platKey }}')"
+                              class="w-4 h-4 rounded flex items-center justify-center border {{ $isPlatChecked ? 'bg-[#135266] border-[#135266] text-white' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600' }}">
+                            @if($isPlatChecked)
+                                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            @endif
+                        </span>
+                        <svg wire:loading wire:target="toggleSocialPlatform('{{ $platKey }}')" class="w-3.5 h-3.5 animate-spin text-[#135266]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span>{{ $platLabels[$platKey] ?? ucfirst($platKey) }}</span>
+                    </button>
+                @endforeach
+            </div>
+        @endif
 
         {{-- Multi-Site Checkboxes (shown only when 2+ client websites have this integration connected) --}}
         @if(!in_array($activeReportIntegrationId, ['overview', 'seo', 'social', 'local_grid']) && !empty($connectedWebsitesForActiveIntegration) && count($connectedWebsitesForActiveIntegration) > 1)
@@ -537,9 +590,9 @@
 
     <!-- Content Views Area -->
     <div class="relative min-h-[400px] w-full mt-2">
-        @if(in_array($activeReportIntegrationId, ['overview', 'seo', 'social']))
-            {{-- In Overview/SEO/Social: show skeleton when loading overview data --}}
-            <div wire:loading wire:target="selectIntegration('overview'), selectIntegration('seo'), selectIntegration('social'), selectedWebsiteId" class="w-full font-sans pb-8 animate-pulse mt-2 relative space-y-6">
+        @if(in_array($activeReportIntegrationId, ['overview', 'seo']))
+            {{-- In Overview/SEO: show skeleton when loading overview data --}}
+            <div wire:loading wire:target="selectIntegration('overview'), selectIntegration('seo'), selectedWebsiteId" class="w-full font-sans pb-8 animate-pulse mt-2 relative space-y-6">
                 @for($c = 0; $c < 4; $c++)
                     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
                         <!-- Header skeleton with icon, title & button -->
@@ -574,8 +627,11 @@
                 @endfor
             </div>
 
-            <div wire:loading.remove wire:target="selectIntegration('overview'), selectIntegration('seo'), selectIntegration('social'), selectedWebsiteId" class="animate-fadeIn w-full">
-            @if(!($isGa4Connected || $isGscConnected || $isYoutubeConnected || $isKeywordConnected || $isGbpConnected || $isGadsConnected || $isGtmConnected || $isFacebookConnected || $isInstagramConnected || $isLinkedinConnected || $isLocalGridConnected))
+            <div wire:loading.remove wire:target="selectIntegration('overview'), selectIntegration('seo'), selectedWebsiteId" class="animate-fadeIn w-full">
+            @php
+                $overviewHasAny = ($activeReportIntegrationId === 'overview') && !empty($allClientConnectedTypes ?? []);
+            @endphp
+            @if(!$overviewHasAny && !($isGa4Connected || $isGscConnected || $isYoutubeConnected || $isKeywordConnected || $isGbpConnected || $isGadsConnected || $isGtmConnected || $isFacebookConnected || $isInstagramConnected || $isLinkedinConnected || $isLocalGridConnected))
                 {{-- Data not found / No Integrations --}}
                 <div class="flex flex-col items-center justify-center py-20 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm">
                     <div class="w-20 h-20 mb-4 rounded-full bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
@@ -600,18 +656,13 @@
                             if ($isLinkedinConnected) $connectedTypesList[] = 'linkedin';
                             if ($isYoutubeConnected) $connectedTypesList[] = 'youtube';
                         } else {
-                            if ($isGa4Connected) $connectedTypesList[] = 'ga4';
-                            if ($isGscConnected) $connectedTypesList[] = 'gsc';
-                            if ($isGadsConnected) $connectedTypesList[] = 'gads';
-                            if ($isFacebookConnected) $connectedTypesList[] = 'facebook';
-                            if ($isInstagramConnected) $connectedTypesList[] = 'instagram';
-                            if ($isMetaAdsConnected) $connectedTypesList[] = 'meta_ads';
-                            if ($isLinkedinConnected) $connectedTypesList[] = 'linkedin';
-                            if ($isKeywordConnected) $connectedTypesList[] = 'keyword';
-                            if ($isGbpConnected) $connectedTypesList[] = 'gbp';
-                            if ($isLocalGridConnected) $connectedTypesList[] = 'local_grid';
-                            if ($isYoutubeConnected) $connectedTypesList[] = 'youtube';
-                            if ($isGtmConnected) $connectedTypesList[] = 'gtm';
+                            $sourceTypes = !empty($allClientConnectedTypes ?? []) ? $allClientConnectedTypes : array_keys($integrations ?? []);
+                            $overviewOrder = ['ga4', 'gsc', 'gads', 'facebook', 'instagram', 'meta_ads', 'linkedin', 'keyword', 'gbp', 'local_grid', 'youtube', 'gtm'];
+                            foreach ($overviewOrder as $ovKey) {
+                                if (in_array($ovKey, $sourceTypes, true)) {
+                                    $connectedTypesList[] = $ovKey;
+                                }
+                            }
                         }
 
                             $catalogList = [
@@ -759,6 +810,67 @@
                     </section>
             @endif
             </div> {{-- closes wire:loading.remove wire:target="selectIntegration('overview')" --}}
+        @elseif($activeReportIntegrationId === 'social')
+            {{-- Social Media Performance (Platforms on top, Property dropdown, full reports) --}}
+            <div wire:key="integration-view-social-{{ $selectedWebsiteId }}" class="client-integration-theme">
+                <div wire:loading wire:target="selectIntegration('social'), selectedWebsiteId, toggleSocialPlatform, selectAllSocialPlatforms, applyDateFilter" class="w-full font-sans pb-8 animate-pulse space-y-6">
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 space-y-6">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                            @for($k = 0; $k < 5; $k++)
+                                <div class="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
+                                    <div class="h-3 bg-slate-200 dark:bg-slate-700 rounded w-16"></div>
+                                    <div class="h-7 bg-slate-200 dark:bg-slate-700 rounded w-24"></div>
+                                    <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-28"></div>
+                                </div>
+                            @endfor
+                        </div>
+                        <div class="h-64 bg-slate-100 dark:bg-slate-800/60 rounded-2xl"></div>
+                    </div>
+                </div>
+
+                <div wire:loading.remove wire:target="selectIntegration('social'), selectedWebsiteId, toggleSocialPlatform, selectAllSocialPlatforms, applyDateFilter" class="space-y-8">
+                    @php
+                        $socialLabelMap = [
+                            'facebook' => 'Facebook',
+                            'instagram' => 'Instagram',
+                            'linkedin' => 'LinkedIn',
+                            'youtube' => 'YouTube',
+                        ];
+                    @endphp
+                    @forelse($selectedSocialPlatforms as $platKey)
+                        <div wire:key="social-report-section-{{ $platKey }}-{{ $selectedWebsiteId }}">
+                            @if(isset($integrations[$platKey]))
+                                @include('modules.crm.clients.client-report', [
+                                    'hideHeader' => true,
+                                    'hideToolbar' => true,
+                                    'activeReportIntegrationId' => $platKey,
+                                    'activeReportData' => $socialReportsData[$platKey] ?? [],
+                                    'integrations' => $integrations,
+                                    'dateFrom' => $dateFrom,
+                                    'dateTo' => $dateTo,
+                                    'compareDateFrom' => $compareDateFrom,
+                                    'compareDateTo' => $compareDateTo,
+                                    'compareFormat' => $compareFormat ?? 'percentage',
+                                    'compareStacked' => true,
+                                    'isClientPortal' => true
+                                ])
+                            @else
+                                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center shadow-xs">
+                                    <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">{{ $socialLabelMap[$platKey] ?? ucfirst($platKey) }} Not Connected</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                        {{ $socialLabelMap[$platKey] ?? ucfirst($platKey) }} is not connected for this property yet.
+                                    </p>
+                                </div>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-14 text-center shadow-sm">
+                            <h3 class="text-lg font-bold text-slate-800 dark:text-slate-200 mb-2">No Social Platforms Connected</h3>
+                            <p class="text-slate-500 dark:text-slate-400 text-sm max-w-md mx-auto">No social media accounts are connected for this property yet.</p>
+                        </div>
+                    @endforelse
+                </div>
+            </div>
         @else
             {{-- Single Integration View --}}
             <div wire:key="integration-view-single-{{ $activeReportIntegrationId }}-{{ $selectedWebsiteId }}" class="{{ $activeReportIntegrationId === 'local_grid' ? 'w-full min-w-0 max-w-full' : 'client-integration-theme' }}">
