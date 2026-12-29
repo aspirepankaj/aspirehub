@@ -129,38 +129,97 @@
                 @endif
             </div>
         @else
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                @foreach($configs as $cfg)
-                    @php
-                        $isSel = $selectedConfig && $selectedConfig->id === $cfg->id;
-                        $latest = $cfg->latestCompletedRun;
-                    @endphp
-                    <button type="button" wire:click="selectConfig({{ $cfg->id }})"
-                            class="text-left p-3.5 rounded-2xl border transition-all {{ $isSel ? 'border-[#135266] bg-[#135266]/5 dark:bg-teal-950/20 ring-1 ring-[#135266]/30' : 'border-slate-200/80 dark:border-slate-800 hover:border-teal-400/50 bg-slate-50/50 dark:bg-slate-800/30' }}">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">{{ $cfg->title }}</div>
-                                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">"{{ $cfg->keyword }}" • {{ $cfg->location }}</div>
-                            </div>
-                            @if($latest)
-                                <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 shrink-0">
-                                    {{ number_format((float) $latest->solv_pct, 1) }}% SoLV
-                                </span>
-                            @else
-                                <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
-                                    No Scans
-                                </span>
-                            @endif
+            {{-- Location Dropdown + Search Terms Clickable Cards --}}
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3.5 border-b border-slate-100 dark:border-slate-800">
+                    <div class="relative w-full sm:max-w-sm" x-data="{ locOpen: false }" @click.outside="locOpen = false">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                            Location
+                        </label>
+                        <button type="button"
+                                @click="locOpen = !locOpen"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-left flex items-center justify-between gap-2 hover:border-[#135266]/50 focus:outline-none focus:ring-2 focus:ring-[#135266]/30 transition">
+                            <span class="flex items-center gap-2 min-w-0">
+                                <svg class="w-4 h-4 text-[#135266] dark:text-teal-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                <span class="font-bold text-slate-800 dark:text-slate-100 truncate">Location: {{ $activeLocation }}</span>
+                                <span class="text-[11px] text-slate-400 shrink-0">({{ $locationConfigs->count() }} {{ Str::plural('term', $locationConfigs->count()) }})</span>
+                            </span>
+                            <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150" :class="locOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+
+                        <div x-show="locOpen"
+                             x-transition:enter="transition ease-out duration-100"
+                             x-transition:enter-start="opacity-0 scale-95"
+                             x-transition:enter-end="opacity-100 scale-100"
+                             x-transition:leave="transition ease-in duration-75"
+                             x-transition:leave-start="opacity-100 scale-100"
+                             x-transition:leave-end="opacity-0 scale-95"
+                             style="display: none;"
+                             class="absolute left-0 right-0 mt-1.5 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 z-40 py-1.5 max-h-60 overflow-y-auto custom-scrollbar">
+                            @foreach($locations as $locName => $locItems)
+                                <button type="button"
+                                        wire:click="selectLocation({{ Js::from($locName) }})"
+                                        @click="locOpen = false"
+                                        class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 transition {{ $activeLocation === $locName ? 'bg-[#135266]/10 dark:bg-teal-900/30 text-[#135266] dark:text-teal-300 font-bold' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50' }}">
+                                    <span class="truncate">{{ $locName }}</span>
+                                    <span class="text-[11px] text-slate-400 shrink-0">{{ $locItems->count() }} {{ Str::plural('term', $locItems->count()) }}</span>
+                                </button>
+                            @endforeach
                         </div>
-                        <div class="mt-2 flex items-center gap-3 text-[10px] text-slate-400 dark:text-slate-500 font-semibold">
-                            <span>{{ $cfg->rows }}x{{ $cfg->cols }} ({{ $cfg->spacing_mi }} mi)</span>
-                            @if($latest)
-                                @php $latestTime = $latest->completed_at ?? $latest->started_at ?? $latest->created_at; @endphp
-                                <span>Last: {{ $latestTime?->timezone(config('app.timezone'))->format('M d, Y · h:i A') }}</span>
-                            @endif
-                        </div>
-                    </button>
-                @endforeach
+                    </div>
+
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0 self-start sm:self-end">
+                        Showing <span class="font-bold text-slate-700 dark:text-slate-200">{{ $locationConfigs->count() }}</span> {{ Str::plural('Search Term', $locationConfigs->count()) }} for <span class="font-bold text-slate-700 dark:text-slate-200">{{ $activeLocation }}</span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                        Search Terms
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        @foreach($locationConfigs as $cfg)
+                            @php
+                                $isSel = $selectedConfig && $selectedConfig->id === $cfg->id;
+                                $latest = $cfg->latestCompletedRun;
+                            @endphp
+                            <button type="button" wire:click="selectConfig({{ $cfg->id }})"
+                                    class="text-left p-3.5 rounded-2xl border transition-all {{ $isSel ? 'border-[#135266] bg-[#135266]/5 dark:bg-teal-950/20 ring-1 ring-[#135266]/30' : 'border-slate-200/80 dark:border-slate-800 hover:border-teal-400/50 bg-slate-50/50 dark:bg-slate-800/30' }}">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0 space-y-0.5">
+                                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                                            Location: <span class="font-bold text-slate-700 dark:text-slate-200">{{ $cfg->location }}</span>
+                                        </div>
+                                        <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                                            Search Term: {{ $cfg->keyword }}
+                                        </div>
+                                    </div>
+                                    @if($latest)
+                                        <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 shrink-0">
+                                            {{ number_format((float) $latest->solv_pct, 1) }}% SoLV
+                                        </span>
+                                    @else
+                                        <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
+                                            No Scans
+                                        </span>
+                                    @endif
+                                </div>
+                                <div class="mt-2 flex items-center gap-3 text-[10px] text-slate-400 dark:text-slate-500 font-semibold">
+                                    <span>{{ $cfg->rows }}x{{ $cfg->cols }} ({{ $cfg->spacing_mi }} mi)</span>
+                                    @if($latest)
+                                        @php $latestTime = $latest->completed_at ?? $latest->started_at ?? $latest->created_at; @endphp
+                                        <span>Last: {{ $latestTime?->timezone(config('app.timezone'))->format('M d, Y · h:i A') }}</span>
+                                    @endif
+                                </div>
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
             </div>
         @endif
     </div>
@@ -169,41 +228,55 @@
     @if($selectedConfig)
         <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <h4 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">{{ $selectedConfig->title }}</h4>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200/60 dark:border-teal-800/40">
-                            {{ $selectedConfig->keyword }}
-                        </span>
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <h4 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                            Location: {{ $selectedConfig->location }}
+                        </h4>
+                        <div class="text-sm sm:text-base font-bold text-[#135266] dark:text-teal-300">
+                            <span class="text-slate-500 dark:text-slate-400 font-semibold">Search Term:</span> {{ $selectedConfig->keyword }}
+                        </div>
                     </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
                         {{ $selectedConfig->address ?: $selectedConfig->location }} • CID: <span class="font-mono">{{ $selectedConfig->target_cid }}</span> • {{ $selectedConfig->rows }}x{{ $selectedConfig->cols }} ({{ $selectedConfig->spacing_mi }} mi spacing)
                     </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
                     @if($runs->isNotEmpty())
-                        <select wire:model.live="selectedRunId"
-                                class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200">
-                            @foreach($runs as $r)
-                                @php $runTime = $r->completed_at ?? $r->started_at ?? $r->created_at; @endphp
-                                <option value="{{ $r->id }}">
-                                    {{ $runTime?->timezone(config('app.timezone'))->format('M d, Y · h:i A') }} — {{ ucfirst($r->status) }}
-                                </option>
-                            @endforeach
-                        </select>
-
-                        @if($runs->where('status', 'completed')->count() > 1)
-                            <select wire:model.live="compareRunId"
-                                    class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                <option value="">Compare with...</option>
-                                @foreach($runs->where('status', 'completed') as $r)
-                                    @if(!$activeRun || $r->id !== $activeRun->id)
-                                        @php $cmpTime = $r->completed_at ?? $r->started_at ?? $r->created_at; @endphp
-                                        <option value="{{ $r->id }}">vs {{ $cmpTime?->timezone(config('app.timezone'))->format('M d, Y · h:i A') }}</option>
-                                    @endif
+                        <div style="position: relative;">
+                            <select wire:model.live="selectedRunId"
+                                    style="background-image: none; padding-left: 0.875rem; padding-right: 2.25rem;"
+                                    class="appearance-none py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#135266]/30 cursor-pointer">
+                                @foreach($runs as $r)
+                                    @php $runTime = $r->completed_at ?? $r->started_at ?? $r->created_at; @endphp
+                                    <option value="{{ $r->id }}">
+                                        {{ $runTime?->timezone(config('app.timezone'))->format('M d, Y · h:i A') }} — {{ ucfirst($r->status) }}
+                                    </option>
                                 @endforeach
                             </select>
+                            <svg style="position: absolute; right: 0.625rem; top: 50%; transform: translateY(-50%);" class="w-4 h-4 text-slate-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </div>
+
+                        @if($runs->where('status', 'completed')->count() > 1)
+                            <div style="position: relative;">
+                                <select wire:model.live="compareRunId"
+                                        style="background-image: none; padding-left: 0.875rem; padding-right: 2.25rem;"
+                                        class="appearance-none py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-[#135266]/30 cursor-pointer">
+                                    <option value="">Compare with...</option>
+                                    @foreach($runs->where('status', 'completed') as $r)
+                                        @if(!$activeRun || $r->id !== $activeRun->id)
+                                            @php $cmpTime = $r->completed_at ?? $r->started_at ?? $r->created_at; @endphp
+                                            <option value="{{ $r->id }}">vs {{ $cmpTime?->timezone(config('app.timezone'))->format('M d, Y · h:i A') }}</option>
+                                        @endif
+                                    @endforeach
+                                </select>
+                                <svg style="position: absolute; right: 0.625rem; top: 50%; transform: translateY(-50%);" class="w-4 h-4 text-slate-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </div>
                         @endif
                     @endif
 

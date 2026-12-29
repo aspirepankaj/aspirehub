@@ -19,6 +19,7 @@ class LocalGridManager extends Component
     public bool $readOnly = false;
 
     public ?int $selectedConfigId = null;
+    public string $selectedLocation = '';
     public ?int $selectedRunId = null;
     public ?int $compareRunId = null;
     public string $selectedPinId = '';
@@ -67,9 +68,27 @@ class LocalGridManager extends Component
         $this->selectDefaultConfigAndRun();
     }
 
+    public function selectLocation(string $location): void
+    {
+        $this->selectedLocation = $location;
+        $first = LocalGridConfig::where('website_id', $this->websiteId)
+            ->where('is_active', true)
+            ->where('location', $location)
+            ->orderBy('keyword')
+            ->first();
+
+        if ($first) {
+            $this->selectConfig($first->id);
+        }
+    }
+
     public function selectConfig(int $configId): void
     {
         $this->selectedConfigId = $configId;
+        $cfg = LocalGridConfig::where('website_id', $this->websiteId)->find($configId);
+        if ($cfg) {
+            $this->selectedLocation = trim((string) $cfg->location) !== '' ? trim((string) $cfg->location) : 'Other';
+        }
         $this->selectedRunId = null;
         $this->compareRunId = null;
         $this->selectedPinId = '';
@@ -465,7 +484,8 @@ class LocalGridManager extends Component
         $configs = LocalGridConfig::where('website_id', $this->websiteId)
             ->where('is_active', true)
             ->with(['latestCompletedRun'])
-            ->orderBy('title')
+            ->orderBy('location')
+            ->orderBy('keyword')
             ->get();
 
         if ($this->selectedConfigId && !$configs->contains('id', $this->selectedConfigId)) {
@@ -476,6 +496,21 @@ class LocalGridManager extends Component
         }
 
         $selectedConfig = $this->selectedConfigId ? $configs->firstWhere('id', $this->selectedConfigId) : null;
+
+        $locations = $configs->groupBy(function ($c) {
+            $loc = trim((string) $c->location);
+            return $loc !== '' ? $loc : 'Other';
+        });
+
+        $activeLocation = $this->selectedLocation;
+        if ($activeLocation === '' || !$locations->has($activeLocation)) {
+            $selectedLoc = $selectedConfig ? trim((string) $selectedConfig->location) : '';
+            $activeLocation = ($selectedLoc !== '' && $locations->has($selectedLoc))
+                ? $selectedLoc
+                : (string) ($locations->keys()->first() ?? '');
+            $this->selectedLocation = $activeLocation;
+        }
+        $locationConfigs = $activeLocation !== '' ? $locations->get($activeLocation, collect()) : $configs;
         $runs = $selectedConfig
             ? LocalGridRun::where('grid_config_id', $selectedConfig->id)
                 ->orderByDesc('scan_date')
@@ -560,6 +595,9 @@ class LocalGridManager extends Component
 
         return view('modules.crm.local-grid.livewire.local-grid-manager', [
             'configs' => $configs,
+            'locations' => $locations,
+            'activeLocation' => $activeLocation,
+            'locationConfigs' => $locationConfigs,
             'selectedConfig' => $selectedConfig,
             'runs' => $runs,
             'activeRun' => $activeRun,
