@@ -177,7 +177,13 @@ class ClientSupport extends Component
             return;
         }
 
-        $this->validate();
+        $this->validate([
+            'website_id' => 'required',
+            'subject'    => 'required|string|min:3|max:255',
+            'category'   => 'required|string',
+            'priority'   => 'required|string',
+            'message'    => 'required|string|min:5',
+        ]);
 
         // Process attachments if uploaded
         $attachmentData = !empty($this->createAttachments) ? $this->storeUploadedFiles($this->createAttachments) : null;
@@ -210,6 +216,12 @@ class ClientSupport extends Component
         ]);
 
         \App\Services\NotificationService::notifyNewTicketMessage($ticket, $msg);
+
+        try {
+            app(\App\Services\ClickUpService::class)->createSupportTicketTask($ticket, (string) $this->message, $attachmentData);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Failed to create ClickUp task for ticket {$ticket->ticket_number}: " . $e->getMessage());
+        }
 
         $this->reset(['createAttachments']);
         $this->showCreateModal = false;

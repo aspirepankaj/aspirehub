@@ -282,4 +282,123 @@ class ClickUpService
             return $finalTasks;
         });
     }
+
+    /**
+     * Create a task in a ClickUp List.
+     */
+    public function createTask(string $listId, array $payload): ?array
+    {
+        if (empty($this->apiToken) || trim($listId) === '') {
+            return null;
+        }
+
+        try {
+            $response = $this->client()->post("{$this->baseUrl}/list/{$listId}/task", $payload);
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+
+            Log::error("ClickUp API Error creating task in list {$listId}", [
+                'status' => $response->status(),
+                'body'   => $response->body(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::error("ClickUp createTask exception for list {$listId}: " . $e->getMessage());
+        }
+
+        return null;
+    }
+
+    /**
+     * Upload a local file as a native attachment on a ClickUp task.
+     */
+    public function attachFileToTask(string $taskId, string $filePath, string $fileName): ?array
+    {
+        if (empty($this->apiToken) || trim($taskId) === '' || !is_file($filePath)) {
+            return null;
+        }
+
+        try {
+            $stream = fopen($filePath, 'r');
+            if ($stream === false) {
+                return null;
+            }
+
+            try {
+                $response = Http::withHeaders([
+                    'Authorization' => $this->apiToken,
+                ])->timeout(30)->attach('attachment', $stream, $fileName)->post("{$this->baseUrl}/task/{$taskId}/attachment");
+            } finally {
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
+            }
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+
+            Log::error("ClickUp API Error attaching file to task {$taskId}", [
+                'status' => $response->status(),
+                'body'   => $response->body(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::error("ClickUp attachFileToTask exception for task {$taskId}: " . $e->getMessage());
+        }
+
+        return null;
+    }
+
+    /**
+     * Create a ClickUp task when a client raises a new Support Ticket.
+     */
+    public function createSupportTicketTask(\App\Modules\Support\Models\SupportTicket $ticket, string $initialMessage = '', ?array $attachments = null): ?array
+    {
+        $listId = trim((string) config('services.clickup.support_ticket_list_id', ''));
+        if ($listId === '' || empty($this->apiToken)) {
+            return null;
+        }
+
+        $ticket->loadMissing(['website']);
+        $websiteName = $ticket->website?->site_name ?? 'N/A';
+        $websiteUrl = trim((string) ($ticket->website?->url ?? ''));
+        if ($websiteUrl !== '' && !preg_match('#^https?://#i', $websiteUrl)) {
+            $websiteUrl = 'https://' . ltrim($websiteUrl, '/');
+        }
+
+        $priorityMap = [
+            'urgent' => 1,
+            'high'   => 2,
+            'medium' => 3,
+            'normal' => 3,
+            'low'    => 4,
+        ];
+        $clickUpPriority = $priorityMap[strtolower((string) ($ticket->priority ?? 'medium'))] ?? 3;
+
+        $taskSuffix = $websiteUrl !== '' ? " ({$websiteUrl})" : ($websiteName !== 'N/A' ? " ({$websiteName})" : '');
+        $description = trim($initialMessage) !== '' ? trim($initialMessage) : '(No message provided)';
+
+        $task = $this->createTask($listId, [
+            'name'                 => "{$ticket->subject}{$taskSuffix}",
+            'markdown_description' => $description,
+            'status'               => 'Open',
+            'priority'             => $clickUpPriority,
+        ]);
+
+        if (!empty($task['id']) && !empty($attachments)) {
+            foreach ($attachments as $att) {
+                $path = $att['path'] ?? null;
+                $name = $att['name'] ?? 'attachment';
+                if ($path) {
+                    $fullPath = \Illuminate\Support\Facades\Storage::disk('public')->path($path);
+                    if (is_file($fullPath)) {
+                        $this->attachFileToTask((string) $task['id'], $fullPath, $name);
+                    }
+                }
+            }
+        }
+
+        return $task;
+    }
 }
