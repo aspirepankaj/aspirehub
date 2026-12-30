@@ -2694,16 +2694,16 @@ class ManageClients extends Component
 
                 // 2. Published Posts (Organic) for daily metrics and table
                 $postsResponse = \Illuminate\Support\Facades\Http::get("https://graph.facebook.com/v18.0/{$propertyId}/published_posts", [
-                    'fields' => 'id,message,created_time,full_picture,permalink_url,reactions.summary(true),comments.summary(true),shares,insights.metric(post_total_media_view_unique,post_media_view,post_impressions,post_clicks,post_engaged_users){name,values}',
+                    'fields' => 'id,message,created_time,full_picture,permalink_url,reactions.summary(true),comments.summary(true),shares,insights.metric(post_total_media_view_unique,post_media_view,post_clicks){name,values}',
                     'limit' => 100,
                     'since' => $fbStartDate,
                     'access_token' => $pageAccessToken
                 ]);
 
-                // Fallback attempt without insights if strict permissions block
+                // Fallback attempt with basic insights if strict permissions block
                 if (!$postsResponse->successful()) {
                     $postsResponse = \Illuminate\Support\Facades\Http::get("https://graph.facebook.com/v18.0/{$propertyId}/published_posts", [
-                        'fields' => 'id,message,created_time,full_picture,permalink_url',
+                        'fields' => 'id,message,created_time,full_picture,permalink_url,reactions.summary(true),comments.summary(true),shares,insights.metric(post_total_media_view_unique,post_media_view){name,values}',
                         'limit' => 100,
                         'since' => $fbStartDate,
                         'access_token' => $pageAccessToken

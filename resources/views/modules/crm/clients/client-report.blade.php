@@ -1457,6 +1457,7 @@
                         @endforeach
                     </div>
                 </div>
+                @endif
 
             </div>
             @endforeach
@@ -3697,6 +3698,7 @@
                         @endforeach
                     </div>
                 </div>
+                @endif
             </div>
         </div>
 
@@ -4800,6 +4802,7 @@
                     ];
                 @endphp
 
+                @if(!empty($gadsEventsData))
                 <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-xs overflow-hidden mb-6 hover:border-[#b0cbd6] transition-all">
                     <div class="flex items-center justify-between mb-5">
                         <div class="flex items-center gap-2.5">
@@ -4887,6 +4890,7 @@
                         @endforeach
                     </div>
                 </div>
+                @endif
 
 
                 <!-- Keywords Table & Full-width layouts -->
@@ -5112,6 +5116,7 @@
                         @endforeach
                     </div>
                 </div>
+                @endif
 
                             </div>
             @endforeach
