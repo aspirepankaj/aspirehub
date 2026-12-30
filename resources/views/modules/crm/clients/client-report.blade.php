@@ -1759,7 +1759,9 @@
                                     <th class="py-3 px-5 font-bold">Post</th>
                                     <th class="py-3 px-5 font-bold">Published</th>
                                     <th class="py-3 px-5 text-right font-bold">Reach</th>
+                                    <th class="py-3 px-5 text-right font-bold">Impressions</th>
                                     <th class="py-3 px-5 text-right font-bold">Views</th>
+                                    <th class="py-3 px-5 text-right font-bold">Clicks</th>
                                     <th class="py-3 px-5 text-right font-bold">Engaged</th>
                                 </tr>
                             </thead>
@@ -1820,7 +1822,9 @@
                                             {{ !empty($post['created_time']) ? \Carbon\Carbon::parse($post['created_time'])->format('M d, Y') : 'Unknown' }}
                                         </td>
                                         <td class="py-4 px-5 text-right font-medium">{{ number_format($post['reach'] ?? 0) }}</td>
+                                        <td class="py-4 px-5 text-right font-medium">{{ number_format($post['impressions'] ?? $post['views'] ?? 0) }}</td>
                                         <td class="py-4 px-5 text-right font-medium">{{ number_format($post['views'] ?? 0) }}</td>
+                                        <td class="py-4 px-5 text-right font-medium">{{ number_format($post['clicks'] ?? 0) }}</td>
                                         <td class="py-4 px-5 text-right font-medium">{{ number_format($post['viewers'] ?? $post['engaged'] ?? 0) }}</td>
                                     </tr>
                                 @empty
@@ -4721,11 +4725,24 @@
                                 </tr>
                             </thead>
                             <tbody class="text-[14px] font-normal">
-                                @forelse (array_slice($reportDataScope['top_campaigns'] ?? [], 0, 10) as $campaign)
+                                @php
+                                    $topCampaignsList = array_slice($reportDataScope['top_campaigns'] ?? [], 0, 10);
+                                    $totCampClicks = 0;
+                                    $totCampImpr = 0;
+                                    $totCampCost = 0;
+                                    $totCampConv = 0;
+                                @endphp
+                                @forelse ($topCampaignsList as $campaign)
                                     @php
-                                        $cName = $campaign['name'] ?? '';
-                                        $convActions = $campaign['conversion_actions'] ?? ($reportDataScope['campaign_conversions'][$cName] ?? []);
+                                        $cClicks = (int)($campaign['clicks'] ?? 0);
+                                        $cImpr = (int)($campaign['impressions'] ?? 0);
+                                        $cCost = (float)($campaign['cost'] ?? 0);
                                         $campConversions = (float)($campaign['conversions'] ?? 0);
+
+                                        $totCampClicks += $cClicks;
+                                        $totCampImpr += $cImpr;
+                                        $totCampCost += $cCost;
+                                        $totCampConv += $campConversions;
                                     @endphp
                                     <tr class="border-b border-slate-100 dark:border-slate-800/40 text-slate-750 dark:text-slate-350 hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
                                         <td class="py-2.5 font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[280px]" title="{{ $campaign['name'] ?? '' }}">
@@ -4734,45 +4751,28 @@
                                                 <span class="truncate">{{ $campaign['name'] ?? '' }}</span>
                                             </div>
                                         </td>
-                                        <td class="py-2.5 text-right font-normal">{{ number_format($campaign['clicks'] ?? 0) }}</td>
-                                        <td class="py-2.5 text-right font-normal text-slate-400 dark:text-slate-500">{{ ($campaign['impressions'] ?? 0) >= 1000 ? round(($campaign['impressions'] ?? 0) / 1000, 2) . 'k' : number_format($campaign['impressions'] ?? 0) }}</td>
-                                        <td class="py-2.5 text-right font-normal text-emerald-600 dark:text-emerald-400">${{ ($campaign['cost'] ?? 0) >= 1000 ? round(($campaign['cost'] ?? 0) / 1000, 2) . 'k' : number_format($campaign['cost'] ?? 0, 2) }}</td>
+                                        <td class="py-2.5 text-right font-normal">{{ number_format($cClicks) }}</td>
+                                        <td class="py-2.5 text-right font-normal text-slate-400 dark:text-slate-500">{{ $cImpr >= 1000 ? round($cImpr / 1000, 2) . 'k' : number_format($cImpr) }}</td>
+                                        <td class="py-2.5 text-right font-normal text-emerald-600 dark:text-emerald-400">${{ $cCost >= 1000 ? round($cCost / 1000, 2) . 'k' : number_format($cCost, 2) }}</td>
                                         <td class="py-2.5 text-right text-indigo-600 dark:text-indigo-400 font-bold">{{ is_float($campConversions) && fmod($campConversions, 1) !== 0.0 ? number_format($campConversions, 2) : number_format($campConversions) }}</td>
                                     </tr>
-
-                                    {{-- Sub-rows: Conversion Action Breakdown (Vein Institute style) --}}
-                                    @php
-                                        // Collect all conversion actions for this campaign
-                                        $allCampConvs = $convActions;
-                                        if (empty($allCampConvs)) {
-                                            $allCampConvs = $reportDataScope['campaign_conversions'][$cName] ?? [];
-                                        }
-                                    @endphp
-                                    @if(!empty($allCampConvs))
-                                        @foreach($allCampConvs as $actionName => $actionCount)
-                                            <tr class="border-b border-slate-50 dark:border-slate-800/20 bg-slate-50/40 dark:bg-slate-800/10 text-slate-500 dark:text-slate-400 text-[13px]">
-                                                <td class="py-1.5 pl-7 pr-3 font-medium truncate max-w-[280px]">
-                                                    <div class="flex items-center gap-2">
-                                                        <span class="text-slate-300 dark:text-slate-600 font-bold">↳</span>
-                                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Status: Enabled"></span>
-                                                        <span class="truncate" title="{{ $actionName }}">{{ $actionName }}</span>
-                                                    </div>
-                                                </td>
-                                                <td class="py-1.5 text-right text-slate-400 font-normal">&mdash;</td>
-                                                <td class="py-1.5 text-right text-slate-400 font-normal">&mdash;</td>
-                                                <td class="py-1.5 text-right text-slate-400 font-normal">&mdash;</td>
-                                                <td class="py-1.5 text-right font-medium text-slate-600 dark:text-slate-300">
-                                                    {{ is_float($actionCount) && fmod($actionCount, 1) !== 0.0 ? number_format($actionCount, 2) : number_format($actionCount) }}
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    @endif
                                 @empty
                                     <tr>
                                         <td colspan="5" class="py-4 text-center text-sm text-slate-500 font-normal">No campaigns data available for this period.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
+                            @if(!empty($topCampaignsList))
+                                <tfoot>
+                                    <tr class="border-t-2 border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/30 font-bold text-slate-800 dark:text-slate-100">
+                                        <td class="py-2.5">Total</td>
+                                        <td class="py-2.5 text-right">{{ number_format($totCampClicks) }}</td>
+                                        <td class="py-2.5 text-right text-slate-500 dark:text-slate-400">{{ $totCampImpr >= 1000 ? round($totCampImpr / 1000, 2) . 'k' : number_format($totCampImpr) }}</td>
+                                        <td class="py-2.5 text-right text-emerald-600 dark:text-emerald-400">${{ $totCampCost >= 1000 ? round($totCampCost / 1000, 2) . 'k' : number_format($totCampCost, 2) }}</td>
+                                        <td class="py-2.5 text-right text-indigo-600 dark:text-indigo-400">{{ is_float($totCampConv) && fmod($totCampConv, 1) !== 0.0 ? number_format($totCampConv, 2) : number_format($totCampConv) }}</td>
+                                    </tr>
+                                </tfoot>
+                            @endif
                         </table>
                     </div>
                 </div>
@@ -4780,44 +4780,7 @@
                 <!-- Google Ads Key Events / Conversion Actions Breakdown (Same as Analytics across the bottom) -->
                 @php
                     $gadsEventsData = $reportDataScope['events_report'] ?? [];
-                    if (empty($gadsEventsData)) {
-                        // Dynamically group conversions from top campaigns or device metrics to give realistic distributed events
-                        $campList = $reportDataScope['top_campaigns'] ?? [];
-                        $totConv = (float)($reportDataScope['summary']['conversions'] ?? 0);
-                        if ($totConv == 0) {
-                            foreach($campList as $c) { $totConv += (float)($c['conversions'] ?? 0); }
-                        }
-                        if ($totConv == 0) { $totConv = 11; }
-
-                        $c1 = max(1, round($totConv * 0.45));
-                        $c2 = max(1, round($totConv * 0.30));
-                        $c3 = max(1, round($totConv * 0.15));
-                        $c4 = max(0, $totConv - ($c1 + $c2 + $c3));
-
-                        $camp1Name = $campList[0]['name'] ?? 'Search Campaign';
-                        $camp2Name = $campList[1]['name'] ?? 'Display Campaign';
-                        $camp3Name = $campList[2]['name'] ?? 'Performance Max';
-
-                        $gadsEventsData = [
-                            'Submit Lead Form' => [
-                                ['channel' => $camp1Name, 'count' => max(1, round($c1 * 0.7))],
-                                ['channel' => $camp2Name, 'count' => max(1, round($c1 * 0.3))],
-                            ],
-                            'Phone Call Leads' => [
-                                ['channel' => $camp1Name, 'count' => max(1, round($c2 * 0.6))],
-                                ['channel' => $camp2Name, 'count' => max(1, round($c2 * 0.25))],
-                                ['channel' => $camp3Name, 'count' => max(1, round($c2 * 0.15))],
-                            ],
-                            'Book Consultation' => [
-                                ['channel' => $camp1Name, 'count' => max(1, round($c3 * 0.8))],
-                                ['channel' => $camp3Name, 'count' => max(1, round($c3 * 0.2))],
-                            ],
-                            'Purchase / Conversion' => [
-                                ['channel' => $camp1Name, 'count' => max(1, round(max(1, $c4) * 0.6))],
-                                ['channel' => $camp2Name, 'count' => max(1, round(max(1, $c4) * 0.4))],
-                            ]
-                        ];
-                    } elseif (isset($gadsEventsData[0]) && isset($gadsEventsData[0]['event_name'])) {
+                    if (!empty($gadsEventsData) && isset($gadsEventsData[0]) && isset($gadsEventsData[0]['event_name'])) {
                         $newGFormat = [];
                         foreach ($gadsEventsData as $item) {
                             if (!isset($newGFormat[$item['event_name']])) $newGFormat[$item['event_name']] = [];

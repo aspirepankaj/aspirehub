@@ -2694,7 +2694,7 @@ class ManageClients extends Component
 
                 // 2. Published Posts (Organic) for daily metrics and table
                 $postsResponse = \Illuminate\Support\Facades\Http::get("https://graph.facebook.com/v18.0/{$propertyId}/published_posts", [
-                    'fields' => 'id,message,created_time,full_picture,permalink_url,shares,insights.metric(post_total_media_view_unique,post_media_view){name,values}',
+                    'fields' => 'id,message,created_time,full_picture,permalink_url,reactions.summary(true),comments.summary(true),shares,insights.metric(post_total_media_view_unique,post_media_view,post_impressions,post_clicks,post_engaged_users){name,values}',
                     'limit' => 100,
                     'since' => $fbStartDate,
                     'access_token' => $pageAccessToken
@@ -2715,26 +2715,40 @@ class ManageClients extends Component
                     $topPosts = [];
 
                     foreach ($postsData as $post) {
-                        $likes = $post['likes']['summary']['total_count'] ?? 0;
+                        $likes = $post['reactions']['summary']['total_count'] ?? ($post['likes']['summary']['total_count'] ?? 0);
                         $comments = $post['comments']['summary']['total_count'] ?? 0;
                         $shares = $post['shares']['count'] ?? 0;
                         
                         $reach = 0;
                         $views = 0;
-                        $viewers = $likes + $comments + $shares; // Engagement fallback
+                        $impressions = 0;
+                        $clicks = 0;
+                        $engagedFromInsight = 0;
                         
                         if (isset($post['insights']['data'])) {
                             foreach ($post['insights']['data'] as $insight) {
+                                $val = $insight['values'][0]['value'] ?? 0;
                                 if ($insight['name'] === 'post_total_media_view_unique' || $insight['name'] === 'post_impressions_unique') {
-                                    $val = $insight['values'][0]['value'] ?? 0;
                                     if ($val > $reach) $reach = $val;
                                 }
                                 if ($insight['name'] === 'post_media_view' || $insight['name'] === 'post_impressions') {
-                                    $val = $insight['values'][0]['value'] ?? 0;
                                     if ($val > $views) $views = $val;
+                                }
+                                if ($insight['name'] === 'post_impressions') {
+                                    $impressions = $val;
+                                }
+                                if ($insight['name'] === 'post_clicks') {
+                                    $clicks = $val;
+                                }
+                                if ($insight['name'] === 'post_engaged_users') {
+                                    $engagedFromInsight = $val;
                                 }
                             }
                         }
+                        if ($impressions === 0 && $views > 0) {
+                            $impressions = $views;
+                        }
+                        $viewers = max($engagedFromInsight, $likes + $comments + $shares);
                         
                         $dateStr = \Carbon\Carbon::parse($post['created_time'])->format('Y-m-d');
                         if (isset($dailyTraffic[$dateStr])) {
@@ -2758,14 +2772,15 @@ class ManageClients extends Component
                             'shares' => $shares,
                             'reach' => $reach,
                             'views' => $views,
+                            'impressions' => $impressions,
+                            'clicks' => $clicks,
                             'viewers' => $viewers,
                         ];
                     }
                     
                     usort($topPosts, function($a, $b) {
-                        return $b['views'] <=> $a['views'];
+                        return strtotime($b['created_time'] ?? '') <=> strtotime($a['created_time'] ?? '');
                     });
-                    $topPosts = array_slice($topPosts, 0, 15);
                 } else {
                     $errorMsg = $postsResponse->json('error.message') ?? 'Unknown error';
                     \Illuminate\Support\Facades\Log::error('FB Posts Insights Error: ' . $postsResponse->body());
