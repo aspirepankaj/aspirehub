@@ -1457,7 +1457,6 @@
                         @endforeach
                     </div>
                 </div>
-                @endif
 
             </div>
             @endforeach
@@ -3698,7 +3697,6 @@
                         @endforeach
                     </div>
                 </div>
-                @endif
             </div>
         </div>
 
@@ -5116,7 +5114,6 @@
                         @endforeach
                     </div>
                 </div>
-                @endif
 
                             </div>
             @endforeach
