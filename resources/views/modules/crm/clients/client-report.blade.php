@@ -3135,14 +3135,15 @@
             ? (int)$reportDataScope['overall_summary']['engaged_sessions']
             : (int)round($ga4Sessions * max(0.1, 1 - $bounceRateVal));
 
-        // Standard non-conversion noise events in GA4 that are NOT Key Events
+        // Standard non-conversion noise events in GA4 (and default 'purchase') that are NOT Key Events
         $nonKeyEvents = [
-            'session_start', 'first_visit', 'page_view', 'scroll', 'user_engagement',
-            'view_search_results', 'click', 'file_download', 'video_start', 'video_progress', 'video_complete'
+            'session_start', 'first_visit', 'page_view', 'pageview', 'scroll', 'user_engagement',
+            'view_search_results', 'click', 'file_download', 'video_start', 'video_progress', 'video_complete',
+            'gtm.dom', 'purchase'
         ];
 
         // Specific GA4 Key Events list (from Google Analytics admin config)
-        $knownKeyEvents = ['email_event', 'phone_event', 'purchase', 'thank_you_visit'];
+        $knownKeyEvents = ['email_event', 'phone_event', 'thank_you_visit'];
 
         // Helper to extract true key events
         $filterKeyEventsData = function($rawEvents) use ($nonKeyEvents, $knownKeyEvents) {
@@ -3752,7 +3753,8 @@
             @php
                 $ignoredNonKey = [
                     'session_start', 'first_visit', 'page_view', 'pageview', 'scroll', 'user_engagement',
-                    'view_search_results', 'click', 'file_download', 'video_start', 'video_progress', 'video_complete', 'gtm.dom'
+                    'view_search_results', 'click', 'file_download', 'video_start', 'video_progress', 'video_complete',
+                    'gtm.dom', 'purchase'
                 ];
                 $filteredEventsData = [];
                 foreach (($eventsData ?? []) as $evName => $evChannels) {
@@ -3763,10 +3765,7 @@
                         is_array($evChannels) ? $evChannels : [],
                         fn($ch) => ((int) ($ch['count'] ?? 0)) > 0
                     ));
-                    $evTotal = array_sum(array_column($nonZeroChannels, 'count'));
-                    if ($evTotal > 0) {
-                        $filteredEventsData[$evName] = $nonZeroChannels;
-                    }
+                    $filteredEventsData[$evName] = $nonZeroChannels;
                 }
             @endphp
 
@@ -3820,18 +3819,22 @@
                             
                             <!-- Right: Channel Breakdown List -->
                             <div class="event-item-list flex-1 space-y-1 overflow-hidden min-w-0">
-                                @php $cIdx = 0; @endphp
-                                @foreach(array_slice($channels, 0, 4) as $channel)
-                                    @php $c = $colorPalette[$cIdx % count($colorPalette)]; @endphp
-                                    <div class="flex items-center justify-between text-xs leading-tight gap-1.5">
-                                        <div class="flex items-center gap-1.5 min-w-0 pr-1 flex-1">
-                                            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $c }}"></span>
-                                            <span class="text-slate-600 dark:text-slate-300 truncate text-[11px]" title="{{ $channel['channel'] }}">{{ $channel['channel'] }}</span>
+                                @if(empty($channels))
+                                    <div class="text-[11px] text-slate-400 dark:text-slate-500 italic">No events in this period</div>
+                                @else
+                                    @php $cIdx = 0; @endphp
+                                    @foreach(array_slice($channels, 0, 4) as $channel)
+                                        @php $c = $colorPalette[$cIdx % count($colorPalette)]; @endphp
+                                        <div class="flex items-center justify-between text-xs leading-tight gap-1.5">
+                                            <div class="flex items-center gap-1.5 min-w-0 pr-1 flex-1">
+                                                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $c }}"></span>
+                                                <span class="text-slate-600 dark:text-slate-300 truncate text-[11px]" title="{{ $channel['channel'] }}">{{ $channel['channel'] }}</span>
+                                            </div>
+                                            <span class="font-bold text-slate-800 dark:text-slate-100 shrink-0 text-right text-[11px]">{{ number_format($channel['count']) }}</span>
                                         </div>
-                                        <span class="font-bold text-slate-800 dark:text-slate-100 shrink-0 text-right text-[11px]">{{ number_format($channel['count']) }}</span>
-                                    </div>
-                                    @php $cIdx++; @endphp
-                                @endforeach
+                                        @php $cIdx++; @endphp
+                                    @endforeach
+                                @endif
                             </div>
                         </div>
                     </div>

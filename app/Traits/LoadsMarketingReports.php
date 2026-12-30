@@ -436,6 +436,16 @@ trait LoadsMarketingReports
             }
 
             // Use exact per-day key events when events_daily is available; fallback to session-ratio scaling only for legacy JSONs
+            $excludedGa4KeyEvents = [
+                'session_start', 'first_visit', 'page_view', 'pageview', 'scroll', 'user_engagement',
+                'view_search_results', 'click', 'file_download', 'video_start', 'video_progress', 'video_complete', 'gtm.dom',
+                'purchase',
+            ];
+            $configuredKeyEvents = array_values(array_filter(
+                is_array($allData['configured_key_events'] ?? null) ? $allData['configured_key_events'] : [],
+                fn($ke) => is_string($ke) && trim($ke) !== '' && !in_array(strtolower(trim($ke)), $excludedGa4KeyEvents, true)
+            ));
+
             if (!empty($allData['events_daily']) && is_array($allData['events_daily'])) {
                 $exactStart = $startDate instanceof \Carbon\CarbonInterface ? $startDate->format('Y-m-d') : (string) $startDate;
                 $exactEnd = $endDate instanceof \Carbon\CarbonInterface ? $endDate->format('Y-m-d') : (string) $endDate;
@@ -446,7 +456,7 @@ trait LoadsMarketingReports
                         continue;
                     }
                     foreach ($dayEvents as $evName => $chMap) {
-                        if (!is_array($chMap)) {
+                        if (!is_array($chMap) || in_array(strtolower(trim((string) $evName)), $excludedGa4KeyEvents, true)) {
                             continue;
                         }
                         foreach ($chMap as $ch => $cnt) {
@@ -475,20 +485,33 @@ trait LoadsMarketingReports
                         $rebuiltEvents[$evName] = $rows;
                     }
                 }
+                foreach ($configuredKeyEvents as $keName) {
+                    if (!isset($rebuiltEvents[$keName])) {
+                        $rebuiltEvents[$keName] = [];
+                    }
+                }
                 $allData['events_report'] = $rebuiltEvents;
             } elseif (!empty($allData['events_report'])) {
                 $filteredEvents = [];
                 foreach ($allData['events_report'] as $eventName => $channels) {
+                    if (in_array(strtolower(trim((string) $eventName)), $excludedGa4KeyEvents, true)) {
+                        continue;
+                    }
                     $evRows = [];
-                    foreach ($channels as $channel) {
+                    foreach ((is_array($channels) ? $channels : []) as $channel) {
                         $scaled = (int) round(($channel['count'] ?? 0) * $scaleFactor);
                         if ($scaled > 0) {
                             $channel['count'] = $scaled;
                             $evRows[] = $channel;
                         }
                     }
-                    if (!empty($evRows)) {
+                    if (!empty($evRows) || in_array($eventName, $configuredKeyEvents, true)) {
                         $filteredEvents[$eventName] = $evRows;
+                    }
+                }
+                foreach ($configuredKeyEvents as $keName) {
+                    if (!isset($filteredEvents[$keName])) {
+                        $filteredEvents[$keName] = [];
                     }
                 }
                 $allData['events_report'] = $filteredEvents;

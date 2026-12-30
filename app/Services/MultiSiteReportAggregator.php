@@ -104,6 +104,19 @@ class MultiSiteReportAggregator
             $merged['events_daily'] = $eventsDailyMerged;
         }
 
+        // Merge configured_key_events across sites (excluding default 'purchase')
+        $configuredKeyEvents = [];
+        foreach ($valid as $item) {
+            foreach (($item['data']['configured_key_events'] ?? []) as $ke) {
+                if (is_string($ke) && trim($ke) !== '' && strtolower(trim($ke)) !== 'purchase') {
+                    $configuredKeyEvents[] = $ke;
+                }
+            }
+        }
+        if (!empty($configuredKeyEvents)) {
+            $merged['configured_key_events'] = array_values(array_unique($configuredKeyEvents));
+        }
+
         // Merge social/video item lists (deduped by id)
         foreach (['top_posts', 'instagram_posts', 'top_videos', 'videos'] as $postKey) {
             $posts = $this->mergeItemLists($valid, $postKey);
@@ -510,7 +523,7 @@ class MultiSiteReportAggregator
                 continue;
             }
             foreach ($er as $evName => $channels) {
-                if (!is_array($channels)) {
+                if (!is_array($channels) || strtolower(trim((string) $evName)) === 'purchase') {
                     continue;
                 }
                 if (!isset($mergedMap[$evName])) {
@@ -532,6 +545,14 @@ class MultiSiteReportAggregator
 
         foreach ($mergedMap as $evName => $chs) {
             $mergedMap[$evName] = array_values($chs);
+        }
+
+        foreach ($valid as $item) {
+            foreach (($item['data']['configured_key_events'] ?? []) as $ke) {
+                if (is_string($ke) && trim($ke) !== '' && strtolower(trim($ke)) !== 'purchase' && !isset($mergedMap[$ke])) {
+                    $mergedMap[$ke] = [];
+                }
+            }
         }
 
         return $mergedMap;

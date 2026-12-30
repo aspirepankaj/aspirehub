@@ -1699,6 +1699,7 @@ class ManageClients extends Component
                             'dimensions' => [['name' => 'sessionGoogleAdsKeyword']],
                             'limit' => 15
                         ]),
+                        $makeReq('configuredKeyEvents')->get("https://analyticsadmin.googleapis.com/v1beta/properties/{$propertyId}/keyEvents"),
                     ];
                 });
 
@@ -1708,6 +1709,7 @@ class ManageClients extends Component
                 $devicesRes = $responses['devices'] ?? null;
                 $countriesRes = $responses['countries'] ?? null;
                 $eventsRes = $responses['events'] ?? null;
+                $configuredKeyEventsRes = $responses['configuredKeyEvents'] ?? null;
                 $keywordsRes = $responses['keywords'] ?? null;
 
                 $isSuccess = fn($res) => ($res instanceof \Illuminate\Http\Client\Response) && $res->successful();
@@ -1816,14 +1818,26 @@ class ManageClients extends Component
                         }
                     }
 
-                    // Parse dynamic events (Strictly true GA4 Key Events with count > 0 + daily breakdown)
+                    // Parse dynamic events (Strictly true GA4 Key Events excluding default 'purchase' + daily breakdown + 0-count configured key events)
                     $eventsData = [];
                     $eventsChannelMap = [];
                     $eventsDaily = [];
                     $nonKeyEvents = [
                         'session_start', 'first_visit', 'page_view', 'pageview', 'scroll', 'user_engagement',
-                        'view_search_results', 'click', 'file_download', 'video_start', 'video_progress', 'video_complete', 'gtm.dom'
+                        'view_search_results', 'click', 'file_download', 'video_start', 'video_progress', 'video_complete', 'gtm.dom',
+                        'purchase'
                     ];
+
+                    $configuredKeyEvents = [];
+                    if ($isSuccess($configuredKeyEventsRes)) {
+                        foreach ($configuredKeyEventsRes->json('keyEvents') ?? [] as $ke) {
+                            $keName = trim((string) ($ke['eventName'] ?? ''));
+                            if ($keName !== '' && !in_array(strtolower($keName), $nonKeyEvents, true)) {
+                                $configuredKeyEvents[] = $keName;
+                            }
+                        }
+                        $configuredKeyEvents = array_values(array_unique($configuredKeyEvents));
+                    }
 
                     if ($isSuccess($eventsRes)) {
                         foreach ($eventsRes->json('rows') ?? [] as $row) {
@@ -1863,6 +1877,12 @@ class ManageClients extends Component
                             if (!empty($list)) {
                                 $eventsData[$evName] = $list;
                             }
+                        }
+                    }
+
+                    foreach ($configuredKeyEvents as $keName) {
+                        if (!isset($eventsData[$keName])) {
+                            $eventsData[$keName] = [];
                         }
                     }
 
@@ -1917,6 +1937,7 @@ class ManageClients extends Component
                         'geographic_sources' => $countriesData,
                         'events_report' => $eventsData,
                         'events_daily' => $eventsDaily,
+                        'configured_key_events' => $configuredKeyEvents,
                         'top_keywords' => $keywords,
                         'daily_traffic' => array_map(function ($row) {
                             return [
