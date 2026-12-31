@@ -307,7 +307,7 @@
                 <div>
                     <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; margin-bottom: 8px;">Email Body Preview</div>
                     <template x-if="body">
-                        <iframe :srcdoc="body" sandbox="" style="width: 100%; height: 420px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;"></iframe>
+                        <iframe :srcdoc="'<base target=&quot;_blank&quot;>' + (body || '')" sandbox="allow-popups allow-popups-to-escape-sandbox" style="width: 100%; height: 420px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;"></iframe>
                     </template>
                     <template x-if="!body">
                         <div style="padding: 28px; border-radius: 12px; border: 1px dashed #cbd5e1; text-align: center; font-size: 12.5px; color: #64748b;">
