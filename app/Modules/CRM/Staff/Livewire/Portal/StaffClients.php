@@ -61,7 +61,7 @@ class StaffClients extends Component
     public string $linkedinClientSecret = '';
     public string $linkedinAccessToken = '';
     public string $linkedinOrganizationId = '';
-    public string $linkedinScopes = 'openid profile email w_member_social r_basicprofile r_organization_social rw_organization_admin r_organization_followers';
+    public string $linkedinScopes = 'openid profile email w_member_social';
 
     // Local Map Grid (DataForSEO + Google Static Maps) Integration Fields
     public string $dfsLogin = '';
@@ -379,7 +379,7 @@ class StaffClients extends Component
                                     'linkedin' => [
                                         'client_id' => (string) ($dbRecord->api_credentials['client_id'] ?? config('services.linkedin.client_id', '') ?? ''),
                                         'client_secret' => (string) ($dbRecord->api_credentials['client_secret'] ?? config('services.linkedin.client_secret', '') ?? ''),
-                                        'scopes' => (string) ($dbRecord->api_credentials['scopes'] ?? 'openid profile email w_member_social r_basicprofile r_organization_social rw_organization_admin r_organization_followers'),
+                                        'scopes' => (string) ($dbRecord->api_credentials['scopes'] ?? 'openid profile email w_member_social'),
                                     ],
                                     default => [],
                                 },
@@ -616,7 +616,7 @@ class StaffClients extends Component
             $apiCreds = $integ ? ($integ->api_credentials ?? []) : [];
             $this->linkedinClientId = $apiCreds['client_id'] ?? config('services.linkedin.client_id', '') ?? env('LINKEDIN_CLIENT_ID', '');
             $this->linkedinClientSecret = $apiCreds['client_secret'] ?? config('services.linkedin.client_secret', '') ?? env('LINKEDIN_CLIENT_SECRET', '');
-            $this->linkedinScopes = $apiCreds['scopes'] ?? config('services.linkedin.scopes', 'openid profile email w_member_social r_basicprofile r_organization_social rw_organization_admin r_organization_followers');
+            $this->linkedinScopes = $apiCreds['scopes'] ?? config('services.linkedin.scopes', 'openid profile email w_member_social');
         }
 
         if ($integrationId === 'local_grid' && $this->selectedWebsiteId) {
@@ -644,7 +644,7 @@ class StaffClients extends Component
         $this->facebookAdAccountId = '';
         $this->linkedinClientId = '';
         $this->linkedinClientSecret = '';
-        $this->linkedinScopes = 'openid profile email w_member_social r_basicprofile r_organization_social rw_organization_admin r_organization_followers';
+        $this->linkedinScopes = 'openid profile email w_member_social';
         $this->dfsLogin = '';
         $this->dfsPassword = '';
         $this->gmapsKey = '';
@@ -773,7 +773,7 @@ class StaffClients extends Component
                     'api_credentials' => [
                         'client_id' => trim($this->linkedinClientId),
                         'client_secret' => trim($this->linkedinClientSecret),
-                        'scopes' => trim($this->linkedinScopes ?: 'openid profile email w_member_social r_basicprofile r_organization_social rw_organization_admin r_organization_followers'),
+                        'scopes' => trim($this->linkedinScopes ?: 'openid profile email w_member_social'),
                         'redirect_uri' => route('admin.integrations.linkedin.callback'),
                     ],
                     'status' => 'credentials_configured',

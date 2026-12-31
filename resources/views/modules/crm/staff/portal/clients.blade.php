@@ -293,7 +293,7 @@
                             $wire.googleAdsDeveloperToken = '';
                             $wire.linkedinClientId = prefill.client_id || '';
                             $wire.linkedinClientSecret = prefill.client_secret || '';
-                            $wire.linkedinScopes = prefill.scopes || 'openid profile email w_member_social r_basicprofile r_organization_social rw_organization_admin r_organization_followers';
+                            $wire.linkedinScopes = prefill.scopes || 'openid profile email w_member_social';
                             $wire.dfsLogin = prefill.dfs_login || '';
                             $wire.dfsPassword = prefill.dfs_password || '';
                             $wire.gmapsKey = prefill.gmaps_key || '';
@@ -747,6 +747,24 @@
                                             </div>
                                         </div>
                                     @endif
+
+                                    <div class="mt-2 p-2.5 bg-slate-50/50 dark:bg-slate-900/30 rounded-2xl border border-slate-200/50 dark:border-slate-850/50 mb-4 flex items-center justify-between gap-2 text-xs">
+                                        <span class="text-slate-500 dark:text-slate-400 font-medium shrink-0">OAuth Scopes</span>
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <span class="font-mono text-[10px] text-slate-700 dark:text-slate-300 truncate max-w-[170px]" title="{{ $integration['config_prefill']['scopes'] ?? 'openid profile email w_member_social' }}">
+                                                {{ $integration['config_prefill']['scopes'] ?? 'openid profile email w_member_social' }}
+                                            </span>
+                                            <button type="button"
+                                                    x-on:click="openConfig('linkedin', @js($integration['config_prefill'] ?? []))"
+                                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 text-[10px] font-bold transition shrink-0"
+                                                    title="Edit LinkedIn Scopes">
+                                                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                </svg>
+                                                Edit
+                                            </button>
+                                        </div>
+                                    </div>
                                 @endif
                                 </div>
 
@@ -965,7 +983,7 @@
                                                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">OAuth Scopes</label>
                                                         <span class="text-[10px] text-slate-400">Match with your app's "OAuth 2.0 scopes"</span>
                                                     </div>
-                                                    <input type="text" wire:model="linkedinScopes" placeholder="openid profile email w_member_social r_basicprofile r_organization_social rw_organization_admin r_organization_followers" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-xs font-mono focus:ring-2 focus:ring-sky-500/50 outline-none transition-all">
+                                                    <input type="text" wire:model="linkedinScopes" placeholder="openid profile email w_member_social" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-xs font-mono focus:ring-2 focus:ring-sky-500/50 outline-none transition-all">
                                                     <div class="flex flex-wrap gap-1.5 mt-2">
                                                         <button type="button" wire:click="$set('linkedinScopes', 'openid profile email')" class="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg text-[10px] font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition shadow-sm">
                                                             ✓ Basic Login (openid profile email)
@@ -973,7 +991,7 @@
                                                         <button type="button" wire:click="$set('linkedinScopes', 'openid profile email w_member_social')" class="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg text-[10px] font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition shadow-sm">
                                                             ✓ Member Social (openid profile email w_member_social)
                                                         </button>
-                                                        <button type="button" wire:click="$set('linkedinScopes', 'openid profile email w_member_social r_basicprofile r_organization_social rw_organization_admin r_organization_followers')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 rounded-lg text-[10px] font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition shadow-sm">
+                                                        <button type="button" wire:click="$set('linkedinScopes', 'openid profile email w_member_social')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 rounded-lg text-[10px] font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition shadow-sm">
                                                             ✓ All Required Scopes (Profile, Social, Page & Analytics)
                                                         </button>
                                                         <button type="button" wire:click="$set('linkedinScopes', 'r_basicprofile r_organization_social rw_organization_admin r_organization_followers')" class="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 dark:hover:bg-sky-900/60 rounded-lg text-[10px] font-bold text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition shadow-sm">
